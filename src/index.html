@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <script>
+    // Loader de entrada: solo en la primera visita de la sesión.
+    // Corre antes de pintar, así el loader aparece de una (sin parpadeo) y no se repite al volver.
+    try {
+      if (!sessionStorage.getItem('sp-loader-visto')) {
+        document.documentElement.classList.add('con-loader', 'hero-espera');
+      }
+    } catch (e) { }
+  </script>
+  <title>SierrasPhone | Tandil</title>
+  <base href="/" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <meta property="og:title" content="SierrasPhone · Equipos nuevos y usados en Tandil">
+  <meta property="og:description"
+    content="El equipo que buscás, en un solo lugar. Plan Canje y servicio técnico. 9 de Julio 423, Tandil.">
+  <meta property="og:image" content="https://TU-DOMINIO/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Roboto+Serif:ital,opsz,wdth,wght@0,8..144,50..150,100..900;1,8..144,50..150,100..900&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <app-root></app-root>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu"
+    crossorigin="anonymous"></script>
+</body>
+
+</html>

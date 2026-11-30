@@ -1,0 +1,557 @@
+$desktop: 992px;
+
+:host {
+    // app-hero llena la section.hero (flex)
+    flex: 1;
+    display: flex;
+
+    // Hueso atenuado para textos secundarios sobre oscuro
+    --hueso-suave: rgba(237, 232, 223, 0.65);
+}
+
+// Visibilidad por tamaño
+.solo-mobile {
+    @media (min-width: $desktop) {
+        display: none !important;
+    }
+}
+
+.solo-desktop {
+    @media (max-width: ($desktop - 0.02px)) {
+        display: none !important;
+    }
+}
+
+.baground {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex: 1; // la altura la define section.hero
+    color: var(--sp-hueso);
+    background: url(/sierrasphone-fondo-hero-mobile.webp) no-repeat center center fixed;
+    background-size: cover;
+    background-position: center;
+
+    @media (min-width: 768px) {
+        background: url(/sierrasphone-fondo-hero-desktop.webp) no-repeat center center fixed;
+        background-size: cover;
+        background-position: center;
+    }
+
+    // Degradé negro desde abajo: oscurece el celular para que se lean los textos de abajo
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        // Mobile: el celular queda detrás de los títulos, el degradé sube más
+        background: linear-gradient(to top,
+                rgba(17, 17, 17, 0.95) 28%,
+                rgba(17, 17, 17, 0.65) 50%,
+                rgba(17, 17, 17, 0.3) 66%,
+                transparent 80%);
+
+        @media (min-width: $desktop) {
+            background: linear-gradient(to top, rgba(17, 17, 17, 0.9) 0%, transparent 35%);
+        }
+    }
+}
+
+// ---------- Contenido (por encima del celular y del degradé) ----------
+
+.contenedor {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 24px 16px 24px;
+    // El hero llega hasta detrás de la barra de Safari: el texto queda abajo de todo
+    // (los botones pueden quedar detrás de la barra) para darle más lugar al celular arriba.
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 24px;
+
+    @media (min-width: 768px) {
+        padding: 40px 48px 32px;
+    }
+
+    // Desktop: todo el bloque centrado en vertical, alineado al logo del nav
+    // (nav: px-5 + container-fluid = 3rem + 0.75rem)
+    @media (min-width: $desktop) {
+        max-width: none;
+        padding: 40px 3.75rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 28px;
+    }
+}
+
+.novedad {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 14px;
+}
+
+.chip {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background-color: var(--sp-hueso);
+    color: var(--sp-tinta);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+// Títulos pegados al bloque de abajo
+.titulos {
+    align-self: end;
+    // Mobile: sombra suave para que el texto se lea aunque pase sobre un celular claro
+    text-shadow: 0 2px 16px rgba(17, 17, 17, 0.6);
+
+    @media (min-width: $desktop) {
+        align-self: auto;
+        text-shadow: none;
+    }
+}
+
+.bajada {
+    margin: 0 0 8px;
+    font-size: clamp(1.25rem, 1.7vw, 2rem);
+}
+
+h1 {
+    margin: 0;
+    line-height: 0.98;
+
+    span {
+        display: inline;
+    }
+
+    @media (min-width: $desktop) {
+        .mascara,
+        .linea {
+            display: block;
+        }
+
+        .linea-1 {
+            font-size: clamp(2.5rem, 5vw, 6rem);
+        }
+
+        .linea-2 {
+            font-size: clamp(3.25rem, 6.8vw, 8.25rem);
+        }
+    }
+}
+
+// Abajo. Desktop: texto + botones a la izquierda, indicador a la derecha.
+// Mobile: foto/puntitos, texto, botones, datos (en ese orden).
+.pie {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    @media (min-width: $desktop) {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 32px;
+    }
+}
+
+.texto {
+    margin: 0 0 20px;
+    max-width: 34rem;
+    font-size: 16px;
+    line-height: 1.6;
+    color: rgba(237, 232, 223, 0.85);
+
+    @media (min-width: $desktop) {
+        margin-bottom: 24px;
+        font-size: 18px;
+    }
+}
+
+// Mobile: WhatsApp a lo ancho, abajo dos botones mitad y mitad
+.botones {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+
+    @media (min-width: $desktop) {
+        display: flex;
+        gap: 12px;
+    }
+}
+
+.btn-hero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+        background-color 200ms ease,
+        border-color 200ms ease;
+
+    @media (min-width: $desktop) {
+        padding: 16px 28px;
+    }
+
+    &--ancho {
+        grid-column: 1 / -1;
+    }
+
+    &--claro {
+        border: 1px solid var(--sp-hueso);
+        background-color: var(--sp-hueso);
+        color: var(--sp-tinta);
+
+        &:hover {
+            background-color: var(--sp-papel);
+            color: var(--sp-tinta);
+        }
+    }
+
+    &--borde {
+        border: 1px solid rgba(237, 232, 223, 0.35);
+        background-color: transparent;
+        color: var(--sp-hueso);
+
+        &:hover {
+            border-color: var(--sp-hueso);
+            color: var(--sp-hueso);
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sp-hueso);
+        outline-offset: 3px;
+    }
+}
+
+// ---------- Celular ----------
+
+// Mobile: arriba a la derecha, detrás de los títulos
+.celular {
+    position: absolute;
+    top: 3%;
+    right: -32vw;
+    width: 125vw;
+    aspect-ratio: 1;
+    pointer-events: none;
+    // Glow blanco que sigue la silueta del celular (las imágenes tienen fondo transparente)
+    filter: drop-shadow(0 0 40px rgba(255, 255, 255, 0.18));
+    // Mobile: el celular se desvanece hacia abajo, así no se ve el corte de la foto
+    -webkit-mask-image: linear-gradient(to bottom, #000 45%, transparent 82%);
+    mask-image: linear-gradient(to bottom, #000 45%, transparent 82%);
+
+    // Desktop: a la derecha, cortado abajo y en el borde derecho
+    @media (min-width: $desktop) {
+        -webkit-mask-image: none;
+        mask-image: none;
+        top: 6%;
+        right: 0;
+        width: auto;
+        height: 108%;
+        translate: 14% 0;
+    }
+}
+
+// Fundido cruzado: la que entra se enfoca y se asienta; la que sale hace lo contrario
+.shot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: right bottom;
+    transform-origin: right bottom;
+    opacity: 0;
+    filter: blur(10px); // disimula que los encuadres son apenas distintos
+    transform: scale(1.03);
+    transition:
+        opacity 900ms ease,
+        filter 900ms ease,
+        transform 1400ms cubic-bezier(0.23, 1, 0.32, 1);
+
+    &.activa {
+        opacity: 1;
+        filter: none;
+        transform: none;
+    }
+
+    // Reducir movimiento: solo opacidad
+    @media (prefers-reduced-motion: reduce) {
+        filter: none;
+        transform: none;
+        transition: opacity 900ms ease;
+    }
+}
+
+// ---------- Indicador: etiqueta, puntitos y datos ----------
+
+.indicador {
+    // Mobile: sus hijos pasan a ser parte de .pie para poder reordenarlos
+    display: contents;
+
+    // Desktop: fijo abajo a la derecha, fuera del bloque centrado
+    @media (min-width: $desktop) {
+        position: absolute;
+        right: 3.75rem;
+        bottom: 32px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 16px;
+    }
+}
+
+// Mobile: etiqueta a la izquierda, puntitos a la derecha, arriba del texto
+.foto-fila {
+    order: -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    @media (min-width: $desktop) {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 16px;
+    }
+}
+
+.en-la-foto {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 13px;
+
+    strong {
+        font-weight: 600;
+    }
+
+    .suave {
+        color: var(--hueso-suave);
+    }
+
+    // Desktop: dentro de una pastilla con blur y la flechita
+    @media (min-width: $desktop) {
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 6px 6px 6px 18px;
+        border: 1px solid var(--sp-linea-oscura);
+        border-radius: 999px;
+        background-color: rgba(17, 17, 17, 0.35);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+}
+
+.flecha {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background-color: var(--sp-hueso);
+    color: var(--sp-tinta);
+    transition: transform 200ms ease;
+
+    &:hover {
+        transform: translateX(2px);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sp-hueso);
+        outline-offset: 2px;
+    }
+}
+
+.puntos {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+// El botón da el área táctil; el span es el puntito visible
+.punto {
+    display: flex;
+    align-items: center;
+    padding: 10px 4px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+
+    span {
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background-color: var(--sp-hueso);
+        opacity: 0.4;
+        transition:
+            width 300ms ease,
+            opacity 300ms ease;
+    }
+
+    &.activo span {
+        width: 26px;
+        opacity: 1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sp-hueso);
+        outline-offset: 2px;
+        border-radius: 8px;
+    }
+}
+
+.datos {
+    order: 1;
+    display: flex;
+    gap: 20px;
+    font-size: 13px;
+    color: var(--hueso-suave);
+
+    span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    strong {
+        color: var(--sp-hueso);
+        font-weight: 600;
+    }
+}
+
+// ---------- Entrada después del loader ----------
+// Mientras el loader está arriba, <html> tiene .hero-espera y todo espera escondido.
+// La clase se quita cuando el loader pasa a "saliendo": el telón revela el hero ya en movimiento.
+// Si el loader no se muestra (ya se vio en la sesión), la clase nunca está y no hay entrada.
+
+$curva-entrada: cubic-bezier(0.23, 1, 0.32, 1);
+$entrada: 1000ms;
+// Aire para tildes y la "g": va como padding en lo que se mueve y como margen negativo
+// en la máscara, así la caja incluye todo el glifo y no se corta, sin mover el layout.
+$aire: 0.2em;
+
+// Mobile: las líneas fluyen inline (no se pueden enmascarar por separado): sube el h1 entero
+@media (max-width: ($desktop - 0.02px)) {
+    .titulo-mascara {
+        overflow: hidden;
+        margin-block: -$aire;
+        font-size: clamp(2.75rem, 12.5vw, 4rem);
+    }
+
+    h1 {
+        font-size: inherit;
+        padding-block: $aire;
+        transition: transform $entrada $curva-entrada;
+    }
+}
+
+// Desktop: cada línea en su máscara, la segunda con 110 ms de retraso
+@media (min-width: $desktop) {
+    .mascara {
+        overflow: hidden;
+        margin-block: -$aire;
+    }
+
+    .linea {
+        display: block;
+        padding-block: $aire;
+        transition: transform $entrada $curva-entrada;
+    }
+
+    .linea-2 .linea {
+        transition-delay: 110ms;
+    }
+}
+
+// Fotos: entran con opacidad, deslizándose desde la derecha y achicándose a su tamaño
+.celular {
+    transition:
+        opacity $entrada $curva-entrada 100ms,
+        transform $entrada $curva-entrada 100ms;
+}
+
+// Párrafo + botones a los 230 ms; etiqueta, puntitos y datos a los 330 ms
+.accion,
+.foto-fila,
+.datos {
+    transition:
+        opacity $entrada $curva-entrada,
+        transform $entrada $curva-entrada;
+}
+
+.accion {
+    transition-delay: 230ms;
+}
+
+.foto-fila,
+.datos {
+    transition-delay: 330ms;
+}
+
+:host-context(.hero-espera) {
+    @media (max-width: ($desktop - 0.02px)) {
+        h1 {
+            transform: translateY(110%);
+        }
+    }
+
+    @media (min-width: $desktop) {
+        .linea {
+            transform: translateY(110%);
+        }
+    }
+
+    .celular {
+        opacity: 0;
+        transform: translateX(80px) scale(1.06);
+    }
+
+    .accion,
+    .foto-fila,
+    .datos {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    // Reducir movimiento: nada se desplaza, solo aparece con opacidad
+    @media (prefers-reduced-motion: reduce) {
+
+        h1,
+        .linea,
+        .celular,
+        .accion,
+        .foto-fila,
+        .datos {
+            transform: none !important;
+        }
+
+        h1 {
+            opacity: 0;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    h1 {
+        transition: opacity $entrada ease;
+    }
+}

@@ -1,0 +1,70 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Archivo', system-ui, sans-serif;
+    background: url(/sierrasphone-fondo-pagina-mobile.webp) no-repeat center center fixed;
+
+    @media (min-width: 768px) {
+        background: url(/sierrasphone-fondo-pagina-desktop.webp) no-repeat center center fixed;
+    }
+}
+
+h1,
+h2,
+.display {
+    font-family: 'Roboto Serif', Georgia, serif;
+    font-weight: 800;
+    font-stretch: 80%;
+    letter-spacing: -0.035em;
+}
+
+.acento {
+    font-family: 'Roboto Serif', Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+}
+
+:root {
+    /* Safari iOS 26 dibuja la página unos px por debajo de 100lvh (detrás de la barra flotante)
+       y no lo informa en ninguna unidad. lvh - svh > 0 solo cuando hay barras del navegador:
+       ahí vale 80px (alcanza para tapar esa franja); en desktop vale 0. */
+    --sp-extra-barra: min(80px, (100lvh - 100svh) * 100);
+    /* Marca */
+    --sp-tinta: #111111;
+    /* fondos oscuros: hero, mapa, footer */
+    --sp-hueso: #EDE8DF;
+    /* fondo general de la página */
+    --sp-papel: #F8F6F1;
+    /* tarjetas, popup, inputs */
+    --sp-arena: #E4DDD1;
+    /* fondo de las imágenes de producto */
+
+    /* Líneas y bordes */
+    --sp-linea: #DDD6CA;
+    /* bordes de tarjetas */
+    --sp-linea-2: #CFC6B8;
+    /* bordes de chips e inputs */
+    --sp-linea-oscura: rgba(242, 238, 230, 0.14);
+    /* divisores sobre oscuro */
+
+    /* Estados */
+    --sp-abierto: #7FCB8E;
+    /* puntito "Abierto ahora" */
+    --sp-error: #A12A2A;
+    /* eliminar, errores */
+    --sp-error-fondo: #FBEDED;
+    --sp-overlay: rgba(17, 17, 17, 0.42);
+    /* fondo detrás del popup */
+
+    /* Sombra de tarjetas al hover */
+    --sp-sombra: 0 18px 40px -18px rgba(60, 45, 25, 0.35);
+}
+
+// Loader de entrada visible: bloquea el scroll de la página
+html.con-loader {
+    overflow: hidden;
+}

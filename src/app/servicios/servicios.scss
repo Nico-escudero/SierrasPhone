@@ -1,0 +1,124 @@
+$desktop: 992px;
+
+:host {
+    display: flex;
+    flex: 1;
+}
+
+// ---------- Mobile / tablet: fila con borde ----------
+
+.servicio {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 22px;
+    border: 1px solid var(--sp-tinta);
+    border-radius: 20px;
+    color: var(--sp-tinta);
+    text-decoration: none;
+    transition: border-color 200ms ease;
+
+    &:hover {
+        color: var(--sp-tinta);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sp-tinta);
+        outline-offset: 3px;
+    }
+}
+
+.servicio__icono {
+    display: grid;
+    place-items: center;
+}
+
+.servicio__titulo {
+    margin: 0;
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    font-stretch: normal;
+    letter-spacing: 0;
+}
+
+.servicio__externo,
+.servicio__texto {
+    display: none;
+}
+
+.servicio__flecha {
+    margin-left: auto;
+    transition: transform 200ms ease;
+}
+
+.servicio:hover .servicio__flecha {
+    transform: translateX(3px);
+}
+
+// ---------- Desktop: tarjeta clara alta ----------
+
+@media (min-width: $desktop) {
+    .servicio {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: auto 1fr auto;
+        grid-template-areas:
+            "icono externo"
+            "titulo titulo"
+            "texto texto";
+        align-items: start;
+        gap: 0;
+        padding: 32px;
+        border-color: var(--sp-linea);
+        border-radius: 28px;
+        background-color: var(--sp-papel);
+
+        &:hover {
+            border-color: var(--sp-linea-2);
+        }
+    }
+
+    .servicio__icono {
+        grid-area: icono;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background-color: var(--sp-arena);
+    }
+
+    .servicio__externo {
+        display: block;
+        grid-area: externo;
+        margin-top: 14px;
+        transition: transform 200ms ease;
+    }
+
+    .servicio:hover .servicio__externo {
+        transform: translate(2px, -2px);
+    }
+
+    .servicio__titulo {
+        grid-area: titulo;
+        align-self: center;
+        font-family: 'Roboto Serif', Georgia, serif;
+        font-size: clamp(2rem, 2.8vw, 2.5rem);
+        font-weight: 800;
+        font-stretch: 80%;
+        letter-spacing: -0.035em;
+    }
+
+    .servicio__texto {
+        display: block;
+        grid-area: texto;
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.55;
+        color: #4A463F;
+    }
+
+    .servicio__flecha {
+        display: none;
+    }
+}

@@ -1,0 +1,164 @@
+// Curvas de la secuencia
+$curva-telon: cubic-bezier(0.77, 0, 0.175, 1);
+$curva-barra: cubic-bezier(0.65, 0, 0.35, 1);
+$curva-aparecer: cubic-bezier(0.23, 1, 0.32, 1);
+
+// Dónde se separan el wordmark y "ELECTRONIC SUPPLIES" dentro del SVG (en % del alto)
+$corte-bajada: 77%;
+
+// Oculto salvo que index.html haya marcado <html class="con-loader"> (primera visita).
+// Así, si ya se vio o no hay JS, nunca tapa la página.
+.loader {
+    display: none;
+}
+
+:host-context(.con-loader) .loader {
+    display: flex;
+}
+
+.loader {
+    position: fixed;
+    inset: 0;
+    z-index: 2000; // por encima del navbar y el offcanvas de Bootstrap
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    background: var(--sp-hueso) url(/sierrasphone-textura-hueso-tile.png) repeat;
+    clip-path: inset(0 0 0 0);
+
+    // Salida: se recoge hacia arriba como un telón
+    &.saliendo {
+        pointer-events: none;
+        animation: telon 520ms $curva-telon forwards;
+    }
+}
+
+// ---------- Logo ----------
+
+.logo {
+    position: relative;
+    height: 52px;
+    aspect-ratio: 605.9 / 140.3; // viewBox del SVG
+
+    @media (min-width: 768px) {
+        height: 76px;
+    }
+
+    img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+// El wordmark se escribe de izquierda a derecha
+.logo__marca {
+    clip-path: inset(0 0 (100% - $corte-bajada) 0);
+    animation: escribir 800ms $curva-telon both;
+}
+
+// "ELECTRONIC SUPPLIES" sube 8px y aparece
+.logo__bajada {
+    clip-path: inset($corte-bajada 0 0 0);
+    animation: aparecer 500ms $curva-aparecer 520ms both;
+}
+
+// ---------- Barra de carga ----------
+
+.barra {
+    width: 140px;
+    height: 3px;
+    border-radius: 3px;
+    overflow: hidden;
+    background-color: rgba(17, 17, 17, 0.16);
+
+    @media (min-width: 768px) {
+        width: 180px;
+    }
+
+    span {
+        display: block;
+        height: 100%;
+        background-color: var(--sp-tinta);
+        transform-origin: left;
+        animation: llenar 1500ms $curva-barra 150ms both;
+    }
+}
+
+// ---------- Dirección ----------
+
+.direccion {
+    margin: 0;
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-size: 13px;
+    color: #4A463F;
+    animation: aparecer 500ms $curva-aparecer 700ms both;
+}
+
+// ---------- Reducir movimiento: todo quieto, salida con fundido ----------
+
+@media (prefers-reduced-motion: reduce) {
+
+    .logo__marca,
+    .logo__bajada,
+    .barra span,
+    .direccion {
+        animation: none;
+    }
+
+    .loader.saliendo {
+        animation: desvanecer 300ms ease forwards;
+    }
+}
+
+// ---------- Keyframes ----------
+
+@keyframes escribir {
+    from {
+        clip-path: inset(0 100% (100% - $corte-bajada) 0);
+    }
+
+    to {
+        clip-path: inset(0 0 (100% - $corte-bajada) 0);
+    }
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes llenar {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+@keyframes telon {
+    from {
+        clip-path: inset(0 0 0 0);
+    }
+
+    to {
+        clip-path: inset(0 0 100% 0);
+    }
+}
+
+@keyframes desvanecer {
+    to {
+        opacity: 0;
+    }
+}

@@ -1,0 +1,32 @@
+.navbar {
+    height: 80px;
+    // Blur en un pseudo-elemento: si va en .navbar, el offcanvas (position: fixed)
+    // queda atrapado dentro del nav en mobile
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-color: rgba(248, 246, 241, 0.7); // --sp-papel al 70%
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+
+    .nav-link {
+        color: var(--sp-tinta);
+    }
+}
+
+.btn-contacto {
+    text-decoration: none;
+    color: var(--sp-hueso);
+    background-color: var(--sp-tinta);
+    border: 0;
+    border-radius: 20px;
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+}
