@@ -13,7 +13,7 @@ export class Footer {
   protected readonly maps = MAPS_URL;
   protected readonly anio = new Date().getFullYear();
 
-  // Todas llevan al catálogo (todavía no hay filtros por categoría)
+  // Cada una abre el catálogo filtrado (?cat=…). "Usados" filtra por condición.
   protected readonly tienda = ['iPhone', 'Usados', 'Mac', 'iPad', 'Audio', 'Accesorios'];
 
   protected readonly estado = signal(calcularEstado());

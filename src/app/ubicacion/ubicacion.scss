@@ -168,3 +168,28 @@ h2 {
         transition: transform 200ms ease;
     }
 }
+
+// Al aparecer la tarjeta (directiva appRevelar): el pin cae sobre el local
+// y el puntito de "Abierto ahora" late suave
+.tarjeta.revelado .mapa__pin {
+    animation: pin-caer 750ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms backwards;
+}
+
+@keyframes pin-caer {
+    from { transform: translate(626px, 120px); opacity: 0; }
+    to { transform: translate(626px, 234px); opacity: 1; }
+}
+
+.estado:not(.estado--cerrado) .estado__punto {
+    animation: latido 2.4s ease-in-out infinite;
+}
+
+@keyframes latido {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(127, 203, 142, 0.55); }
+    50% { box-shadow: 0 0 0 6px rgba(127, 203, 142, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tarjeta.revelado .mapa__pin { animation: none; }
+    .estado:not(.estado--cerrado) .estado__punto { animation: none; }
+}

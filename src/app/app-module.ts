@@ -12,10 +12,13 @@ import { PlanCanje } from './plan-canje/plan-canje';
 import { Section } from './section/section';
 import { Loader } from './loader/loader';
 import { Footer } from './footer/footer';
+import { CatalogoDetalle } from './catalogo/catalogo-detalle';
+import { Revelar } from './revelar';
+import { Opiniones } from './opiniones/opiniones';
 
 @NgModule({
-  declarations: [App, Hero, Catalogo, Servicios, Ubicacion, Marquee, PlanCanje, Section, Loader, Footer],
-  imports: [BrowserModule, AppRoutingModule],
+  declarations: [App, Hero, Catalogo, Servicios, Ubicacion, Marquee, PlanCanje, Section, Loader, Footer, Opiniones],
+  imports: [BrowserModule, AppRoutingModule, CatalogoDetalle, Revelar],
   providers: [provideBrowserGlobalErrorListeners(), provideClientHydration(withEventReplay())],
   bootstrap: [App],
 })

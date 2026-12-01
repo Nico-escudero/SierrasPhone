@@ -1,0 +1,256 @@
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AdminDatos, ProductoConModelo } from '../admin-datos';
+import { urlImagen } from '../../core/imagenes';
+import { normalizar } from '../../core/texto';
+import { CATEGORIAS } from '../../core/tipos';
+import { Icono } from '../icono';
+
+const USADOS = 'Usados';
+const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.7fr 1fr 0.8fr 150px';
+
+@Component({
+  selector: 'app-admin-productos',
+  imports: [RouterLink, Icono],
+  template: `
+    <div class="a-encabezado">
+      <div>
+        <h1>Productos</h1>
+        <p>Cargá equipos, marcá el stock y elegí qué destacar en la tienda.</p>
+      </div>
+      <div class="a-encabezado__acciones">
+        <label class="a-busqueda">
+          <app-icono nombre="buscar" />
+          <input class="a-input" type="search" placeholder="Buscar producto" aria-label="Buscar producto"
+            [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+        </label>
+        <a class="a-btn" routerLink="nuevo"><app-icono nombre="mas" /> Nuevo producto</a>
+      </div>
+    </div>
+
+    @if (!cargando()) {
+      <dl class="a-numeros">
+        <div><dt>Productos cargados</dt><dd>{{ numeros().total }}</dd></div>
+        <div><dt>En stock</dt><dd>{{ numeros().enStock }}</dd></div>
+        <div><dt>Sin stock</dt><dd>{{ numeros().sinStock }}</dd></div>
+        <div><dt>Destacados en la tienda</dt><dd>{{ numeros().destacados }}</dd></div>
+      </dl>
+
+      <div class="a-chips" role="group" aria-label="Filtrar por categoría">
+        @for (c of chips(); track c.valor) {
+          <button type="button" [attr.aria-pressed]="categoria() === c.valor" (click)="categoria.set(c.valor)">
+            {{ c.valor }}<span>{{ c.cantidad }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="a-error" role="alert" style="margin-top:14px">{{ error() }}</p>
+    }
+
+    @if (cargando()) {
+      <ul class="a-tabla" aria-hidden="true">
+        @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+          <li class="a-fila-t a-esqueleto-fila">
+            <span class="a-esq a-esq--foto"></span>
+            <span class="a-esq--texto"><span class="a-esq a-esq--larga"></span><span class="a-esq a-esq--corta"></span></span>
+          </li>
+        }
+      </ul>
+      <p class="a-oculto" role="status">Cargando…</p>
+    } @else if (filtrados().length === 0) {
+      <p class="a-vacio">
+        @if (productos().length === 0) { Todavía no hay productos. Cargá el primero con “Nuevo producto”. }
+        @else { No hay productos con ese filtro. }
+      </p>
+    } @else {
+      <ul class="a-tabla" [style.--cols]="columnas">
+        <li class="a-fila-t a-tabla__cabeza" aria-hidden="true">
+          <span>Producto</span><span>Categoría</span><span>Condición</span><span>Variante</span>
+          <span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
+        </li>
+        @for (p of filtrados(); track p.id) {
+          <li class="a-fila-t" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="!p.visible || p.cantidad === 0 || !p.modelos.activo">
+            <div class="c-prod">
+              @if (img(p); as src) {
+                <img class="a-mini" [src]="src" alt="" width="48" height="48" loading="lazy" />
+              } @else {
+                <span class="a-mini">Sin foto</span>
+              }
+              <div>
+                <a class="a-nombre" [routerLink]="p.id">{{ p.modelos.nombre }}{{ p.capacidad ? ' ' + p.capacidad : '' }}</a>
+                <span class="a-sub">{{ sub(p) }}</span>
+              </div>
+            </div>
+            <div class="c-cat c-texto">{{ p.modelos.categoria }}</div>
+            <div class="c-cond">
+              <span class="a-pastilla" [class.a-pastilla--usado]="p.condicion === 'Usado'">{{ p.condicion }}</span>
+            </div>
+            <div class="c-var a-variante">
+              <span class="a-punto" [style.background]="p.modelo_colores.hex ?? 'transparent'"></span>
+              {{ p.modelo_colores.nombre }}
+              @if (p.condicion === 'Usado') {
+                <small>Batería {{ p.bateria ?? '—' }} % · {{ p.estado_estetico ?? 'sin estado' }}</small>
+              }
+            </div>
+            <div class="c-stock c-texto">
+              @if (p.cantidad > 0) { {{ p.cantidad }} u. } @else { <span class="a-pastilla a-pastilla--off">Sin stock</span> }
+            </div>
+            <div class="c-vis c-switch">
+              <label>
+                <input class="a-switch" type="checkbox" role="switch" [checked]="p.visible"
+                  (change)="cambiar(p, 'visible', $any($event.target).checked)" />
+                {{ p.visible ? 'Visible' : 'Oculto' }}
+              </label>
+            </div>
+            <div class="c-dest">
+              <button class="a-estrella" type="button" [attr.aria-pressed]="p.destacado"
+                [attr.aria-label]="(p.destacado ? 'Quitar de destacados: ' : 'Destacar: ') + p.modelos.nombre"
+                (click)="cambiar(p, 'destacado', !p.destacado)">
+                <app-icono nombre="estrella" [tam]="14" /><span>Destacado</span>
+              </button>
+            </div>
+            <div class="c-acc">
+              <a class="a-btn a-btn--sec a-btn--chico" [routerLink]="p.id"><app-icono nombre="editar" [tam]="14" /> Editar</a>
+              <button class="a-btn a-btn--sec a-btn--chico" type="button" [attr.aria-label]="'Borrar ' + p.modelos.nombre"
+                (click)="pedirBorrado(p)"><app-icono nombre="borrar" [tam]="14" /></button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <a class="a-fab" routerLink="nuevo"><app-icono nombre="mas" /> Nuevo</a>
+
+    <dialog #dialogo class="a-dialogo" aria-labelledby="borrar-titulo" (close)="aBorrar.set(null)">
+      <h2 id="borrar-titulo">¿Borrar producto?</h2>
+      <p>
+        Se va a borrar <strong>{{ aBorrar()?.modelos?.nombre }} {{ aBorrar()?.capacidad ?? '' }}
+        ({{ aBorrar()?.modelo_colores?.nombre }}, {{ aBorrar()?.condicion }})</strong>. No se puede deshacer.
+        Si solo querés sacarlo de la tienda, apagá “Visible”.
+      </p>
+      <div>
+        <button class="a-btn a-btn--sec" type="button" (click)="dialogo.close()">Cancelar</button>
+        <button class="a-btn a-btn--peligro" type="button" (click)="borrar()">Borrar</button>
+      </div>
+    </dialog>
+  `,
+})
+export class ProductosLista {
+  private readonly datos = inject(AdminDatos);
+  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+
+  protected readonly columnas = COLUMNAS;
+  protected readonly productos = signal<ProductoConModelo[]>([]);
+  protected readonly cargando = signal(true);
+  protected readonly error = signal('');
+  protected readonly busqueda = signal('');
+  protected readonly categoria = signal('Todas');
+  protected readonly aBorrar = signal<ProductoConModelo | null>(null);
+
+  protected readonly numeros = computed(() => {
+    const l = this.productos();
+    return {
+      total: l.length,
+      enStock: l.filter((p) => p.cantidad > 0).length,
+      sinStock: l.filter((p) => p.cantidad === 0).length,
+      destacados: l.filter((p) => p.destacado && p.visible && p.cantidad > 0 && p.modelos.activo).length,
+    };
+  });
+
+  /** Productos que coinciden con la búsqueda (los chips cuentan sobre esto) */
+  private readonly buscados = computed(() => {
+    const terminos = normalizar(this.busqueda()).split(/\s+/).filter(Boolean);
+    if (!terminos.length) return this.productos();
+    return this.productos().filter((p) => {
+      const texto = normalizar(
+        [p.modelos.marca, p.modelos.nombre, p.modelos.categoria, p.modelo_colores.nombre, p.capacidad, p.condicion, p.notas].join(' '),
+      );
+      return terminos.every((t) => texto.includes(t));
+    });
+  });
+
+  protected readonly chips = computed(() => {
+    const l = this.buscados();
+    const presentes = new Set(this.productos().map((p) => p.modelos.categoria));
+    const orden = [
+      ...CATEGORIAS.filter((c) => presentes.has(c)),
+      ...[...presentes].filter((c) => !(CATEGORIAS as readonly string[]).includes(c)).sort(),
+    ];
+    const chips = [{ valor: 'Todas', cantidad: l.length }];
+    orden.forEach((c, i) => {
+      chips.push({ valor: c, cantidad: l.filter((p) => p.modelos.categoria === c).length });
+      // "Usados" va después de la primera categoría (iPhone), como en la tienda
+      if (i === 0 && this.productos().some((p) => p.condicion === 'Usado')) {
+        chips.push({ valor: USADOS, cantidad: l.filter((p) => p.condicion === 'Usado').length });
+      }
+    });
+    return chips;
+  });
+
+  protected readonly filtrados = computed(() => {
+    const cat = this.categoria();
+    return this.buscados().filter((p) =>
+      cat === 'Todas' ? true : cat === USADOS ? p.condicion === 'Usado' : p.modelos.categoria === cat,
+    );
+  });
+
+  constructor() {
+    this.cargar();
+  }
+
+  protected img(p: ProductoConModelo) {
+    return urlImagen(p.modelo_colores.imagen_path, p.modelo_colores.imagen_actualizada);
+  }
+
+  protected sub(p: ProductoConModelo): string {
+    const partes: string[] = [];
+    if (p.modelos.specs?.[0]) partes.push(p.modelos.specs[0]);
+    if (p.modelos.specs?.[1]) partes.push(p.modelos.specs[1]);
+    if (!p.modelos.activo) partes.push('Modelo inactivo');
+    return partes.join(' · ') || p.modelos.categoria;
+  }
+
+  private async cargar(): Promise<void> {
+    this.cargando.set(true);
+    try {
+      this.productos.set(await this.datos.productos());
+      this.error.set('');
+    } catch (e) {
+      this.error.set((e as Error).message);
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  protected async cambiar(p: ProductoConModelo, campo: 'visible' | 'destacado', valor: boolean): Promise<void> {
+    this.productos.update((lista) => lista.map((x) => (x.id === p.id ? { ...x, [campo]: valor } : x)));
+    try {
+      await this.datos.cambiarProducto(p.id, { [campo]: valor });
+      this.error.set('');
+    } catch (e) {
+      // vuelve atrás si falló
+      this.productos.update((lista) => lista.map((x) => (x.id === p.id ? { ...x, [campo]: !valor } : x)));
+      this.error.set((e as Error).message);
+    }
+  }
+
+  protected pedirBorrado(p: ProductoConModelo): void {
+    this.aBorrar.set(p);
+    this.dialogo().nativeElement.showModal();
+  }
+
+  protected async borrar(): Promise<void> {
+    const p = this.aBorrar();
+    this.dialogo().nativeElement.close();
+    if (!p) return;
+    try {
+      await this.datos.borrarProducto(p.id);
+      this.productos.update((lista) => lista.filter((x) => x.id !== p.id));
+      this.error.set('');
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "roboto",
+        "createdAt": "2026-12-01T18:52:54.442Z",
+        "reason": "user confirmed: el brief pide 'Roboto Serif para títulos y Archivo para textos' (fuente de marca del sitio)"
+      }
+    ]
+  }
+}

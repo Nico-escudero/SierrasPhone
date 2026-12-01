@@ -1,13 +1,13 @@
-<article class="canje">
+<article class="canje" appRevelar>
     <span class="chip">Plan Canje</span>
-    <h2>Entregá tu usado, llevate el nuevo.</h2>
+    <h2 appRevelar="120">Entregá tu usado, llevate el nuevo.</h2>
 
     <!-- Desktop: texto completo. Mobile: versión corta -->
     <p class="texto solo-desktop">Traé tu iPhone al local, lo revisamos en el momento y te decimos cuánto vale como parte
         de pago de tu próximo equipo.</p>
     <p class="texto solo-mobile">Lo revisamos en el local y te decimos cuánto vale como parte de pago.</p>
 
-    <div class="botones">
+    <div class="botones" appRevelar="220">
         <a class="btn btn--claro" [href]="cotizar" target="_blank" rel="noopener">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"
                 aria-hidden="true">
@@ -16,6 +16,6 @@
             </svg>
             Cotizar mi usado
         </a>
-        <a class="btn btn--borde solo-desktop" routerLink="/" fragment="catalogo">Ver usados</a>
+        <a class="btn btn--borde solo-desktop" routerLink="/" fragment="catalogo" [queryParams]="{ cat: 'Usados' }">Ver usados</a>
     </div>
 </article>

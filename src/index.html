@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 
 <head>
   <meta charset="utf-8" />
@@ -7,7 +7,7 @@
     // Loader de entrada: solo en la primera visita de la sesión.
     // Corre antes de pintar, así el loader aparece de una (sin parpadeo) y no se repite al volver.
     try {
-      if (!sessionStorage.getItem('sp-loader-visto')) {
+      if (location.pathname.indexOf('/admin') !== 0 && !sessionStorage.getItem('sp-loader-visto')) {
         document.documentElement.classList.add('con-loader', 'hero-espera');
       }
     } catch (e) { }

@@ -6,10 +6,26 @@
 
 body {
     font-family: 'Archivo', system-ui, sans-serif;
-    background: url(/sierrasphone-fondo-pagina-mobile.webp) no-repeat center center fixed;
+    // Color de respaldo mientras carga la textura (el body lo pasa al lienzo, debajo de todo)
+    background-color: var(--sp-hueso);
 
-    @media (min-width: 768px) {
-        background: url(/sierrasphone-fondo-pagina-desktop.webp) no-repeat center center fixed;
+    // Textura de papel fija detrás de la página.
+    // Va en una capa position: fixed y no con background-attachment: fixed, que Safari de iPhone
+    // no soporta (dejaba la imagen de su tamaño original y el resto de la página en blanco).
+    &::before {
+        content: "";
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 100lvh; // alto con las barras del navegador escondidas: no queda franja al scrollear
+        z-index: -1;
+        background: url(/sierrasphone-fondo-pagina-mobile.webp) center / cover no-repeat;
+        pointer-events: none;
+
+        @media (min-width: 768px) {
+            background-image: url(/sierrasphone-fondo-pagina-desktop.webp);
+        }
     }
 }
 
@@ -67,4 +83,35 @@ h2,
 // Loader de entrada visible: bloquea el scroll de la página
 html.con-loader {
     overflow: hidden;
+}
+
+// Aparición al scrollear (directiva appRevelar, src/app/revelar.ts).
+// La clase .revelar la pone el JS solo en lo que todavía no se ve: sin JS, todo se ve normal.
+.revelar {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+        opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--revelar-retraso, 0ms);
+}
+
+.revelar.revelado {
+    opacity: 1;
+    transform: none;
+}
+
+// Reducir movimiento: solo fundido, sin desplazamiento
+@media (prefers-reduced-motion: reduce) {
+    .revelar {
+        transform: none;
+        transition: opacity 400ms ease;
+        transition-delay: 0ms;
+    }
+}
+
+// Fondo detrás del menú mobile (Bootstrap lo agrega al <body>): el overlay de la marca
+.offcanvas-backdrop.show {
+    opacity: 1;
+    background-color: var(--sp-overlay);
 }

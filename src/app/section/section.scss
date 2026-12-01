@@ -15,7 +15,8 @@ section.hero {
 
 // El marquee y la ubicación ocupan solo su contenido, no una pantalla
 section#marquee,
-section#ubicacion {
+section#ubicacion,
+section#opiniones {
     min-height: 0;
 }
 

@@ -1,7 +1,7 @@
 <footer class="footer">
     <div class="contenedor">
         <!-- Llamado a la acción -->
-        <div class="cta">
+        <div class="cta" appRevelar>
             <div>
                 <p class="acento cta__bajada">¿Tenés dudas con algún equipo?</p>
                 <h2>Escribinos y te<br> asesoramos.</h2>
@@ -28,7 +28,7 @@
 
         <!-- Columnas -->
         <div class="columnas">
-            <div class="marca">
+            <div class="marca" appRevelar>
                 <span class="logo" role="img" aria-label="SierrasPhone, Electronic Supplies"></span>
                 <p class="marca__texto">Equipos nuevos y usados, Plan Canje y servicio técnico en Tandil.</p>
                 <p class="google">
@@ -41,16 +41,16 @@
                 </p>
             </div>
 
-            <nav class="columna" aria-labelledby="footer-tienda">
+            <nav class="columna" aria-labelledby="footer-tienda" appRevelar="70">
                 <h3 id="footer-tienda">Tienda</h3>
                 <ul>
                     @for (item of tienda; track item) {
-                    <li><a routerLink="/" fragment="catalogo">{{ item }}</a></li>
+                    <li><a routerLink="/" fragment="catalogo" [queryParams]="{ cat: item }">{{ item }}</a></li>
                     }
                 </ul>
             </nav>
 
-            <nav class="columna" aria-labelledby="footer-servicios">
+            <nav class="columna" aria-labelledby="footer-servicios" appRevelar="140">
                 <h3 id="footer-servicios">Servicios</h3>
                 <ul>
                     <li><a routerLink="/" fragment="canje">Plan Canje</a></li>
@@ -59,7 +59,7 @@
                 </ul>
             </nav>
 
-            <div class="columna">
+            <div class="columna" appRevelar="210">
                 <h3>El local</h3>
                 <ul>
                     <li>
@@ -73,7 +73,7 @@
                 </ul>
             </div>
 
-            <div class="columna">
+            <div class="columna" appRevelar="280">
                 <h3>Contacto</h3>
                 <ul>
                     <li>
@@ -101,7 +101,7 @@
         </div>
 
         <!-- Wordmark gigante (decorativo) -->
-        <div class="wordmark" aria-hidden="true"></div>
+        <div class="wordmark" aria-hidden="true" appRevelar></div>
 
         <!-- Barra final -->
         <div class="legal">

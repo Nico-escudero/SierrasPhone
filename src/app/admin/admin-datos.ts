@@ -1,0 +1,162 @@
+import { Injectable, inject } from '@angular/core';
+import { PostgrestError } from '@supabase/supabase-js';
+import { SupabaseService } from '../core/supabase';
+import { Modelo, ModeloColor, ModeloConColores, Producto } from '../core/tipos';
+import { slug } from '../core/texto';
+import { environment } from '../../environments/environment';
+
+export interface ProductoConModelo extends Producto {
+  modelos: Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'activo' | 'specs'>;
+  modelo_colores: Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada'>;
+}
+
+export type ProductoNuevo = Omit<Producto, 'id' | 'creado_en' | 'actualizado_en'>;
+export type ModeloEditable = Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'capacidades' | 'specs' | 'activo'>;
+export type ColorEditable = Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada' | 'orden'> & { id?: string };
+
+export const TIPOS_IMAGEN = ['image/webp', 'image/png', 'image/jpeg'];
+/** Tope del archivo original. Se convierte a WebP 1200×1200 antes de subir, así que el resultado queda muy por debajo de los 2 MB del bucket. */
+export const MAX_ENTRADA = 20 * 1024 * 1024;
+
+/** Acceso a datos del panel. Todo pasa por RLS: solo funciona con un usuario admin. */
+@Injectable({ providedIn: 'root' })
+export class AdminDatos {
+  private readonly sb = inject(SupabaseService);
+
+  private get db() {
+    return this.sb.cliente;
+  }
+
+  // ---------- Modelos ----------
+
+  async modelos(): Promise<ModeloConColores[]> {
+    const { data, error } = await this.db
+      .from('modelos')
+      .select('*, modelo_colores(*)')
+      .order('categoria')
+      .order('nombre');
+    if (error) throw traducir(error);
+    return (data as ModeloConColores[]).map((m) => ({
+      ...m,
+      modelo_colores: [...m.modelo_colores].sort((a, b) => a.orden - b.orden),
+    }));
+  }
+
+  async modelo(id: string): Promise<ModeloConColores> {
+    const { data, error } = await this.db.from('modelos').select('*, modelo_colores(*)').eq('id', id).single();
+    if (error) throw traducir(error);
+    const m = data as ModeloConColores;
+    m.modelo_colores.sort((a, b) => a.orden - b.orden);
+    return m;
+  }
+
+  async guardarModelo(id: string | null, datos: ModeloEditable): Promise<string> {
+    const consulta = id
+      ? this.db.from('modelos').update(datos).eq('id', id).select('id').single()
+      : this.db.from('modelos').insert(datos).select('id').single();
+    const { data, error } = await consulta;
+    if (error) throw traducir(error);
+    return (data as { id: string }).id;
+  }
+
+  async activarModelo(id: string, activo: boolean): Promise<void> {
+    const { error } = await this.db.from('modelos').update({ activo }).eq('id', id);
+    if (error) throw traducir(error);
+  }
+
+  /** Sincroniza los colores: actualiza/crea los de la lista y borra los que ya no están */
+  async guardarColores(modeloId: string, colores: ColorEditable[], quitados: string[]): Promise<void> {
+    if (quitados.length) {
+      const { error } = await this.db.from('modelo_colores').delete().in('id', quitados);
+      if (error) throw traducir(error);
+    }
+    for (const c of colores) {
+      const fila = { modelo_id: modeloId, nombre: c.nombre, hex: c.hex, imagen_path: c.imagen_path, imagen_actualizada: c.imagen_actualizada, orden: c.orden };
+      const { error } = c.id
+        ? await this.db.from('modelo_colores').update(fila).eq('id', c.id)
+        : await this.db.from('modelo_colores').insert(fila);
+      if (error) throw traducir(error);
+    }
+  }
+
+  /**
+   * Sube (o reemplaza) la foto genérica de un color en {marca}/{modelo}/{color}.webp.
+   * Recibe la imagen ya procesada por procesarImagen() (WebP normalizado).
+   */
+  async subirImagen(marca: string, modelo: string, color: string, webp: Blob): Promise<string> {
+    if (webp.type !== 'image/webp') throw new Error('La imagen tiene que estar convertida a WebP.');
+    const path = `${slug(marca)}/${slug(modelo)}/${slug(color)}.webp`;
+    const { error } = await this.db.storage
+      .from(environment.bucketModelos)
+      .upload(path, webp, { upsert: true, contentType: 'image/webp', cacheControl: '3600' }); // la URL lleva ?v= (ver urlImagen)
+    if (error) throw new Error(`No se pudo subir la imagen: ${error.message}`);
+    return path;
+  }
+
+  /** Cambia la foto de un color ya guardado (lo usa "Optimizar fotos") */
+  async actualizarFotoColor(colorId: string, imagenPath: string): Promise<string> {
+    const imagen_actualizada = new Date().toISOString();
+    const { error } = await this.db
+      .from('modelo_colores')
+      .update({ imagen_path: imagenPath, imagen_actualizada })
+      .eq('id', colorId);
+    if (error) throw traducir(error);
+    return imagen_actualizada;
+  }
+
+  async borrarImagen(path: string): Promise<void> {
+    await this.db.storage.from(environment.bucketModelos).remove([path]);
+  }
+
+  // ---------- Productos ----------
+
+  async productos(): Promise<ProductoConModelo[]> {
+    const { data, error } = await this.db
+      .from('productos')
+      .select('*, modelos(marca, nombre, categoria, activo, specs), modelo_colores(nombre, hex, imagen_path, imagen_actualizada)')
+      .order('creado_en', { ascending: false });
+    if (error) throw traducir(error);
+    return data as ProductoConModelo[];
+  }
+
+  async producto(id: string): Promise<Producto> {
+    const { data, error } = await this.db.from('productos').select('*').eq('id', id).single();
+    if (error) throw traducir(error);
+    return data as Producto;
+  }
+
+  async guardarProducto(id: string | null, datos: ProductoNuevo): Promise<void> {
+    const { error } = id
+      ? await this.db.from('productos').update(datos).eq('id', id)
+      : await this.db.from('productos').insert(datos);
+    if (error) throw traducir(error);
+  }
+
+  async cambiarProducto(id: string, cambios: Partial<Pick<Producto, 'visible' | 'destacado'>>): Promise<void> {
+    const { error } = await this.db.from('productos').update(cambios).eq('id', id);
+    if (error) throw traducir(error);
+  }
+
+  async borrarProducto(id: string): Promise<void> {
+    const { error } = await this.db.from('productos').delete().eq('id', id);
+    if (error) throw traducir(error);
+  }
+}
+
+/** Errores de Postgres a mensajes en español */
+function traducir(error: PostgrestError): Error {
+  switch (error.code) {
+    case '23505':
+      return new Error('Ya existe un registro con ese nombre (marca + modelo, o color repetido).');
+    case '23503':
+      return new Error('No se puede borrar: hay productos que lo usan. Desactivalo en su lugar.');
+    case '23514':
+      return new Error(error.message.includes('check constraint') ? 'Algún dato no es válido.' : error.message);
+    case '42501':
+      return new Error('No tenés permiso para hacer esto. Volvé a iniciar sesión.');
+    case 'PGRST116':
+      return new Error('No se encontró el registro.');
+  }
+  if (!error.code) return new Error('No pudimos conectarnos. Revisá tu conexión e intentá de nuevo.');
+  return new Error(error.message);
+}

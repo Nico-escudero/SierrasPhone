@@ -17,6 +17,145 @@
     }
 }
 
+// ---------- Links: desktop (cápsula centrada) ----------
+@media (min-width: 992px) {
+    .navbar .menu-boton { display: none; } // el botón de menú es solo para mobile (más específico que .menu-boton)
+
+    .menu__cuerpo { justify-content: center; }
+
+    .menu__links {
+        gap: 2px;
+        padding: 4px;
+        border: 1px solid var(--sp-linea);
+        border-radius: 999px;
+        background-color: rgba(248, 246, 241, 0.65);
+
+        .nav-link {
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.2;
+            color: var(--sp-tinta);
+            white-space: nowrap;
+            transition: background-color 200ms ease, color 200ms ease;
+
+            &:hover { background-color: rgba(17, 17, 17, 0.06); }
+            &.activo { background-color: var(--sp-tinta); color: var(--sp-papel); }
+            &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 2px; box-shadow: none; }
+        }
+    }
+
+    .menu__numero { display: none; }
+}
+
+// ---------- Links: mobile (menú lateral) ----------
+@media (max-width: 991.98px) {
+    .menu {
+        --bs-offcanvas-width: min(88vw, 400px);
+        border-left: 0 !important;
+        background-color: var(--sp-papel);
+    }
+
+    .menu__cabecera { padding: 18px 20px 8px 24px; }
+
+    .menu__cerrar {
+        margin-left: auto;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--sp-linea-2);
+        border-radius: 50%;
+        background: transparent;
+        color: var(--sp-tinta);
+
+        &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 2px; }
+    }
+
+    .menu__cuerpo {
+        display: flex;
+        flex-direction: column;
+        padding: 8px 24px calc(24px + env(safe-area-inset-bottom));
+    }
+
+    .menu__links {
+        .nav-item { border-bottom: 1px solid var(--sp-linea); }
+
+        .nav-link {
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+            padding: 16px 0;
+            color: var(--sp-tinta);
+
+            // flecha a la derecha
+            &::after {
+                content: "→";
+                margin-left: auto;
+                font-size: 18px;
+                opacity: 0.35;
+                transition: transform 200ms ease, opacity 200ms ease;
+            }
+
+            &:active::after,
+            &.activo::after { transform: translateX(4px); opacity: 1; }
+        }
+    }
+
+    .menu__numero {
+        min-width: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #8b8378;
+    }
+
+    .menu__texto {
+        font-family: 'Roboto Serif', Georgia, serif;
+        font-size: 1.9rem;
+        font-weight: 800;
+        font-stretch: 80%;
+        letter-spacing: -0.03em;
+        line-height: 1;
+    }
+
+    .activo .menu__numero { color: var(--sp-tinta); }
+
+    // Los links entran escalonados al abrir el menú
+    .menu.showing .nav-item,
+    .menu.show .nav-item {
+        animation: menu-entrar 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+    @for $i from 1 through 6 {
+        .menu .nav-item:nth-child(#{$i}) { animation-delay: #{60 + $i * 40}ms; }
+    }
+
+    .menu__pie {
+        display: grid;
+        gap: 14px;
+        margin-top: auto;
+        padding-top: 28px;
+    }
+
+    .menu__whatsapp {
+        justify-content: center;
+        min-height: 50px;
+        border-radius: 999px;
+    }
+
+    .menu__dato {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        text-align: center;
+        color: #6b645a;
+    }
+}
+
+@keyframes menu-entrar {
+    from { opacity: 0; transform: translateX(16px); }
+}
+
 .btn-contacto {
     text-decoration: none;
     color: var(--sp-hueso);
@@ -29,4 +168,51 @@
     gap: 8px;
     font-size: 16px;
     font-weight: 600;
+}
+// Botón del menú (mobile): redondo y negro como "Escribinos", con dos rayas
+.menu-boton {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--sp-tinta);
+    transition: transform 150ms ease;
+
+    &:focus { box-shadow: none; }
+    &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 3px; }
+    &:active { transform: scale(0.94); }
+}
+
+.menu-boton__linea {
+    display: block;
+    height: 2px;
+    border-radius: 2px;
+    background-color: var(--sp-hueso);
+
+    &:first-child { width: 18px; }
+    &:last-child { width: 12px; margin-left: 6px; } // la de abajo más corta, alineada a la derecha
+}
+
+// Mobile/tablet: al bajar, el nav se esconde y deja todo el lugar (ej. a la barra de filtros del catálogo);
+// al subir vuelve. En desktop queda siempre fijo.
+@media (max-width: 991.98px) {
+    header .navbar {
+        transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    :host-context(.nav-oculta) header .navbar {
+        transform: translateY(-100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    header .navbar { transition: none; }
+    .menu-boton:active { transform: none; }
+    .menu .nav-item { animation: none !important; }
 }

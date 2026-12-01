@@ -1,0 +1,95 @@
+<div class="opiniones">
+    <header class="cabecera">
+        <div>
+            <span class="chip-titulo" appRevelar>Opiniones</span>
+            <h2 appRevelar="80">Lo que dicen<br> quienes ya vinieron.</h2>
+        </div>
+
+        <!-- Calificación general en Google -->
+        <a class="nota" [href]="googleUrl" target="_blank" rel="noopener" appRevelar="160">
+            <span class="nota__numero">{{ promedioTexto() }}</span>
+            <span class="nota__detalle">
+                <span class="estrellas" role="img" [attr.aria-label]="promedioTexto() + ' de 5 estrellas'">
+                    @for (e of estrellas; track e) {
+                    <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+                        <path
+                            d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z" />
+                    </svg>
+                    }
+                </span>
+                <span class="nota__texto">
+                    en Google
+                    @if (calificacion.total) { · {{ calificacion.total }} reseñas }
+                </span>
+            </span>
+            <span class="visually-hidden">(se abre Google)</span>
+        </a>
+    </header>
+</div>
+
+<!-- Cinta de reseñas a todo el ancho: pasa sola y se frena con el mouse encima.
+     La lista va dos veces seguidas para que el loop no tenga corte (la copia se oculta a lectores de pantalla). -->
+@if (opiniones.length) {
+<div class="marquee" [class.pausado]="abiertas().size > 0" [style.--duracion]="duracion" appRevelar="120">
+    <div class="cinta">
+        @for (copia of [0, 1]; track copia) {
+        <ul class="lista" [attr.aria-label]="copia === 0 ? 'Reseñas de clientes en Google' : null"
+            [attr.aria-hidden]="copia === 1 ? 'true' : null">
+            @for (o of opiniones; track $index; let i = $index) {
+            <li [class.abierta]="abiertas().has(i)">
+                <figure class="opinion">
+                    @if (o.estrellas; as n) {
+                    <span class="estrellas estrellas--chicas" role="img" [attr.aria-label]="n + ' de 5 estrellas'">
+                        @for (e of estrellas; track e) {
+                        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"
+                            [class.apagada]="e > n">
+                            <path
+                                d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z" />
+                        </svg>
+                        }
+                    </span>
+                    }
+
+                    <blockquote [class.cortada]="!abiertas().has(i)">
+                        <p [attr.data-i]="i">{{ o.texto }}</p>
+                    </blockquote>
+                    <!-- Siempre ocupa su lugar (así todas las tarjetas miden lo mismo); solo se ve si el texto no entra -->
+                    <button class="leer-mas" type="button" [class.sin-uso]="!largas().has(i)"
+                        [attr.aria-hidden]="!largas().has(i) ? 'true' : null"
+                        [attr.aria-expanded]="largas().has(i) ? abiertas().has(i) : null"
+                        [attr.tabindex]="copia === 1 || !largas().has(i) ? -1 : null" (click)="alternar(i)">
+                        {{ abiertas().has(i) ? 'Leer menos' : 'Leer más' }}
+                    </button>
+
+                    <figcaption>
+                        <span class="avatar" aria-hidden="true">{{ inicial(o) }}</span>
+                        <span class="autor">
+                            <strong>{{ o.autor }}</strong>
+                            <small>{{ o.fecha }} · Google</small>
+                        </span>
+                    </figcaption>
+                </figure>
+            </li>
+            }
+        </ul>
+        }
+    </div>
+</div>
+}
+
+<div class="opiniones opiniones--pie">
+    <div class="acciones" appRevelar>
+        <a class="boton" [href]="googleUrl" target="_blank" rel="noopener">
+            Ver las reseñas en Google
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16"
+                aria-hidden="true">
+                <path fill-rule="evenodd"
+                    d="M8.636 3.5a.5.5 0 0 0-.5-.5H1.5A1.5 1.5 0 0 0 0 4.5v10A1.5 1.5 0 0 0 1.5 16h10a1.5 1.5 0 0 0 1.5-1.5V7.864a.5.5 0 0 0-1 0V14.5a.5.5 0 0 1-.5.5h-10a.5.5 0 0 1-.5-.5v-10a.5.5 0 0 1 .5-.5h6.636a.5.5 0 0 0 .5-.5" />
+                <path fill-rule="evenodd"
+                    d="M16 .5a.5.5 0 0 0-.5-.5h-5a.5.5 0 0 0 0 1h3.793L6.146 9.146a.5.5 0 1 0 .708.708L15 1.707V5.5a.5.5 0 0 0 1 0z" />
+            </svg>
+        </a>
+        <a class="boton boton--borde" [href]="escribirUrl" target="_blank" rel="noopener">Dejá tu opinión</a>
+
+    </div>
+</div>
