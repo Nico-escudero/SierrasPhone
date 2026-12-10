@@ -5,4 +5,5 @@ export const environment = {
   supabaseUrl: 'https://lxdabqgwtpironnhtjrm.supabase.co',
   supabasePublishableKey: 'sb_publishable_ASt2p2L-UUpcE9ZxJrQKVw_9Xpr_uMZ',
   bucketModelos: 'modelos',
+  bucketStaff: 'staff',
 };

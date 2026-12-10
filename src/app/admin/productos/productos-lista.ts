@@ -5,9 +5,10 @@ import { urlImagen } from '../../core/imagenes';
 import { normalizar } from '../../core/texto';
 import { CATEGORIAS } from '../../core/tipos';
 import { Icono } from '../icono';
+import { dinero } from '../ventas/ventas-util';
 
 const USADOS = 'Usados';
-const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.7fr 1fr 0.8fr 150px';
+const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 150px';
 
 @Component({
   selector: 'app-admin-productos',
@@ -15,13 +16,13 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.7fr 1fr 0.8fr 150px';
   template: `
     <div class="a-encabezado">
       <div>
-        <h1>Productos</h1>
+        <h1>Inventario</h1>
         <p>Cargá equipos, marcá el stock y elegí qué destacar en la tienda.</p>
       </div>
       <div class="a-encabezado__acciones">
         <label class="a-busqueda">
           <app-icono nombre="buscar" />
-          <input class="a-input" type="search" placeholder="Buscar producto" aria-label="Buscar producto"
+          <input class="a-input" type="search" placeholder="Buscar producto o S/N" aria-label="Buscar producto o código de serie"
             [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
         </label>
         <a class="a-btn" routerLink="nuevo"><app-icono nombre="mas" /> Nuevo producto</a>
@@ -35,6 +36,11 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.7fr 1fr 0.8fr 150px';
         <div><dt>Sin stock</dt><dd>{{ numeros().sinStock }}</dd></div>
         <div><dt>Destacados en la tienda</dt><dd>{{ numeros().destacados }}</dd></div>
       </dl>
+
+      <div class="a-opciones a-opciones--stock" role="group" aria-label="Qué productos mostrar">
+        <button type="button" [attr.aria-pressed]="vista() === 'stock'" (click)="vista.set('stock')">En stock <span>{{ numeros().enStock }}</span></button>
+        <button type="button" [attr.aria-pressed]="vista() === 'sin'" (click)="vista.set('sin')">Vendidos / sin stock <span>{{ numeros().sinStock }}</span></button>
+      </div>
 
       <div class="a-chips" role="group" aria-label="Filtrar por categoría">
         @for (c of chips(); track c.valor) {
@@ -62,13 +68,14 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.7fr 1fr 0.8fr 150px';
     } @else if (filtrados().length === 0) {
       <p class="a-vacio">
         @if (productos().length === 0) { Todavía no hay productos. Cargá el primero con “Nuevo producto”. }
+        @else if (vista() === 'sin' && !numeros().sinStock) { No hay productos vendidos ni sin stock. }
         @else { No hay productos con ese filtro. }
       </p>
     } @else {
       <ul class="a-tabla" [style.--cols]="columnas">
         <li class="a-fila-t a-tabla__cabeza" aria-hidden="true">
           <span>Producto</span><span>Categoría</span><span>Condición</span><span>Variante</span>
-          <span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
+          <span>Precio</span><span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
         </li>
         @for (p of filtrados(); track p.id) {
           <li class="a-fila-t" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="!p.visible || p.cantidad === 0 || !p.modelos.activo">
@@ -81,6 +88,7 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.7fr 1fr 0.8fr 150px';
               <div>
                 <a class="a-nombre" [routerLink]="p.id">{{ p.modelos.nombre }}{{ p.capacidad ? ' ' + p.capacidad : '' }}</a>
                 <span class="a-sub">{{ sub(p) }}</span>
+                @if (p.codigo_serie) { <span class="a-serie">S/N {{ p.codigo_serie }}</span> }
               </div>
             </div>
             <div class="c-cat c-texto">{{ p.modelos.categoria }}</div>
@@ -93,6 +101,10 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.7fr 1fr 0.8fr 150px';
               @if (p.condicion === 'Usado') {
                 <small>Batería {{ p.bateria ?? '—' }} % · {{ p.estado_estetico ?? 'sin estado' }}</small>
               }
+            </div>
+            <div class="c-precio c-texto">
+              @if (p.precio !== null) { <strong>{{ dinero(p.precio, p.precio_moneda) }}</strong> }
+              @else { <span class="a-pastilla a-pastilla--off">Sin precio</span> }
             </div>
             <div class="c-stock c-texto">
               @if (p.cantidad > 0) { {{ p.cantidad }} u. } @else { <span class="a-pastilla a-pastilla--off">Sin stock</span> }
@@ -142,11 +154,14 @@ export class ProductosLista {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   protected readonly columnas = COLUMNAS;
+  protected readonly dinero = dinero;
   protected readonly productos = signal<ProductoConModelo[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
   protected readonly busqueda = signal('');
   protected readonly categoria = signal('Todas');
+  /** Por defecto solo lo que hay para vender; lo vendido (stock 0) queda en su propia pestaña */
+  protected readonly vista = signal<'stock' | 'sin'>('stock');
   protected readonly aBorrar = signal<ProductoConModelo | null>(null);
 
   protected readonly numeros = computed(() => {
@@ -162,10 +177,12 @@ export class ProductosLista {
   /** Productos que coinciden con la búsqueda (los chips cuentan sobre esto) */
   private readonly buscados = computed(() => {
     const terminos = normalizar(this.busqueda()).split(/\s+/).filter(Boolean);
-    if (!terminos.length) return this.productos();
-    return this.productos().filter((p) => {
+    const vista = this.vista();
+    const deLaVista = this.productos().filter((p) => (vista === 'stock' ? p.cantidad > 0 : p.cantidad === 0));
+    if (!terminos.length) return deLaVista;
+    return deLaVista.filter((p) => {
       const texto = normalizar(
-        [p.modelos.marca, p.modelos.nombre, p.modelos.categoria, p.modelo_colores.nombre, p.capacidad, p.condicion, p.notas].join(' '),
+        [p.modelos.marca, p.modelos.nombre, p.modelos.categoria, p.modelo_colores.nombre, p.capacidad, p.condicion, p.notas, p.codigo_serie].join(' '),
       );
       return terminos.every((t) => texto.includes(t));
     });

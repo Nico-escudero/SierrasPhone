@@ -21,7 +21,7 @@ export const RESENAS_GOOGLE_URL = 'https://share.google/Vc9PqThlicq6ubAzH';
  * https://g.page/r/XXXXXXXX/review  o  https://search.google.com/local/writereview?placeid=XXXX
  * Mientras no esté, abre la ficha.
  */
-export const ESCRIBIR_RESENA_URL = RESENAS_GOOGLE_URL;
+export const ESCRIBIR_RESENA_URL = 'https://g.page/r/CbZwWgsMgYpPEBM/review';
 
 /** Calificación general. total = cantidad de reseñas en Google (null = no se muestra) */
 export const CALIFICACION = {

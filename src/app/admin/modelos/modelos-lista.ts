@@ -14,8 +14,8 @@ import { Icono } from '../icono';
   template: `
     <div class="a-encabezado">
       <div>
-        <h1>Modelos</h1>
-        <p>Plantillas con sus fotos por color. Se cargan una vez y los productos las reutilizan.</p>
+        <h1>Plantillas</h1>
+        <p>Modelos con sus fotos por color. Se cargan una vez y el inventario los reutiliza.</p>
       </div>
       <div class="a-encabezado__acciones">
         <label class="a-busqueda">

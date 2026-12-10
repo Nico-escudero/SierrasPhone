@@ -1,0 +1,416 @@
+// Ventas: estadísticas, reservas, barra de acciones e historial (la lista y el formulario están en ventas.scss)
+
+$ok: #23613a;
+$ok-fondo: #e8f4ea;
+$ok-borde: #7fcb8e;
+$rojo: #a12a2a;
+
+.a-filtros-venta--periodo { margin-bottom: 14px; }
+
+// ---------- Estadísticas ----------
+.a-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+    @media (max-width: 1100px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 620px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.a-stat {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    padding: 16px 44px 16px 16px;
+    background: var(--sp-papel);
+    border: 1px solid var(--sp-linea);
+    border-radius: 16px;
+}
+
+.a-stat__icono {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+}
+
+.a-stat__texto { display: grid; gap: 2px; min-width: 0; }
+
+.a-stat__rotulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--a-medio);
+    small { font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--a-suave); font-size: 0.78rem; }
+}
+
+.a-stat__ayuda {
+    display: inline-flex;
+    color: var(--a-tenue);
+    cursor: help;
+    border-radius: 50%;
+    &:hover, &:focus-visible { color: var(--sp-tinta); }
+}
+
+.a-stat__valor {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    small { font-size: 0.85rem; font-weight: 600; color: var(--a-suave); }
+    &--neg { color: $rojo; }
+}
+
+.a-stat__par { display: inline-flex; align-items: center; gap: 4px; }
+.a-stat__sep { color: var(--a-tenue); }
+
+.a-stat__extra {
+    font-size: 0.8rem;
+    color: var(--a-suave);
+    font-variant-numeric: tabular-nums;
+    b { color: var(--sp-tinta); font-weight: 600; }
+    &--aviso { color: #8a5a00; }
+}
+
+.a-stat__ojo, .a-stat__ver {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--a-tenue);
+    cursor: pointer;
+    &:hover { background: var(--a-hover); color: var(--sp-tinta); }
+}
+
+.a-stat__ver {
+    top: auto;
+    bottom: 10px;
+    width: auto;
+    padding: 0 10px;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--a-medio);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.a-stat--oculta {
+    .a-stat__valor, .a-stat__extra, .a-stat__rotulo small { filter: blur(7px); user-select: none; }
+}
+
+// ---------- Reservas ----------
+.a-reservas { margin-bottom: 14px; }
+
+.a-reservas__cabeza {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap; // en pantallas muy angostas las herramientas bajan a otra línea
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--sp-linea);
+    h2 { display: flex; align-items: center; gap: 8px; font-size: 1.1rem; }
+}
+
+.a-reservas__herr { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+
+// Fila horizontal: cada día es una columna con sus tarjetas al lado; se desliza de costado
+.a-reservas__pista {
+    display: flex;
+    gap: 24px;
+    margin: 14px -20px 0;
+    padding: 4px 20px 12px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 20px;
+    scrollbar-width: thin;
+    &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: -2px; border-radius: 12px; }
+}
+
+.a-reservas__grupo {
+    flex: none;
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    & + & { padding-left: 24px; border-left: 1px solid var(--sp-linea); }
+}
+
+.a-reservas__dia {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.a-reservas__lista {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    > li { flex: none; width: 260px; scroll-snap-align: start; }
+}
+
+.a-reserva {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 14px;
+    background: #fff;
+    border: 1.5px solid $ok-borde;
+    border-radius: 14px;
+
+    &--pasada { border-color: var(--sp-linea); background: var(--sp-papel); .a-reserva__hora { color: var(--a-suave); } }
+    &--borrador { border-style: dashed; }
+    &--cumplida .a-reserva__titulo { text-decoration: line-through; text-decoration-color: var(--a-tenue); }
+}
+
+.a-reserva__arriba { display: flex; align-items: center; gap: 8px; }
+.a-reserva__hora { font-weight: 700; color: $ok; font-variant-numeric: tabular-nums; }
+.a-reserva__titulo { font-size: 1rem; line-height: 1.3; }
+
+.a-reserva__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: var(--a-hover);
+    }
+}
+
+.a-reserva__sena { background: $ok-fondo !important; color: $ok; }
+.a-reserva__etiqueta { background: var(--sp-arena) !important; }
+
+.a-reserva__cliente, .a-reserva__desc {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--a-medio);
+}
+.a-reserva__desc { display: block; white-space: pre-line; }
+
+.a-reserva__acciones { display: flex; gap: 6px; margin-top: 6px; }
+
+.a-reserva__accion {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--sp-linea);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--a-medio);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+    &:hover { background: var(--a-hover); color: var(--sp-tinta); }
+    &--editar { background: var(--sp-tinta); border-color: var(--sp-tinta); color: #fff; &:hover { background: #333; color: #fff; } }
+    &--ok { background: $ok; border-color: $ok; color: #fff; &:hover { background: #1b4d2e; color: #fff; } }
+    &--borrar { background: $rojo; border-color: $rojo; color: #fff; &:hover { background: #821f1f; color: #fff; } }
+}
+
+.a-reserva__confirmar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    span { font-size: 0.88rem; font-weight: 600; color: $rojo; margin-right: auto; }
+}
+
+.a-reservas__pasadas {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 18px 0 10px;
+    padding: 6px 12px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 999px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--a-medio);
+    cursor: pointer;
+    app-icono { transition: transform 0.2s; }
+    &[aria-expanded='true'] app-icono { transform: rotate(180deg); }
+    &:hover { background: var(--a-hover); }
+}
+
+.a-reservas__chip {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--a-medio);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.a-reservas__leyenda {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.78rem;
+    color: var(--a-suave);
+    li { display: inline-flex; align-items: center; gap: 6px; }
+}
+
+.a-punto {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--a-tenue);
+    &--vivo { background: #2f9e55; }
+}
+
+.a-reserva-form { display: grid; gap: 14px; }
+
+// ---------- Acciones rápidas (junto al globo de WhatsApp) ----------
+// Escondidas a la derecha; entran en cascada cuando el mouse llega al borde derecho (zona .a-wa del panel),
+// y se quedan mientras el mouse esté sobre ellas o tengan foco. Al irse, esperan un instante (no parpadean
+// al cruzar el espacio entre botones) y salen más rápido de lo que entraron.
+$entra: cubic-bezier(0.22, 1, 0.36, 1);
+$sale: cubic-bezier(0.4, 0, 1, 1);
+
+.a-rapidas {
+    position: fixed;
+    right: 24px;
+    bottom: calc(24px + 58px + 14px); // arriba del globo
+    z-index: 31;
+    display: flex;
+    flex-direction: column; // orden del HTML: Reserva, Nueva venta, Nuevo egreso, Pago adelantado (pegado al globo)
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.a-rapidas__btn {
+    --i: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px 0 14px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sp-tinta) !important;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    box-shadow: 0 10px 24px -12px rgba(17, 17, 17, 0.45);
+    cursor: pointer;
+    // escondido
+    opacity: 0;
+    transform: translateX(calc(100% + 40px));
+    pointer-events: none;
+    transition:
+        transform 0.22s $sale calc((3 - var(--i)) * 25ms),
+        opacity 0.18s linear calc((3 - var(--i)) * 25ms),
+        background-color 0.15s;
+    &:hover { background: var(--sp-hueso); }
+    &:active { scale: 0.97; }
+    &--venta { background: #23613a; border-color: #23613a; color: #fff !important; &:hover { background: #1b4d2e; } }
+    &--egreso { color: #a12a2a !important; }
+    // Amarillo con texto oscuro (el blanco no se lee sobre amarillo)
+    &--reserva { background: #f2c94c; border-color: #e0b43a; color: #3d2e00 !important; &:hover { background: #e8bb2f; } }
+}
+
+// visibles: abiertas por el mouse (ventas-lista.ts, zona segura) o con foco de teclado
+.a-rapidas--abierta .a-rapidas__btn,
+.a-rapidas:focus-within .a-rapidas__btn {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+    transition:
+        transform 0.46s $entra calc(var(--i) * 45ms),
+        opacity 0.2s linear calc(var(--i) * 45ms),
+        background-color 0.15s;
+}
+
+// el globo de WhatsApp se queda afuera mientras las acciones están abiertas
+body.a-rapidas-abiertas .a-wa__btn,
+.adm:has(.a-rapidas:focus-within) .a-wa__btn {
+    transform: translateX(0);
+    transition: transform 0.4s $entra;
+}
+
+// Táctil o pantalla angosta: no hay "pasar por el borde", así que van como fila de botones en la página.
+// (pointer: coarse) y el ancho cubren teléfonos que reportan hover aunque no tengan mouse.
+@media (hover: none), (pointer: coarse), (max-width: 899px) {
+    .a-rapidas {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 24px;
+        pointer-events: auto;
+    }
+    .a-rapidas__btn {
+        justify-content: center;
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        box-shadow: none;
+        border-radius: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .a-rapidas__btn,
+    .a-rapidas--abierta .a-rapidas__btn,
+    .a-rapidas:focus-within .a-rapidas__btn { transform: none; transition: opacity 0.15s linear; }
+}
+
+// ---------- Historial ----------
+.a-historial__cabeza {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    margin-bottom: 12px;
+}
+
+.a-fila-venta .c-acc { display: flex; align-items: center; gap: 4px; }
+.a-egreso__der { display: inline-flex; align-items: center; gap: 6px; }
+.a-venta__motivo { width: 100%; }

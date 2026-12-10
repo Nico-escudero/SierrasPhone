@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth';
+import { Icono } from '../icono';
 
 @Component({
   selector: 'app-admin-login',
-  imports: [FormsModule],
+  imports: [FormsModule, Icono],
   template: `
     <main class="a-login">
       <form class="a-tarjeta" (ngSubmit)="ingresar()" novalidate>
@@ -18,11 +19,20 @@ import { AuthService } from '../../core/auth';
             [(ngModel)]="email" [disabled]="cargando()" />
         </label>
 
-        <label class="a-campo">
-          Contraseña
-          <input class="a-input" type="password" name="password" autocomplete="current-password" required
-            [(ngModel)]="password" [disabled]="cargando()" />
-        </label>
+        <div class="a-campo">
+          <label for="login-password">Contraseña</label>
+          <div class="a-clave">
+            <input id="login-password" class="a-input" [type]="verClave() ? 'text' : 'password'" name="password"
+              autocomplete="current-password" autocapitalize="off" spellcheck="false" required
+              [(ngModel)]="password" [disabled]="cargando()" />
+            <button class="a-clave__ver" type="button" (click)="verClave.set(!verClave())"
+              [attr.aria-pressed]="verClave()" aria-controls="login-password"
+              [attr.aria-label]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [attr.title]="verClave() ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+              <app-icono [nombre]="verClave() ? 'ojo-tachado' : 'ojo'" [tam]="18" />
+            </button>
+          </div>
+        </div>
 
         @if (error()) {
           <p class="a-error" role="alert">{{ error() }}</p>
@@ -41,6 +51,7 @@ export class Login {
 
   protected email = '';
   protected password = '';
+  protected readonly verClave = signal(false);
   protected readonly cargando = signal(false);
   protected readonly error = signal('');
 

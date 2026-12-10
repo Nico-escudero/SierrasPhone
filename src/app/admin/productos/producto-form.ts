@@ -1,9 +1,10 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AdminDatos } from '../admin-datos';
 import { Condicion, ESTADOS_ESTETICOS, EstadoEstetico, ModeloConColores } from '../../core/tipos';
 import { urlImagen } from '../../core/imagenes';
 import { normalizar } from '../../core/texto';
+import { AYUDA_SERIE, limpiarSerie, requiereSerie } from '../serie';
 
 @Component({
   selector: 'app-admin-producto-form',
@@ -18,9 +19,30 @@ import { normalizar } from '../../core/texto';
       <p class="a-vacio">Cargando…</p>
     } @else {
       <form (submit)="$event.preventDefault(); guardar()" novalidate>
-        <!-- 1. Modelo -->
+        <!-- 1. Código de serie (dato interno: nunca se muestra en la tienda) -->
+        @if (muestraSerie()) {
+          <section class="a-tarjeta a-paso">
+            <h2><span>1</span> Código de serie</h2>
+            <label class="a-campo">
+              IMEI o número de serie {{ pideSerie() ? '' : '(opcional)' }}
+              <input #campoSerie class="a-input a-input--serie" type="text" autocomplete="off" autocapitalize="characters"
+                spellcheck="false" maxlength="64" placeholder="Escaneá o escribí el código"
+                [attr.aria-required]="pideSerie()" aria-describedby="ayuda-serie"
+                [value]="serie()" (input)="serie.set($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault(); irAModelo()" />
+            </label>
+            <p id="ayuda-serie" class="a-ayuda">{{ ayudaSerie }} Solo se ve en el panel.</p>
+          </section>
+        } @else {
+          <section class="a-tarjeta a-paso">
+            <h2><span>1</span> Código de serie</h2>
+            <p class="a-ayuda">Este producto no lleva código de serie.</p>
+          </section>
+        }
+
+        <!-- 2. Modelo -->
         <section class="a-tarjeta a-paso">
-          <h2><span>1</span> Modelo</h2>
+          <h2><span>2</span> Modelo</h2>
           @if (modelo(); as m) {
             <div class="a-elegido">
               <span>{{ m.nombre }} <small class="a-ayuda">· {{ m.marca }} · {{ m.categoria }}</small></span>
@@ -50,7 +72,7 @@ import { normalizar } from '../../core/texto';
               }
             </div>
             @if (busqueda() && !sugerencias().length) {
-              <p class="a-ayuda">No hay modelos activos con ese nombre. Crealo en “Modelos”.</p>
+              <p class="a-ayuda">No hay modelos activos con ese nombre. Crealo en “Plantillas”.</p>
             }
           }
         </section>
@@ -58,7 +80,7 @@ import { normalizar } from '../../core/texto';
         @if (modelo(); as m) {
           <!-- 2. Color -->
           <section class="a-tarjeta a-paso">
-            <h2><span>2</span> Color</h2>
+            <h2><span>3</span> Color</h2>
             @if (m.modelo_colores.length) {
               <div class="a-colores" role="group" aria-label="Color">
                 @for (c of m.modelo_colores; track c.id) {
@@ -73,14 +95,14 @@ import { normalizar } from '../../core/texto';
                 }
               </div>
             } @else {
-              <p class="a-error">Este modelo no tiene colores cargados. Agregalos en “Modelos”.</p>
+              <p class="a-error">Este modelo no tiene colores cargados. Agregalos en “Plantillas”.</p>
             }
           </section>
 
           <!-- 3. Capacidad -->
           @if (m.capacidades.length) {
             <section class="a-tarjeta a-paso">
-              <h2><span>3</span> Capacidad</h2>
+              <h2><span>4</span> Capacidad</h2>
               <div class="a-opciones" role="group" aria-label="Capacidad">
                 @for (cap of m.capacidades; track cap) {
                   <button type="button" [attr.aria-pressed]="capacidad() === cap" (click)="capacidad.set(cap)">{{ cap }}</button>
@@ -91,7 +113,7 @@ import { normalizar } from '../../core/texto';
 
           <!-- 4. Condición -->
           <section class="a-tarjeta a-paso">
-            <h2><span>{{ m.capacidades.length ? 4 : 3 }}</span> Condición</h2>
+            <h2><span>{{ m.capacidades.length ? 5 : 4 }}</span> Condición</h2>
             <div class="a-opciones" role="group" aria-label="Condición">
               @for (c of condiciones; track c) {
                 <button type="button" [attr.aria-pressed]="condicion() === c" (click)="condicion.set(c)">{{ c }}</button>
@@ -120,7 +142,31 @@ import { normalizar } from '../../core/texto';
 
           <!-- 6. Stock y publicación -->
           <section class="a-tarjeta a-paso">
-            <h2><span>{{ m.capacidades.length ? 5 : 4 }}</span> Stock y notas</h2>
+            <h2><span>{{ m.capacidades.length ? 6 : 5 }}</span> Precio, stock y notas</h2>
+            <div class="a-fila">
+              <div class="a-campo">
+                <label for="precio-producto">Precio (no se muestra en la tienda)</label>
+                <div class="a-precio">
+                  <input id="precio-producto" class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
+                    [value]="precio() ?? ''" (input)="precio.set(decimal($any($event.target).value))" />
+                  <div class="a-opciones a-opciones--moneda" role="group" aria-label="Moneda del precio">
+                    <button type="button" [attr.aria-pressed]="precioMoneda() === 'USD'" (click)="precioMoneda.set('USD')">US$</button>
+                    <button type="button" [attr.aria-pressed]="precioMoneda() === 'ARS'" (click)="precioMoneda.set('ARS')">$ ARS</button>
+                  </div>
+                </div>
+              </div>
+              <div class="a-campo">
+                <label for="costo-producto">Costo (para la ganancia, solo panel)</label>
+                <div class="a-precio">
+                  <input id="costo-producto" class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
+                    [value]="costo() ?? ''" (input)="costo.set(decimal($any($event.target).value))" />
+                  <div class="a-opciones a-opciones--moneda" role="group" aria-label="Moneda del costo">
+                    <button type="button" [attr.aria-pressed]="costoMoneda() === 'USD'" (click)="costoMoneda.set('USD')">US$</button>
+                    <button type="button" [attr.aria-pressed]="costoMoneda() === 'ARS'" (click)="costoMoneda.set('ARS')">$ ARS</button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div class="a-fila">
               <label class="a-campo">
                 Cantidad
@@ -158,6 +204,7 @@ import { normalizar } from '../../core/texto';
 export class ProductoForm {
   private readonly datos = inject(AdminDatos);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   /** Viene de la ruta /admin/productos/:id (vacío en "nuevo") */
   readonly id = input<string>();
@@ -174,6 +221,14 @@ export class ProductoForm {
   protected readonly abierto = signal(false);
   protected readonly resaltado = signal(0);
 
+  protected readonly ayudaSerie = AYUDA_SERIE;
+  private readonly campoSerie = viewChild<ElementRef<HTMLInputElement>>('campoSerie');
+  private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
+
+  protected readonly serie = signal('');
+  /** El código que tenía al abrirlo (en edición) */
+  private readonly serieOriginal = signal<string | null>(null);
+
   protected readonly modeloId = signal<string | null>(null);
   protected readonly colorId = signal<string | null>(null);
   protected readonly capacidad = signal<string | null>(null);
@@ -181,11 +236,20 @@ export class ProductoForm {
   protected readonly bateria = signal<number | null>(null);
   protected readonly estado = signal<EstadoEstetico | null>(null);
   protected readonly cantidad = signal(1);
+  protected readonly precio = signal<number | null>(null);
+  protected readonly precioMoneda = signal<'USD' | 'ARS'>('USD');
+  protected readonly costo = signal<number | null>(null);
+  protected readonly costoMoneda = signal<'USD' | 'ARS'>('USD');
   protected readonly notas = signal('');
   protected readonly visible = signal(true);
   protected readonly destacado = signal(false);
 
   protected readonly modelo = computed(() => this.modelos().find((m) => m.id === this.modeloId()) ?? null);
+
+  /** Celulares, usados, tablets, compus, AirPods y cables/cargadores Apple */
+  protected readonly pideSerie = computed(() => requiereSerie(this.modelo(), this.condicion()));
+  /** Al empezar (sin modelo) se pide siempre; después, solo si corresponde o si ya tenía uno */
+  protected readonly muestraSerie = computed(() => !this.modelo() || this.pideSerie() || !!this.serieOriginal());
 
   protected readonly sugerencias = computed(() => {
     const terminos = normalizar(this.busqueda()).split(/\s+/).filter(Boolean);
@@ -202,12 +266,19 @@ export class ProductoForm {
     queueMicrotask(() => this.cargar());
   }
 
+  /** Enter en el código de serie: pasa al buscador de modelo (los lectores de código mandan Enter al final) */
+  protected irAModelo(): void {
+    this.buscador()?.nativeElement.focus();
+  }
+
   private async cargar(): Promise<void> {
     try {
       this.modelos.set(await this.datos.modelos());
       const id = this.id();
       if (id) {
         const p = await this.datos.producto(id);
+        this.serie.set(p.codigo_serie ?? '');
+        this.serieOriginal.set(p.codigo_serie);
         this.modeloId.set(p.modelo_id);
         this.colorId.set(p.color_id);
         this.capacidad.set(p.capacidad);
@@ -215,6 +286,10 @@ export class ProductoForm {
         this.bateria.set(p.bateria);
         this.estado.set(p.estado_estetico);
         this.cantidad.set(p.cantidad);
+        this.precio.set(p.precio);
+        this.precioMoneda.set(p.precio_moneda);
+        this.costo.set(p.costo);
+        this.costoMoneda.set(p.costo_moneda);
         this.notas.set(p.notas ?? '');
         this.visible.set(p.visible);
         this.destacado.set(p.destacado);
@@ -223,11 +298,20 @@ export class ProductoForm {
       this.error.set((e as Error).message);
     } finally {
       this.cargando.set(false);
+      // Producto nuevo: el cursor arranca en el código de serie
+      if (!this.id()) afterNextRender(() => this.campoSerie()?.nativeElement.focus(), { injector: this.injector });
     }
   }
 
   protected img(path: string | null, version: string | null) {
     return urlImagen(path, version);
+  }
+
+  /** Número con decimales (precio); vacío = sin precio */
+  protected decimal(valor: string): number | null {
+    if (valor === '') return null;
+    const n = Math.round(Number(valor) * 100) / 100;
+    return Number.isFinite(n) ? n : null;
   }
 
   protected numero(valor: string): number | null {
@@ -275,6 +359,9 @@ export class ProductoForm {
 
   private validar(): string | null {
     const m = this.modelo();
+    const serie = limpiarSerie(this.serie());
+    if (this.pideSerie() && !serie) return 'Cargá el código de serie (IMEI o número de serie).';
+    if (serie && serie.length < 4) return 'El código de serie es demasiado corto.';
     if (!m) return 'Elegí un modelo.';
     if (!this.colorId()) return 'Elegí un color.';
     if (m.capacidades.length && !this.capacidad()) return 'Elegí una capacidad.';
@@ -284,6 +371,10 @@ export class ProductoForm {
       if (!this.estado()) return 'Elegí el estado estético.';
     }
     if (this.cantidad() < 0) return 'La cantidad no puede ser negativa.';
+    const precio = this.precio();
+    if (precio !== null && precio < 0) return 'El precio no puede ser negativo.';
+    const costo = this.costo();
+    if (costo !== null && costo < 0) return 'El costo no puede ser negativo.';
     return null;
   }
 
@@ -299,6 +390,7 @@ export class ProductoForm {
     this.error.set('');
     try {
       await this.datos.guardarProducto(this.id() ?? null, {
+        codigo_serie: this.muestraSerie() ? limpiarSerie(this.serie()) || null : null,
         modelo_id: m.id,
         color_id: this.colorId()!,
         capacidad: m.capacidades.length ? this.capacidad() : null,
@@ -306,6 +398,10 @@ export class ProductoForm {
         bateria: usado ? this.bateria() : null,
         estado_estetico: usado ? this.estado() : null,
         cantidad: this.cantidad(),
+        precio: this.precio(),
+        precio_moneda: this.precioMoneda(),
+        costo: this.costo(),
+        costo_moneda: this.costoMoneda(),
         notas: this.notas().trim() || null,
         visible: this.visible(),
         destacado: this.destacado(),

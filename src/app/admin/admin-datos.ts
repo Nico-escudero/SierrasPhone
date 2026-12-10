@@ -5,12 +5,34 @@ import { Modelo, ModeloColor, ModeloConColores, Producto } from '../core/tipos';
 import { slug } from '../core/texto';
 import { environment } from '../../environments/environment';
 
-export interface ProductoConModelo extends Producto {
+/** Datos internos del producto: solo existen en el panel, la tienda nunca los recibe */
+export interface DatosPrivados {
+  codigo_serie: string | null;
+  precio: number | null;
+  precio_moneda: 'USD' | 'ARS';
+  /** Costo de compra (para calcular la ganancia) */
+  costo: number | null;
+  costo_moneda: 'USD' | 'ARS';
+}
+
+/** Producto con su código de serie y precio */
+export interface ProductoAdmin extends Producto, DatosPrivados {}
+
+const SIN_PRIVADOS: DatosPrivados = { codigo_serie: null, precio: null, precio_moneda: 'USD', costo: null, costo_moneda: 'USD' };
+
+export interface ProductoConModelo extends ProductoAdmin {
   modelos: Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'activo' | 'specs'>;
   modelo_colores: Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada'>;
 }
 
-export type ProductoNuevo = Omit<Producto, 'id' | 'creado_en' | 'actualizado_en'>;
+export type ProductoNuevo = Omit<ProductoAdmin, 'id' | 'creado_en' | 'actualizado_en'>;
+
+/**
+ * Columnas de productos que se pueden leer directo. codigo_serie, precio y precio_moneda NO están:
+ * authenticated no tiene permiso sobre esas columnas y se leen con admin_datos_privados_productos().
+ */
+const COLUMNAS_PRODUCTO =
+  'id, modelo_id, color_id, capacidad, condicion, bateria, estado_estetico, cantidad, destacado, visible, notas, creado_en, actualizado_en';
 export type ModeloEditable = Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'capacidades' | 'specs' | 'activo'>;
 export type ColorEditable = Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada' | 'orden'> & { id?: string };
 
@@ -111,18 +133,42 @@ export class AdminDatos {
   // ---------- Productos ----------
 
   async productos(): Promise<ProductoConModelo[]> {
-    const { data, error } = await this.db
-      .from('productos')
-      .select('*, modelos(marca, nombre, categoria, activo, specs), modelo_colores(nombre, hex, imagen_path, imagen_actualizada)')
-      .order('creado_en', { ascending: false });
+    const [{ data, error }, privados] = await Promise.all([
+      this.db
+        .from('productos')
+        .select(`${COLUMNAS_PRODUCTO}, modelos(marca, nombre, categoria, activo, specs), modelo_colores(nombre, hex, imagen_path, imagen_actualizada)`)
+        .order('creado_en', { ascending: false }),
+      this.privados(),
+    ]);
     if (error) throw traducir(error);
-    return data as ProductoConModelo[];
+    return (data as unknown as Omit<ProductoConModelo, keyof DatosPrivados>[]).map((p) => ({ ...p, ...(privados.get(p.id) ?? SIN_PRIVADOS) }));
   }
 
-  async producto(id: string): Promise<Producto> {
-    const { data, error } = await this.db.from('productos').select('*').eq('id', id).single();
+  async producto(id: string): Promise<ProductoAdmin> {
+    const [{ data, error }, privados] = await Promise.all([
+      this.db.from('productos').select(COLUMNAS_PRODUCTO).eq('id', id).single(),
+      this.privados(),
+    ]);
     if (error) throw traducir(error);
-    return data as Producto;
+    return { ...(data as unknown as Producto), ...(privados.get(id) ?? SIN_PRIVADOS) };
+  }
+
+  /** Código de serie, precio y costo de todos los productos (producto_id → datos). Solo admins. */
+  async privados(): Promise<Map<string, DatosPrivados>> {
+    const { data, error } = await this.db.rpc('admin_datos_privados_productos');
+    if (error) throw traducir(error);
+    return new Map(
+      (data as (DatosPrivados & { producto_id: string })[]).map((f) => [
+        f.producto_id,
+        {
+          codigo_serie: f.codigo_serie,
+          precio: f.precio === null ? null : Number(f.precio),
+          precio_moneda: f.precio_moneda,
+          costo: f.costo === null ? null : Number(f.costo),
+          costo_moneda: f.costo_moneda,
+        },
+      ]),
+    );
   }
 
   async guardarProducto(id: string | null, datos: ProductoNuevo): Promise<void> {
@@ -144,11 +190,15 @@ export class AdminDatos {
 }
 
 /** Errores de Postgres a mensajes en español */
-function traducir(error: PostgrestError): Error {
+export function traducir(error: PostgrestError): Error {
   switch (error.code) {
     case '23505':
+      if (error.message.includes('codigo_serie')) return new Error('Ese código de serie ya está cargado en otro producto.');
+      if (error.message.includes('clientes_dni')) return new Error('Ya hay un cliente con ese DNI.');
+      if (error.message.includes('staff_user_id')) return new Error('Tu usuario ya está vinculado a otra persona del staff.');
       return new Error('Ya existe un registro con ese nombre (marca + modelo, o color repetido).');
     case '23503':
+      if (error.message.includes('venta_items')) return new Error('No se puede borrar: tiene ventas registradas.');
       return new Error('No se puede borrar: hay productos que lo usan. Desactivalo en su lugar.');
     case '23514':
       return new Error(error.message.includes('check constraint') ? 'Algún dato no es válido.' : error.message);

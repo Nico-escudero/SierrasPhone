@@ -20,7 +20,7 @@ const routes: Routes = [
           { path: '', pathMatch: 'full', redirectTo: 'productos' },
           {
             path: 'productos',
-            title: 'Productos · Panel',
+            title: 'Inventario · Panel',
             loadComponent: () => import('./admin/productos/productos-lista').then((m) => m.ProductosLista),
           },
           {
@@ -35,18 +35,48 @@ const routes: Routes = [
           },
           {
             path: 'modelos',
-            title: 'Modelos · Panel',
+            title: 'Plantillas · Panel',
             loadComponent: () => import('./admin/modelos/modelos-lista').then((m) => m.ModelosLista),
           },
           {
             path: 'modelos/nuevo',
-            title: 'Nuevo modelo · Panel',
+            title: 'Nueva plantilla · Panel',
             loadComponent: () => import('./admin/modelos/modelo-form').then((m) => m.ModeloForm),
           },
           {
             path: 'modelos/:id',
-            title: 'Editar modelo · Panel',
+            title: 'Editar plantilla · Panel',
             loadComponent: () => import('./admin/modelos/modelo-form').then((m) => m.ModeloForm),
+          },
+          {
+            path: 'ventas',
+            title: 'Ventas · Panel',
+            loadComponent: () => import('./admin/ventas/ventas-lista').then((m) => m.VentasLista),
+          },
+          {
+            path: 'ventas/nueva',
+            title: 'Nueva venta · Panel',
+            loadComponent: () => import('./admin/ventas/venta-form').then((m) => m.VentaForm),
+          },
+          {
+            path: 'ventas/:id/editar',
+            title: 'Editar venta · Panel',
+            loadComponent: () => import('./admin/ventas/venta-form').then((m) => m.VentaForm),
+          },
+          {
+            path: 'clientes',
+            title: 'Clientes · Panel',
+            loadComponent: () => import('./admin/clientes/clientes-lista').then((m) => m.ClientesLista),
+          },
+          {
+            path: 'staff',
+            title: 'Staff · Panel',
+            loadComponent: () => import('./admin/staff/staff-lista').then((m) => m.StaffLista),
+          },
+          {
+            path: 'analiticas',
+            title: 'Analíticas · Panel',
+            loadComponent: () => import('./admin/analiticas/analiticas').then((m) => m.Analiticas),
           },
         ],
       },

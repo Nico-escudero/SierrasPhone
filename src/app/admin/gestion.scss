@@ -1,0 +1,251 @@
+// Estilos de login (contraseña), código de serie, clientes y staff. Sin encapsular (ver admin-shell).
+
+// Contraseña con botón para mostrar u ocultar
+.a-clave {
+    position: relative;
+    .a-input { padding-right: 52px; }
+}
+.a-clave__ver {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--a-medio);
+    cursor: pointer;
+    &:hover { background: var(--a-hover); color: var(--sp-tinta); }
+}
+
+// Código de serie: monoespaciado para leerlo sin confundir 0/O, 1/I
+.a-input--serie { font-family: ui-monospace, 'SF Mono', Consolas, monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+.a-serie { font-family: ui-monospace, 'SF Mono', Consolas, monospace; font-size: 12px; letter-spacing: 0.03em; color: var(--a-suave); }
+
+// ---------- Formulario de cliente ----------
+.a-cliente-form { display: grid; gap: 14px; }
+.a-cliente-form__acciones { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+// Avatar con inicial (clientes)
+.a-avatar {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sp-arena);
+    font-weight: 700;
+}
+
+// Etiqueta que solo se ve en mobile (en desktop la da la cabecera de la tabla)
+.a-etiqueta-m { font-size: 12px; color: var(--a-suave); @media (min-width: 900px) { display: none; } }
+
+@media (max-width: 899px) {
+    .a-fila-t.a-fila-cliente { // doble clase: le gana a la grilla genérica de .a-fila-t (panel.scss se carga después)
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            'prod acc'
+            'dni  dni'
+            'cel  ig';
+        .c-dni { grid-area: dni; }
+        .c-cel { grid-area: cel; }
+        .c-ig { grid-area: ig; text-align: right; }
+        .c-alta { display: none; }
+        .c-acc { grid-area: acc; border-top: 0; padding-top: 0; }
+    }
+}
+
+// ---------- Staff ----------
+// Tarjetas horizontales tipo credencial: avatar redondo, nombre y rol. Los dueños llevan tinte, anillo y sello dorado.
+.a-staff__grupo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 12px !important;
+    font-size: 1rem !important;
+    span { font: 600 13px 'Archivo', sans-serif; color: var(--a-suave); }
+}
+.a-staff {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 0 0 28px;
+    padding: 0;
+    list-style: none;
+}
+.a-staff__tarjeta {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 14px 14px 16px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 18px;
+    background: var(--sp-papel);
+    overflow: hidden;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    &:hover { border-color: var(--sp-linea-2); box-shadow: 0 8px 22px -16px rgba(17, 17, 17, 0.35); }
+
+    // Dueños: fondo con tinte dorado, borde dorado y anillo dorado en la foto
+    &--duenio {
+        border-color: #e8cf86;
+        background: #fbf4df;
+        &:hover { border-color: #d9a92e; }
+        .a-staff__avatar { box-shadow: 0 0 0 3px #fbf4df, 0 0 0 5px #d9a92e; }
+        .a-staff__sello { border-color: #fbf4df; }
+    }
+}
+.a-staff__avatar {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: var(--sp-arena);
+    box-shadow: 0 0 0 3px var(--sp-papel), 0 0 0 4px var(--sp-linea-2);
+    font: 800 1.15rem 'Roboto Serif', Georgia, serif;
+    color: var(--a-medio);
+    img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+}
+.a-staff__sello {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--sp-papel);
+    border-radius: 50%;
+    background: #d9a92e;
+    color: #2b2111;
+}
+.a-staff__texto {
+    display: grid;
+    justify-items: start;
+    gap: 5px;
+    min-width: 0;
+    strong { max-width: 100%; font-size: 16px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    small { font-size: 12px; color: var(--a-suave); }
+}
+.a-staff__acciones { display: flex; flex-direction: column; gap: 6px; }
+.a-staff__accion {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--a-medio);
+    cursor: pointer;
+    &:hover { background: var(--a-hover); color: var(--sp-tinta); }
+    &--peligro:hover { background: var(--sp-error-fondo); border-color: var(--sp-error); color: var(--sp-error); }
+}
+
+// Foto en el formulario de alta / edición
+.a-staff__foto {
+    display: grid;
+    place-items: center;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    background: var(--sp-arena);
+    overflow: hidden;
+    img { width: 100%; height: 100%; object-fit: cover; }
+    &--vacia { font: 800 2rem 'Roboto Serif', Georgia, serif; color: var(--a-suave); }
+}
+.a-staff__subir { display: flex; align-items: center; gap: 14px; }
+
+// Rol (pastilla)
+.a-rol {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--sp-arena);
+    color: var(--sp-tinta);
+    font: 700 12px 'Archivo', sans-serif;
+    letter-spacing: 0.02em;
+    &--duenio { background: #f6e6b8; color: #5a4310; }
+}
+
+// Precio + moneda en el formulario de inventario
+.a-precio { display: flex; gap: 8px; align-items: center; .a-input { flex: 1; min-width: 0; } }
+.a-opciones--moneda { flex-wrap: nowrap; button { padding: 0 12px; } }
+
+// ---------- WhatsApp: globo abajo a la derecha ----------
+// La franja invisible del borde derecho es la zona de "pasar el mouse": el globo asoma un poco
+// en la esquina y al acercarse entra completo.
+.a-wa {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    width: 24px;
+}
+.a-wa__btn {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: #25d366;
+    color: #fff !important;
+    text-decoration: none;
+    box-shadow: 0 12px 28px -10px rgba(17, 17, 17, 0.5);
+    // escondido: asoma 14px desde el borde
+    transform: translateX(calc(100% + 24px - 14px));
+    // al irse espera un instante (igual que las acciones rápidas de Ventas) para salir juntos
+    transition: transform 0.25s cubic-bezier(0.4, 0, 1, 1) 0.16s;
+    span { display: none; }
+    &:hover { transform: translateX(0) scale(1.06); }
+}
+.a-wa:hover .a-wa__btn, .a-wa__btn:focus-visible {
+    transform: translateX(0);
+    transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+// Pantallas táctiles (sin mouse): globo siempre visible, arriba del botón "+ Nuevo" y de las pestañas.
+// (pointer: coarse) cubre teléfonos que reportan hover aunque no tengan mouse.
+@media (hover: none), (pointer: coarse) {
+    .a-wa { width: 0; }
+    .a-wa__btn {
+        right: 16px;
+        bottom: calc(146px + env(safe-area-inset-bottom));
+        width: 52px;
+        height: 52px;
+        transform: none;
+    }
+}
+// Mobile: en el formulario de venta el globo taparía la barra de total y sus botones
+@media (max-width: 899px) { .adm:has(.a-venta__total) .a-wa__btn { display: none; } }
+@media (prefers-reduced-motion: reduce) { .a-wa__btn { transition: none; } }
+
+// Inventario: pestañas "En stock" / "Vendidos / sin stock"
+.a-opciones--stock {
+    margin-bottom: 12px;
+    button span { margin-left: 6px; font-weight: 500; opacity: 0.7; font-variant-numeric: tabular-nums; }
+}
+
+// Barra superior mobile (panel.scss): en pantallas angostas el logo se achica; el TC y los botones no.
+// Va acá porque panel.scss está al límite de su presupuesto de tamaño.
+.adm .a-arriba {
+    gap: 8px;
+    > a { flex: 1 1 0; min-width: 0; }
+    img { height: auto; max-height: 30px; max-width: 100%; }
+    .a-dolar--compacto { flex-shrink: 0; }
+    div { flex-shrink: 0; }
+}
