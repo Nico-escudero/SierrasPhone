@@ -1,12 +1,9 @@
-$desktop: 992px;
+@use '../../styles/breakpoints' as *;
 
 :host {
     // app-hero llena la section.hero (flex)
     flex: 1;
     display: flex;
-
-    // Hueso atenuado para textos secundarios sobre oscuro
-    --hueso-suave: rgba(237, 232, 223, 0.65);
 }
 
 // Visibilidad por tamaño
@@ -32,7 +29,7 @@ $desktop: 992px;
     background-size: cover;
     background-position: center;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         background: url(/sierrasphone-fondo-hero-desktop.webp) no-repeat center center fixed;
         background-size: cover;
         background-position: center;
@@ -72,7 +69,7 @@ $desktop: 992px;
     grid-template-rows: auto 1fr auto;
     gap: 24px;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         padding: 40px 48px 32px;
     }
 

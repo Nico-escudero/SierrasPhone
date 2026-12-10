@@ -1,3 +1,4 @@
+@use '../styles/breakpoints' as *;
 .navbar {
     height: 80px;
     // Blur en un pseudo-elemento: si va en .navbar, el offcanvas (position: fixed)
@@ -18,7 +19,7 @@
 }
 
 // ---------- Links: desktop (cápsula centrada) ----------
-@media (min-width: 992px) {
+@media (min-width: $desktop) {
     .navbar .menu-boton { display: none; } // el botón de menú es solo para mobile (más específico que .menu-boton)
 
     .menu__cuerpo { justify-content: center; }
@@ -50,7 +51,7 @@
 }
 
 // ---------- Links: mobile (menú lateral) ----------
-@media (max-width: 991.98px) {
+@media (max-width: ($desktop - 0.02px)) {
     .menu {
         --bs-offcanvas-width: min(88vw, 400px);
         border-left: 0 !important;
@@ -201,7 +202,7 @@
 
 // Mobile/tablet: al bajar, el nav se esconde y deja todo el lugar (ej. a la barra de filtros del catálogo);
 // al subir vuelve. En desktop queda siempre fijo.
-@media (max-width: 991.98px) {
+@media (max-width: ($desktop - 0.02px)) {
     header .navbar {
         transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
     }

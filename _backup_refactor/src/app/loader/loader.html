@@ -1,0 +1,13 @@
+@if (visible()) {
+<div class="loader" [class.saliendo]="saliendo()" role="status" aria-label="Cargando SierrasPhone">
+    <!-- El mismo SVG dos veces, recortado: arriba el wordmark, abajo "ELECTRONIC SUPPLIES" -->
+    <div class="logo" aria-hidden="true">
+        <img class="logo__marca" src="/sierrasphone-logo-nav.svg" alt="">
+        <img class="logo__bajada" src="/sierrasphone-logo-nav.svg" alt="">
+    </div>
+
+    <div class="barra" aria-hidden="true"><span></span></div>
+
+    <p class="direccion">9 de Julio 423 · Tandil</p>
+</div>
+}

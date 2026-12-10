@@ -1,4 +1,4 @@
-$tablet: 768px;
+@use '../../styles/breakpoints' as *;
 
 :host {
     display: flex;

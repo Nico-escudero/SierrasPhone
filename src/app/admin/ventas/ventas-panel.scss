@@ -1,9 +1,6 @@
 // Ventas: estadísticas, reservas, barra de acciones e historial (la lista y el formulario están en ventas.scss)
 
-$ok: #23613a;
-$ok-fondo: #e8f4ea;
-$ok-borde: #7fcb8e;
-$rojo: #a12a2a;
+@use '../admin-tokens' as *;
 
 .a-filtros-venta--periodo { margin-bottom: 14px; }
 
@@ -350,8 +347,8 @@ $sale: cubic-bezier(0.4, 0, 1, 1);
         background-color 0.15s;
     &:hover { background: var(--sp-hueso); }
     &:active { scale: 0.97; }
-    &--venta { background: #23613a; border-color: #23613a; color: #fff !important; &:hover { background: #1b4d2e; } }
-    &--egreso { color: #a12a2a !important; }
+    &--venta { background: $ok; border-color: $ok; color: #fff !important; &:hover { background: #1b4d2e; } }
+    &--egreso { color: $rojo !important; }
     // Amarillo con texto oscuro (el blanco no se lee sobre amarillo)
     &--reserva { background: #f2c94c; border-color: #e0b43a; color: #3d2e00 !important; &:hover { background: #e8bb2f; } }
 }
@@ -377,7 +374,7 @@ body.a-rapidas-abiertas .a-wa__btn,
 
 // Táctil o pantalla angosta: no hay "pasar por el borde", así que van como fila de botones en la página.
 // (pointer: coarse) y el ancho cubren teléfonos que reportan hover aunque no tengan mouse.
-@media (hover: none), (pointer: coarse), (max-width: 899px) {
+@media (hover: none), (pointer: coarse), (max-width: ($mobile - 1px)) {
     .a-rapidas {
         position: static;
         display: grid;

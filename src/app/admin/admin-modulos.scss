@@ -1,0 +1,315 @@
+// Estilos del panel, segunda parte: módulos en proceso, selección de modelo y color, login,
+// diálogos y botones de ícono. Sin encapsular (ver admin-shell).
+
+@use 'admin-tokens' as *;
+
+// ---------- Módulo en proceso de creación ----------
+.a-proceso {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    max-width: 520px;
+    margin: 24px auto 0;
+    padding: 40px 24px;
+    border: 1px dashed var(--sp-linea-2);
+    border-radius: 20px;
+    background: var(--a-campo);
+    text-align: center;
+
+    h2 { margin: 0; font-size: 20px; }
+    p { margin: 0; color: var(--a-suave); max-width: 40ch; }
+
+    &__icono {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: var(--sp-tinta);
+        color: var(--sp-papel);
+    }
+
+    &__etiqueta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--a-hover);
+        color: var(--a-medio);
+    }
+
+    &__lista {
+        display: grid;
+        gap: 8px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+        text-align: left;
+        color: var(--a-medio);
+
+        li { display: flex; align-items: center; gap: 8px; }
+        app-icono { color: var(--a-tenue); }
+    }
+
+    &__barra {
+        width: 100%;
+        max-width: 280px;
+        height: 6px;
+        margin-top: 8px;
+        border-radius: 999px;
+        background: var(--a-hover);
+        overflow: hidden;
+
+        span { display: block; height: 100%; border-radius: inherit; background: var(--sp-tinta); }
+    }
+}
+
+// Tarjeta "en proceso" + imagen al costado con globo de texto (Analíticas)
+.a-proceso-escena {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+
+    .a-proceso { margin: 0; width: 100%; max-width: 520px; }
+}
+.a-proceso-mate {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    margin: 0;
+    width: min(260px, 70vw);
+
+    img { display: block; width: 100%; height: auto; }
+
+    // Desktop: fijo en la esquina inferior derecha, "parado" sobre el borde de la pantalla
+    @media (min-width: $mobile) {
+        position: fixed;
+        right: 40px;
+        bottom: 0;
+        z-index: 1;
+        width: clamp(220px, 20vw, 320px);
+        pointer-events: none;
+    }
+}
+// Globo de diálogo arriba de la imagen, con la colita apuntando hacia abajo
+.a-proceso-mate__globo {
+    position: relative;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 16px;
+    background: var(--a-campo);
+    box-shadow: var(--sp-sombra);
+    font-size: 14px;
+    color: var(--a-medio);
+    text-align: center;
+    strong { color: var(--sp-tinta); }
+
+    &::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -7px;
+        width: 12px;
+        height: 12px;
+        border-right: 1px solid var(--sp-linea);
+        border-bottom: 1px solid var(--sp-linea);
+        background: inherit;
+        transform: translateX(-50%) rotate(45deg);
+    }
+}
+
+// ---------- Selección de modelo y color ----------
+.a-buscador { position: relative; }
+.a-sugerencias {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--a-campo);
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 14px;
+    box-shadow: var(--sp-sombra);
+    li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        &[aria-selected='true'] { background: var(--sp-arena); }
+        small { color: var(--a-suave); }
+    }
+}
+
+.a-elegido {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--sp-arena);
+    font-weight: 700;
+}
+
+.a-colores {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 10px;
+    button {
+        display: grid;
+        gap: 6px;
+        justify-items: center;
+        padding: 10px 8px;
+        border: 2px solid transparent;
+        border-radius: 14px;
+        background: var(--a-campo);
+        font: 600 13px 'Archivo', sans-serif;
+        cursor: pointer;
+        &[aria-pressed='true'] { border-color: var(--sp-tinta); }
+        img, .a-colores__sin { width: 80px; height: 80px; border-radius: 10px; background: var(--sp-arena); object-fit: contain; }
+    }
+}
+.a-colores__sin { display: grid; place-items: center; }
+
+.a-punto {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--a-borde-suave);
+    vertical-align: middle;
+}
+
+// ---------- Editor de colores del modelo ----------
+.a-color-fila {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 14px;
+    background: var(--a-campo);
+    & + & { margin-top: 10px; }
+    .a-fila { grid-template-columns: 1fr 150px; }
+    input[type='color'] { width: 44px; height: 44px; padding: 2px; border: 1px solid var(--sp-linea-2); border-radius: 10px; background: var(--a-campo); }
+
+    @media (max-width: 600px) {
+        grid-template-columns: 72px 1fr;
+        .a-fila { grid-template-columns: 1fr; }
+        > :last-child { grid-column: 1 / -1; }
+    }
+}
+.a-foto {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 12px;
+    background: var(--sp-arena);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--a-suave);
+    text-align: center;
+    img { width: 100%; height: 100%; object-fit: contain; }
+    @media (max-width: 600px) { width: 72px; height: 72px; }
+}
+
+// ---------- Login ----------
+.a-login {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    form { width: min(400px, 100%); display: grid; gap: 16px; }
+    img { height: 36px; justify-self: start; }
+}
+
+// ---------- Diálogo de confirmación ----------
+// margin: auto + inset: 0 lo centra siempre (el reset global "* { margin: 0 }" lo mandaba arriba a la izquierda)
+.a-dialogo {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-height: calc(100dvh - 32px);
+    height: fit-content;
+    width: min(420px, calc(100% - 32px));
+    padding: 24px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--sp-papel);
+    color: var(--sp-tinta);
+    &::backdrop { background: var(--sp-overlay); }
+    > p { margin: 10px 0 20px; }
+    > div { display: flex; justify-content: flex-end; gap: 10px; }
+}
+
+// Diálogo con formulario (cliente, staff, detalle de venta)
+.a-dialogo--form {
+    width: min(640px, calc(100% - 24px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    > .a-dialogo__cabeza { justify-content: space-between; align-items: center; margin-bottom: 16px; }
+}
+
+.a-acciones-form {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 14px 0;
+    background: linear-gradient(to top, var(--sp-hueso) 70%, transparent);
+}
+
+.a-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+// Fila de interruptores en los formularios
+.a-interruptores {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+}
+
+// Botón cuadrado con ícono (ver tienda, salir)
+.a-icono-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 12px;
+    background: var(--sp-papel);
+    color: var(--sp-tinta);
+    cursor: pointer;
+}
+
+
+// La tarjeta donde se está escribiendo queda por encima de la barra "Cancelar / Publicar",
+// así su lista de sugerencias no queda tapada
+.a-tarjeta:focus-within { z-index: 20; }

@@ -1,0 +1,66 @@
+<!-- Toda la tarjeta lleva a Google Maps -->
+<a class="tarjeta" [href]="mapsUrl" target="_blank" rel="noopener" appRevelar>
+    <!-- Mapa ilustrado (decorativo): manzanas, la avenida 9 de Julio, el recorrido y el pin -->
+    <svg class="mapa" viewBox="0 0 1240 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
+        focusable="false">
+        <defs>
+            <pattern id="ubicacion-manzanas" width="124" height="124" patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-10)">
+                <rect x="10" y="10" width="104" height="104" rx="12" fill="#232220" />
+            </pattern>
+            <path id="ubicacion-9-de-julio" d="M -20 380 L 1260 90" />
+        </defs>
+
+        <rect width="1240" height="460" fill="#161514" />
+        <rect width="1240" height="460" fill="url(#ubicacion-manzanas)" />
+
+        <!-- Avenida ancha de fondo -->
+        <path d="M -20 440 C 300 420, 600 330, 800 260 S 1150 120, 1260 95" fill="none"
+            stroke="rgba(237, 232, 223, 0.1)" stroke-width="44" />
+
+        <!-- Calle transversal -->
+        <line x1="590" y1="-10" x2="660" y2="470" stroke="#5f5b55" stroke-width="10" />
+
+        <!-- 9 de Julio -->
+        <use href="#ubicacion-9-de-julio" fill="none" stroke="#a9a49b" stroke-width="6" />
+        <text class="mapa__calle" dy="-12">
+            <textPath href="#ubicacion-9-de-julio" startOffset="14%">9 DE JULIO</textPath>
+        </text>
+        <text class="mapa__calle" dy="-12">
+            <textPath href="#ubicacion-9-de-julio" startOffset="76%">9 DE JULIO</textPath>
+        </text>
+
+        <!-- Recorrido hasta el local -->
+        <path d="M 150 470 C 300 400, 520 330, 626 234" fill="none" stroke="rgba(237, 232, 223, 0.75)"
+            stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round" />
+
+        <!-- Pin: la punta marca el local (626, 234) -->
+        <g class="mapa__pin" transform="translate(626 234)">
+            <ellipse cx="0" cy="2" rx="16" ry="5" fill="rgba(0, 0, 0, 0.5)" />
+            <path d="M0 0 C -18 -30, -56 -58, -56 -100 A 56 56 0 1 1 56 -100 C 56 -58, 18 -30, 0 0 Z" fill="#111111"
+                stroke="#EDE8DF" stroke-width="4" />
+            <circle cx="0" cy="-100" r="36" fill="#EDE8DF" />
+            <text x="0" y="-89" text-anchor="middle" class="mapa__sp">sp</text>
+        </g>
+    </svg>
+
+    <p class="acento lema">Te esperamos en el local.</p>
+
+    <div class="info">
+        <h2>9 de Julio 423, Tandil</h2>
+        <p class="horario">Lunes a sábado · 10:00 a 20:30 hs</p>
+        <p class="estado" [class.estado--cerrado]="!estado().abierto">
+            <span class="estado__punto" aria-hidden="true"></span>
+            {{ estado().texto }}
+        </p>
+        <span class="ver-mapa">
+            Ver el mapa
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"
+                aria-hidden="true">
+                <path fill-rule="evenodd"
+                    d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8" />
+            </svg>
+            <span class="visually-hidden">(se abre en Google Maps)</span>
+        </span>
+    </div>
+</a>

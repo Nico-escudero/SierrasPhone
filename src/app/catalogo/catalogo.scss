@@ -1,5 +1,5 @@
-$tablet: 768px;
-$desktop: 992px;
+@use '../../styles/breakpoints' as *;
+@use '../../styles/mixins' as *;
 
 :host { display: block; }
 
@@ -12,22 +12,11 @@ $desktop: 992px;
 }
 
 // ---------- Cabecera ----------
-.chip-titulo {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: 6px;
-    background: var(--sp-tinta);
-    color: var(--sp-papel);
-    font-size: 13px;
-    font-weight: 600;
-    transform: rotate(-2deg);
-}
+.chip-titulo { @include chip-titulo; }
 
 h2 {
     margin: 16px 0 12px;
-    font-size: clamp(2.5rem, 5vw, 4.25rem);
-    line-height: 0.92;
-    color: var(--sp-tinta);
+    @include titulo-seccion;
 }
 
 .bajada {
@@ -147,7 +136,7 @@ h2 {
     width: 100%;
     padding: 0 18px;
 
-    &[aria-expanded='true'] { background: var(--sp-tinta); color: var(--sp-papel); border-color: var(--sp-tinta); }
+    &[aria-expanded='true'] { @include presionado; }
 }
 
 .contador-filtros {
@@ -211,7 +200,7 @@ h2 {
     cursor: pointer;
     transition: background-color 0.15s, color 0.15s;
 
-    &[aria-pressed='true'] { background: var(--sp-tinta); border-color: var(--sp-tinta); color: var(--sp-papel); }
+    &[aria-pressed='true'] { @include presionado; }
 }
 
 .chip__cantidad { font-weight: 400; opacity: 0.6; }
@@ -287,7 +276,7 @@ h2 {
         font: 600 14px 'Archivo', sans-serif;
         cursor: pointer;
 
-        &[aria-pressed='true'] { background: var(--sp-tinta); border-color: var(--sp-tinta); color: var(--sp-papel); }
+        &[aria-pressed='true'] { @include presionado; }
     }
 }
 

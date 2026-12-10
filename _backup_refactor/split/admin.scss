@@ -1,0 +1,567 @@
+// Estilos del panel (sin encapsular: los comparten todas las pantallas de /admin).
+// Prefijo .a- para no chocar con las clases de Bootstrap.
+
+@use 'admin-tokens' as *;
+@use '../../styles/mixins' as *;
+
+.adm {
+    min-height: 100dvh;
+    background: var(--sp-hueso) url(/sierrasphone-fondo-pagina-desktop.webp) center / cover fixed;
+    color: var(--sp-tinta);
+    font-size: 15px;
+    line-height: 1.45;
+
+    h1, h2 { margin: 0; }
+    h1 { font-size: clamp(1.75rem, 3vw, 2.25rem); }
+    h2 { font-size: 1.25rem; letter-spacing: -0.02em; }
+    color-scheme: light;
+
+    // Tonos propios del panel (los de marca salen de --sp-* en styles.scss)
+    --a-suave: #6b645a;
+    --a-medio: #4a453e;
+    --a-tenue: #8b8378;
+    --a-campo: #fff;
+    --a-perilla: #fff;
+    --a-hover: rgba(17, 17, 17, 0.05);
+    --a-lateral: #fff;
+    --a-barra: rgba(237, 232, 223, 0.92);
+    --a-ok-fondo: #e8f4ea;
+    --a-ok-texto: #23613a;
+    --a-borde-suave: rgba(0, 0, 0, 0.12);
+    --a-sombra-fab: rgba(17, 17, 17, 0.5);
+    --a-hover-fila: rgba(17, 17, 17, 0.025);
+
+    // :where() deja la especificidad en 0: así no le gana al color de .a-btn (botón negro con texto blanco)
+    :where(a) { color: inherit; }
+    :focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 2px; }
+}
+
+// ---------- Estructura ----------
+.a-cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.a-tarjeta {
+    position: relative;
+    background: var(--sp-papel);
+    border: 1px solid var(--sp-linea);
+    border-radius: 18px;
+    padding: 20px;
+    & + & { margin-top: 16px; }
+}
+
+.a-paso {
+    display: grid;
+    gap: 12px;
+    h2 { display: flex; align-items: center; gap: 10px; }
+    h2 span {
+        display: inline-grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: var(--sp-tinta);
+        color: var(--sp-papel);
+        font: 600 13px 'Archivo', sans-serif;
+    }
+}
+
+.a-ayuda { margin: 0; font-size: 13px; color: var(--a-suave); }
+
+// ---------- Botones ----------
+.a-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--sp-tinta);
+    border-radius: 999px;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+    font: 600 15px 'Archivo', sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.15s;
+    &:active { transform: scale(0.97); }
+    &:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    &--sec { background: transparent; color: var(--sp-tinta); border-color: var(--sp-linea-2); }
+    &--peligro { background: var(--sp-error); border-color: var(--sp-error); }
+    &--chico { min-height: 34px; padding: 0 12px; font-size: 14px; }
+    &--texto { border-color: transparent; background: transparent; color: inherit; padding: 0 8px; }
+}
+
+// ---------- Formularios ----------
+.a-campo {
+    display: grid;
+    gap: 6px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.a-fila { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+
+.a-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 12px;
+    background: var(--a-campo);
+    color: var(--sp-tinta);
+    font: 400 16px 'Archivo', sans-serif; // 16px: iOS no hace zoom al enfocar
+    &:focus { outline: 2px solid var(--sp-tinta); outline-offset: 0; border-color: transparent; }
+}
+textarea.a-input { min-height: 80px; resize: vertical; }
+
+.a-error {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--sp-error-fondo);
+    color: var(--sp-error);
+    font-weight: 600;
+}
+
+.a-ok {
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--a-ok-fondo);
+    color: var(--a-ok-texto);
+    font-weight: 600;
+}
+
+// Grupo de botones excluyentes (capacidad, condición, estado)
+.a-opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    button {
+        min-height: 40px;
+        padding: 0 16px;
+        border: 1px solid var(--sp-linea-2);
+        border-radius: 999px;
+        background: var(--a-campo);
+        font: 600 14px 'Archivo', sans-serif;
+        cursor: pointer;
+        &[aria-pressed='true'] { @include presionado; }
+    }
+}
+
+// Interruptor accesible (checkbox con role="switch")
+.a-switch {
+    appearance: none;
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--sp-linea-2);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.15s;
+    &::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--a-perilla);
+        transition: transform 0.15s, background-color 0.15s;
+    }
+    &:checked { background: var(--sp-tinta); }
+    &:checked::after { transform: translateX(18px); background: var(--sp-papel); }
+}
+
+// Etiquetas (capacidades)
+.a-etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 6px 4px 12px;
+        border-radius: 999px;
+        background: var(--sp-arena);
+        font-weight: 600;
+        font-size: 14px;
+    }
+    button {
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+        &:hover { background: var(--a-borde-suave); }
+    }
+}
+
+// ---------- Listas ----------
+.a-filtros { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; .a-input { flex: 1 1 240px; width: auto; } }
+
+.a-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    button {
+        min-height: 36px;
+        padding: 0 14px;
+        border: 1px solid var(--sp-linea-2);
+        border-radius: 999px;
+        background: var(--sp-papel);
+        font: 600 14px 'Archivo', sans-serif;
+        white-space: nowrap;
+        cursor: pointer;
+        &[aria-pressed='true'] { @include presionado; }
+    }
+}
+
+.a-mini {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    background: var(--sp-arena);
+    object-fit: contain;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    color: var(--a-suave);
+    @media (max-width: 720px) { width: 48px; height: 48px; }
+}
+
+.a-pastilla {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 6px;
+    background: var(--sp-arena);
+    font-size: 12px;
+    font-weight: 700;
+    &--usado { background: var(--sp-tinta); color: var(--sp-papel); }
+    &--off { background: var(--sp-error-fondo); color: var(--sp-error); }
+}
+
+.a-vacio { padding: 40px 20px; text-align: center; color: var(--a-suave); }
+
+// ---------- Módulo en proceso de creación ----------
+.a-proceso {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    max-width: 520px;
+    margin: 24px auto 0;
+    padding: 40px 24px;
+    border: 1px dashed var(--sp-linea-2);
+    border-radius: 20px;
+    background: var(--a-campo);
+    text-align: center;
+
+    h2 { margin: 0; font-size: 20px; }
+    p { margin: 0; color: var(--a-suave); max-width: 40ch; }
+
+    &__icono {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        background: var(--sp-tinta);
+        color: var(--sp-papel);
+    }
+
+    &__etiqueta {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--a-hover);
+        color: var(--a-medio);
+    }
+
+    &__lista {
+        display: grid;
+        gap: 8px;
+        margin: 8px 0 0;
+        padding: 0;
+        list-style: none;
+        text-align: left;
+        color: var(--a-medio);
+
+        li { display: flex; align-items: center; gap: 8px; }
+        app-icono { color: var(--a-tenue); }
+    }
+
+    &__barra {
+        width: 100%;
+        max-width: 280px;
+        height: 6px;
+        margin-top: 8px;
+        border-radius: 999px;
+        background: var(--a-hover);
+        overflow: hidden;
+
+        span { display: block; height: 100%; border-radius: inherit; background: var(--sp-tinta); }
+    }
+}
+
+// Tarjeta "en proceso" + imagen al costado con globo de texto (Analíticas)
+.a-proceso-escena {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-top: 24px;
+
+    .a-proceso { margin: 0; width: 100%; max-width: 520px; }
+}
+.a-proceso-mate {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    margin: 0;
+    width: min(260px, 70vw);
+
+    img { display: block; width: 100%; height: auto; }
+
+    // Desktop: fijo en la esquina inferior derecha, "parado" sobre el borde de la pantalla
+    @media (min-width: $mobile) {
+        position: fixed;
+        right: 40px;
+        bottom: 0;
+        z-index: 1;
+        width: clamp(220px, 20vw, 320px);
+        pointer-events: none;
+    }
+}
+// Globo de diálogo arriba de la imagen, con la colita apuntando hacia abajo
+.a-proceso-mate__globo {
+    position: relative;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 16px;
+    background: var(--a-campo);
+    box-shadow: var(--sp-sombra);
+    font-size: 14px;
+    color: var(--a-medio);
+    text-align: center;
+    strong { color: var(--sp-tinta); }
+
+    &::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: -7px;
+        width: 12px;
+        height: 12px;
+        border-right: 1px solid var(--sp-linea);
+        border-bottom: 1px solid var(--sp-linea);
+        background: inherit;
+        transform: translateX(-50%) rotate(45deg);
+    }
+}
+
+// ---------- Selección de modelo y color ----------
+.a-buscador { position: relative; }
+.a-sugerencias {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    max-height: 320px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    background: var(--a-campo);
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 14px;
+    box-shadow: var(--sp-sombra);
+    li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        &[aria-selected='true'] { background: var(--sp-arena); }
+        small { color: var(--a-suave); }
+    }
+}
+
+.a-elegido {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--sp-arena);
+    font-weight: 700;
+}
+
+.a-colores {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 10px;
+    button {
+        display: grid;
+        gap: 6px;
+        justify-items: center;
+        padding: 10px 8px;
+        border: 2px solid transparent;
+        border-radius: 14px;
+        background: var(--a-campo);
+        font: 600 13px 'Archivo', sans-serif;
+        cursor: pointer;
+        &[aria-pressed='true'] { border-color: var(--sp-tinta); }
+        img, .a-colores__sin { width: 80px; height: 80px; border-radius: 10px; background: var(--sp-arena); object-fit: contain; }
+    }
+}
+.a-colores__sin { display: grid; place-items: center; }
+
+.a-punto {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--a-borde-suave);
+    vertical-align: middle;
+}
+
+// ---------- Editor de colores del modelo ----------
+.a-color-fila {
+    display: grid;
+    grid-template-columns: 96px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 14px;
+    background: var(--a-campo);
+    & + & { margin-top: 10px; }
+    .a-fila { grid-template-columns: 1fr 150px; }
+    input[type='color'] { width: 44px; height: 44px; padding: 2px; border: 1px solid var(--sp-linea-2); border-radius: 10px; background: var(--a-campo); }
+
+    @media (max-width: 600px) {
+        grid-template-columns: 72px 1fr;
+        .a-fila { grid-template-columns: 1fr; }
+        > :last-child { grid-column: 1 / -1; }
+    }
+}
+.a-foto {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 12px;
+    background: var(--sp-arena);
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    color: var(--a-suave);
+    text-align: center;
+    img { width: 100%; height: 100%; object-fit: contain; }
+    @media (max-width: 600px) { width: 72px; height: 72px; }
+}
+
+// ---------- Login ----------
+.a-login {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    form { width: min(400px, 100%); display: grid; gap: 16px; }
+    img { height: 36px; justify-self: start; }
+}
+
+// ---------- Diálogo de confirmación ----------
+// margin: auto + inset: 0 lo centra siempre (el reset global "* { margin: 0 }" lo mandaba arriba a la izquierda)
+.a-dialogo {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    max-height: calc(100dvh - 32px);
+    height: fit-content;
+    width: min(420px, calc(100% - 32px));
+    padding: 24px;
+    border: 0;
+    border-radius: 20px;
+    background: var(--sp-papel);
+    color: var(--sp-tinta);
+    &::backdrop { background: var(--sp-overlay); }
+    > p { margin: 10px 0 20px; }
+    > div { display: flex; justify-content: flex-end; gap: 10px; }
+}
+
+// Diálogo con formulario (cliente, staff, detalle de venta)
+.a-dialogo--form {
+    width: min(640px, calc(100% - 24px));
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    > .a-dialogo__cabeza { justify-content: space-between; align-items: center; margin-bottom: 16px; }
+}
+
+.a-acciones-form {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+    padding: 14px 0;
+    background: linear-gradient(to top, var(--sp-hueso) 70%, transparent);
+}
+
+.a-oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+// Fila de interruptores en los formularios
+.a-interruptores {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+}
+
+// Botón cuadrado con ícono (ver tienda, salir)
+.a-icono-btn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 12px;
+    background: var(--sp-papel);
+    color: var(--sp-tinta);
+    cursor: pointer;
+}
+
+
+// La tarjeta donde se está escribiendo queda por encima de la barra "Cancelar / Publicar",
+// así su lista de sugerencias no queda tapada
+.a-tarjeta:focus-within { z-index: 20; }

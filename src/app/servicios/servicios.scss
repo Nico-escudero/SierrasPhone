@@ -1,4 +1,4 @@
-$desktop: 992px;
+@use '../../styles/breakpoints' as *;
 
 :host {
     display: flex;

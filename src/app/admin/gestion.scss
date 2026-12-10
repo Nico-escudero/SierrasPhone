@@ -1,5 +1,7 @@
 // Estilos de login (contraseña), código de serie, clientes y staff. Sin encapsular (ver admin-shell).
 
+@use 'admin-tokens' as *;
+
 // Contraseña con botón para mostrar u ocultar
 .a-clave {
     position: relative;
@@ -43,9 +45,9 @@
 }
 
 // Etiqueta que solo se ve en mobile (en desktop la da la cabecera de la tabla)
-.a-etiqueta-m { font-size: 12px; color: var(--a-suave); @media (min-width: 900px) { display: none; } }
+.a-etiqueta-m { font-size: 12px; color: var(--a-suave); @media (min-width: $mobile) { display: none; } }
 
-@media (max-width: 899px) {
+@media (max-width: ($mobile - 1px)) {
     .a-fila-t.a-fila-cliente { // doble clase: le gana a la grilla genérica de .a-fila-t (panel.scss se carga después)
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:
@@ -231,7 +233,7 @@
     }
 }
 // Mobile: en el formulario de venta el globo taparía la barra de total y sus botones
-@media (max-width: 899px) { .adm:has(.a-venta__total) .a-wa__btn { display: none; } }
+@media (max-width: ($mobile - 1px)) { .adm:has(.a-venta__total) .a-wa__btn { display: none; } }
 @media (prefers-reduced-motion: reduce) { .a-wa__btn { transition: none; } }
 
 // Inventario: pestañas "En stock" / "Vendidos / sin stock"

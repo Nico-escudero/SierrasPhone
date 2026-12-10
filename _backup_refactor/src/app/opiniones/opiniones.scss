@@ -1,0 +1,274 @@
+$tablet: 768px;
+
+:host {
+    display: block;
+    padding-bottom: 56px;
+    overflow-x: clip; // la cinta es más ancha que la pantalla
+
+    @media (min-width: $tablet) { padding-bottom: 88px; }
+}
+
+.opiniones {
+    max-width: 1288px;
+    margin: 0 auto;
+    padding: 8px 16px 0;
+
+    @media (min-width: $tablet) { padding: 16px 24px 0; }
+}
+
+// ---------- Cabecera ----------
+.cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px 32px;
+    margin-bottom: 28px;
+
+    @media (min-width: $tablet) { margin-bottom: 36px; }
+}
+
+.chip-titulo {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 6px;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+    font-size: 13px;
+    font-weight: 600;
+    transform: rotate(-2deg);
+}
+
+h2 {
+    margin: 16px 0 0;
+    font-size: clamp(2.5rem, 5vw, 4.25rem);
+    line-height: 0.92;
+    color: var(--sp-tinta);
+}
+
+// Calificación: número grande + estrellas
+.nota {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px 14px 18px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 20px;
+    background: var(--sp-papel);
+    color: var(--sp-tinta);
+    text-decoration: none;
+    transition: border-color 200ms ease;
+
+    &:hover { color: var(--sp-tinta); border-color: var(--sp-linea-2); }
+    &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 3px; }
+}
+
+.nota__numero {
+    font: 800 3rem/0.9 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    letter-spacing: -0.03em;
+}
+
+.nota__detalle { display: grid; gap: 4px; }
+.nota__texto { font-size: 13px; color: #4a453e; }
+
+.estrellas {
+    display: inline-flex;
+    gap: 2px;
+    color: var(--sp-tinta);
+
+    .apagada { opacity: 0.2; }
+}
+
+// ---------- Cinta de reseñas (marquee) ----------
+.marquee {
+    // La cinta recorta lo que se sale (overflow: hidden): este aire deja entrar la sombra de las
+    // tarjetas (--sp-sombra baja ~40 px) y el hover; el margen negativo devuelve el espacio al layout
+    padding: 12px 0 48px;
+    margin-bottom: -36px;
+    overflow: hidden;
+    // los bordes se desvanecen en vez de cortar las tarjetas en seco
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.cinta {
+    display: flex;
+    width: max-content;
+    animation: desplazar var(--duracion, 100s) linear infinite;
+}
+
+// Se frena con el mouse encima o con foco adentro
+.marquee:hover .cinta,
+.marquee:focus-within .cinta,
+.marquee.pausado .cinta {
+    animation-play-state: paused;
+}
+
+// Las dos copias son idénticas (incluido el espacio final): moverse -50% cierra el loop sin salto
+@keyframes desplazar {
+    to { transform: translateX(-50%); }
+}
+
+.lista {
+    display: flex;
+    align-items: flex-start; // al abrir una reseña crece solo esa tarjeta
+    gap: 16px;
+    margin: 0;
+    padding: 0 16px 0 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        flex-shrink: 0;
+        width: min(78vw, 340px);
+    }
+}
+
+.opinion {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0;
+    padding: 22px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 20px;
+    background: var(--sp-papel);
+    transition: transform 220ms ease, box-shadow 220ms ease;
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover { transform: translateY(-4px); box-shadow: var(--sp-sombra); }
+    }
+}
+
+blockquote {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--sp-tinta);
+
+    p { margin: 0; white-space: pre-line; }
+
+    // Hasta 3 renglones; el alto mínimo iguala las tarjetas con textos cortos
+    &.cortada p {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    p { min-height: calc(3 * 1.55em); }
+
+    // Comillas grandes de marca
+    &::before {
+        content: '“';
+        display: block;
+        height: 0.5em;
+        margin-bottom: 4px;
+        font: 800 3rem/1 'Roboto Serif', Georgia, serif;
+        color: var(--sp-linea-2);
+    }
+}
+
+.leer-mas {
+    align-self: flex-start;
+    margin-top: -8px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--sp-tinta);
+    font: 600 14px 'Archivo', sans-serif;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 2px; }
+
+    &.sin-uso { visibility: hidden; pointer-events: none; }
+}
+
+// Tarjeta abierta: se destaca un poco mientras se lee
+.abierta .opinion { border-color: var(--sp-linea-2); box-shadow: var(--sp-sombra); }
+
+figcaption {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--sp-linea);
+}
+
+.avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+    font: 800 17px 'Roboto Serif', Georgia, serif;
+}
+
+.autor {
+    display: grid;
+    min-width: 0;
+
+    strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    small { font-size: 12px; color: #6b645a; }
+}
+
+// ---------- Botones ----------
+.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+
+    @media (min-width: $tablet) { margin-top: 28px; }
+}
+
+.boton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 22px;
+    border: 1px solid var(--sp-tinta);
+    border-radius: 999px;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 150ms ease, background-color 200ms ease, color 200ms ease;
+
+    &:hover { color: var(--sp-papel); }
+    &:active { transform: scale(0.97); }
+    &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 3px; }
+}
+
+.boton--borde {
+    background: transparent;
+    color: var(--sp-tinta);
+
+    &:hover { background: var(--sp-tinta); color: var(--sp-papel); }
+}
+
+// Reducir movimiento: la cinta queda quieta y se recorre deslizando a mano
+@media (prefers-reduced-motion: reduce) {
+    .cinta { animation: none; }
+    .marquee {
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        &::-webkit-scrollbar { display: none; }
+    }
+    .lista { padding-left: 16px; li { scroll-snap-align: start; } }
+    .lista[aria-hidden='true'] { display: none; } // sin la copia del loop
+    .opinion:hover,
+    .boton:active { transform: none; }
+}

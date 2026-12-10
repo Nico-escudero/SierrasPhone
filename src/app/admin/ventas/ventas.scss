@@ -1,5 +1,7 @@
 // Estilos del módulo Ventas. Sin encapsular (ver admin-shell).
 
+@use '../admin-tokens' as *;
+
 // ---------- Nueva venta ----------
 .a-venta {
     display: grid;
@@ -19,7 +21,7 @@
 }
 h2.a-venta__titulo > span { display: inline-flex; align-items: center; gap: 8px; }
 .a-venta__auto { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--a-medio); cursor: pointer; }
-.a-busqueda--ancha { flex: none; width: 100%; @media (min-width: 900px) { flex: none; } }
+.a-busqueda--ancha { flex: none; width: 100%; @media (min-width: $mobile) { flex: none; } }
 .a-contador {
     display: inline-grid;
     place-items: center;
@@ -146,7 +148,7 @@ h2.a-venta__titulo > span { display: inline-flex; align-items: center; gap: 8px;
     border-radius: 18px;
     background: var(--sp-papel);
     box-shadow: var(--sp-sombra);
-    @media (min-width: 900px) { bottom: 12px; }
+    @media (min-width: $mobile) { bottom: 12px; }
 }
 .a-venta__cifras {
     display: grid;
@@ -178,7 +180,7 @@ h2.a-venta__titulo > span { display: inline-flex; align-items: center; gap: 8px;
 .c-prods { display: grid; gap: 2px; min-width: 0; }
 .a-venta-item { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-@media (max-width: 899px) {
+@media (max-width: ($mobile - 1px)) {
     .a-fila-t.a-fila-venta { // doble clase: le gana a la grilla genérica de .a-fila-t (panel.scss se carga después)
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas:

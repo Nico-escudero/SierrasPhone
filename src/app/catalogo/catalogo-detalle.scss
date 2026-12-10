@@ -1,4 +1,5 @@
-$tablet: 768px;
+@use '../../styles/breakpoints' as *;
+@use '../../styles/mixins' as *;
 $sube: cubic-bezier(0.32, 0.72, 0, 1);
 
 // ---------- Contenedor (<dialog>) ----------
@@ -191,7 +192,7 @@ h2 {
         cursor: pointer;
         transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 
-        &[aria-pressed='true'] { background: var(--sp-tinta); border-color: var(--sp-tinta); color: var(--sp-papel); }
+        &[aria-pressed='true'] { @include presionado; }
         &.agotado:not([aria-pressed='true']) { border-style: dashed; color: #8b8378; }
     }
 }
@@ -316,23 +317,21 @@ a:focus-visible {
 @keyframes salir { to { opacity: 0; transform: scale(0.97); } }
 @keyframes aparecer { from { opacity: 0; } }
 @keyframes desaparecer { to { opacity: 0; } }
-@keyframes fundido-entrada { from { opacity: 0; } }
-@keyframes fundido-salida { to { opacity: 0; } }
 
 // Reducir movimiento: sin desplazamientos, solo fundidos
 @media (prefers-reduced-motion: reduce) {
     .detalle,
     .detalle.saliendo {
-        animation-name: fundido-entrada;
+        animation-name: aparecer;
         animation-duration: 200ms;
         animation-timing-function: ease;
     }
 
-    .detalle.saliendo { animation-name: fundido-salida; animation-duration: 120ms; }
+    .detalle.saliendo { animation-name: desaparecer; animation-duration: 120ms; }
 
     @media (min-width: $tablet) {
-        .detalle { animation-name: fundido-entrada; }
-        .detalle.saliendo { animation-name: fundido-salida; }
+        .detalle { animation-name: aparecer; }
+        .detalle.saliendo { animation-name: desaparecer; }
     }
 
     .cerrar:active,

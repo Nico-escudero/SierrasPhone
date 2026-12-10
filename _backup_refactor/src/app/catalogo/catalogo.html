@@ -1,0 +1,214 @@
+<div class="catalogo">
+    <header class="cabecera">
+        <span class="chip-titulo" appRevelar>Catálogo</span>
+        <h2 appRevelar="80">Lo que hay hoy<br> en el local.</h2>
+        <p class="bajada" appRevelar="160">Nuevos y usados revisados. Los precios y la disponibilidad te los pasamos por WhatsApp.</p>
+    </header>
+
+    <!-- Barra de búsqueda y filtros: queda pegada arriba al scrollear -->
+    <div class="barra">
+        <div class="barra__fila">
+            <div class="buscador">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                    <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
+                </svg>
+                <input #campoBusqueda type="search" placeholder="Buscar iPhone, AirPods…"
+                    aria-label="Buscar en el catálogo" enterkeyhint="search" autocomplete="off"
+                    [value]="textoBusqueda()" (input)="buscar(campoBusqueda.value)" />
+                @if (textoBusqueda()) {
+                    <button class="buscador__limpiar" type="button" aria-label="Borrar búsqueda"
+                        (click)="limpiarBusqueda(campoBusqueda)">×</button>
+                }
+            </div>
+
+            <div class="barra__acciones">
+                <div class="filtrar">
+                    <button #botonFiltrar class="boton-filtrar" type="button" aria-haspopup="dialog" aria-label="Filtrar y ordenar"
+                        [attr.aria-expanded]="filtrosAbiertos()" aria-controls="panel-filtros"
+                        (click)="filtrosAbiertos() ? cerrarFiltros() : abrirFiltros()">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M1.5 3.5A.5.5 0 0 1 2 3h12a.5.5 0 0 1 0 1H2a.5.5 0 0 1-.5-.5m2 4A.5.5 0 0 1 4 7h8a.5.5 0 0 1 0 1H4a.5.5 0 0 1-.5-.5m2 4a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1H6a.5.5 0 0 1-.5-.5" />
+                        </svg>
+                        <span class="boton-filtrar__texto">Filtrar</span>
+                        @if (filtrosExtraActivos()) {
+                            <span class="contador-filtros">{{ filtrosExtraActivos() }}</span>
+                        }
+                    </button>
+
+                    @if (filtrosAbiertos()) {
+                        <div class="velo" (click)="cerrarFiltros(false)" aria-hidden="true"></div>
+                        <div #panelFiltros id="panel-filtros" class="panel" role="dialog" aria-label="Filtros"
+                            tabindex="-1" (keydown)="teclaPanel($event)">
+                            <div class="panel__cabecera">
+                                <p class="panel__titulo">Filtrar</p>
+                                <button class="panel__cerrar" type="button" aria-label="Cerrar filtros"
+                                    (click)="cerrarFiltros()">×</button>
+                            </div>
+
+                            <!-- Mobile: el orden vive acá para que la barra pegada arriba ocupe menos -->
+                            <fieldset class="panel__orden">
+                                <legend>Ordenar</legend>
+                                <div class="opciones">
+                                    @for (o of ordenes; track o.valor) {
+                                        <button type="button" [attr.aria-pressed]="filtros().orden === o.valor"
+                                            (click)="elegirOrden(o.valor)">{{ o.texto }}</button>
+                                    }
+                                </div>
+                            </fieldset>
+
+                            @if (opciones().marcas.length > 1) {
+                                <fieldset>
+                                    <legend>Marca</legend>
+                                    <div class="opciones">
+                                        @for (m of opciones().marcas; track m) {
+                                            <button type="button" [attr.aria-pressed]="filtros().marca === m"
+                                                (click)="alternar('marca', m)">{{ m }}</button>
+                                        }
+                                    </div>
+                                </fieldset>
+                            }
+                            @if (opciones().capacidades.length) {
+                                <fieldset>
+                                    <legend>Capacidad</legend>
+                                    <div class="opciones">
+                                        @for (c of opciones().capacidades; track c) {
+                                            <button type="button" [attr.aria-pressed]="filtros().cap === c"
+                                                (click)="alternar('cap', c)">{{ c }}</button>
+                                        }
+                                    </div>
+                                </fieldset>
+                            }
+                            @if (opciones().colores.length) {
+                                <fieldset>
+                                    <legend>Color</legend>
+                                    <div class="opciones">
+                                        @for (c of opciones().colores; track c.nombre) {
+                                            <button type="button" [attr.aria-pressed]="filtros().color === c.nombre"
+                                                (click)="alternar('color', c.nombre)">
+                                                <span class="punto" [style.background]="c.hex ?? 'transparent'"></span>
+                                                {{ c.nombre }}
+                                            </button>
+                                        }
+                                    </div>
+                                </fieldset>
+                            }
+
+                            <div class="panel__pie">
+                                <button class="boton-texto" type="button" [disabled]="!hayFiltros()"
+                                    (click)="limpiarFiltros()">Limpiar filtros</button>
+                                <button class="boton-ver" type="button" (click)="cerrarFiltros()">
+                                    Ver {{ resultados().length }} {{ resultados().length === 1 ? 'producto' : 'productos' }}
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <label class="orden">
+                    <span class="sr-only">Ordenar</span>
+                    <select [value]="filtros().orden" (change)="elegirOrden($any($event.target).value)">
+                        @for (o of ordenes; track o.valor) {
+                            <option [value]="o.valor" [selected]="o.valor === filtros().orden">{{ o.texto }}</option>
+                        }
+                    </select>
+                </label>
+            </div>
+        </div>
+
+        @if (estado() === 'listo' && filas().length) {
+            <div class="chips" role="group" aria-label="Categorías">
+                @for (c of chips(); track c.texto) {
+                    <button type="button" class="chip" [attr.aria-pressed]="filtros().cat === c.valor"
+                        (click)="elegirCategoria(c.valor)">
+                        {{ c.texto }} <span class="chip__cantidad">{{ c.cantidad }}</span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    <div #inicioResultados class="ancla"></div>
+
+    @switch (estado()) {
+        @case ('cargando') {
+            <p class="contador" aria-live="polite">Cargando catálogo…</p>
+            <div class="grilla" aria-hidden="true">
+                @for (i of esqueletos; track i) {
+                    <div class="esqueleto">
+                        <div class="esqueleto__foto"></div>
+                        <div class="esqueleto__linea"></div>
+                        <div class="esqueleto__linea esqueleto__linea--corta"></div>
+                    </div>
+                }
+            </div>
+        }
+
+        @case ('error') {
+            <div class="estado" role="alert">
+                <p class="estado__titulo">No pudimos cargar el catálogo.</p>
+                <p>Revisá tu conexión y probá de nuevo.</p>
+                <div class="estado__botones">
+                    <button class="boton" type="button" (click)="cargar()">Reintentar</button>
+                </div>
+            </div>
+        }
+
+        @case ('listo') {
+            <p class="contador" aria-live="polite">
+                {{ resultados().length }} {{ resultados().length === 1 ? 'producto' : 'productos' }}
+                @if (hayFiltros()) {
+                    <button class="boton-texto" type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
+                }
+            </p>
+
+            @if (resultados().length) {
+                <ul class="grilla">
+                    @for (t of resultados(); track t.clave) {
+                        @let foto = fotoTarjeta(t);
+                        <li [appRevelar]="($index % 4) * 70" revelarSiempre>
+                            <button type="button" class="tarjeta" (click)="abrir(t)"
+                                [attr.aria-label]="t.nombre + ', ' + t.condicion + '. ' + resumen(t) + '. Ver detalle'">
+                                <span class="tarjeta__foto">
+                                    @if (img(foto?.imagen_path ?? null, foto?.imagen_actualizada ?? null); as src) {
+                                        <img [src]="src" alt="" width="400" height="400" loading="lazy" decoding="async" />
+                                    } @else {
+                                        <span class="tarjeta__sin" [style.background]="foto?.hex ?? 'var(--sp-linea-2)'"></span>
+                                    }
+                                    <span class="tarjeta__etiquetas">
+                                        <span class="etiqueta" [class.etiqueta--usado]="t.condicion === 'Usado'">{{ t.condicion }}</span>
+                                        @if (t.destacado) {
+                                            <span class="etiqueta etiqueta--destacado">Destacado</span>
+                                        }
+                                    </span>
+                                </span>
+                                <span class="tarjeta__cuerpo">
+                                    <span class="tarjeta__nombre">{{ t.nombre }}</span>
+                                    @if (t.specs[0]) {
+                                        <span class="tarjeta__spec">{{ t.specs[0] }}</span>
+                                    }
+                                    @if (resumen(t)) {
+                                        <span class="tarjeta__resumen">{{ resumen(t) }}</span>
+                                    }
+                                    <span class="tarjeta__cta">Consultar <span aria-hidden="true">→</span></span>
+                                </span>
+                            </button>
+                        </li>
+                    }
+                </ul>
+            } @else {
+                <div class="estado" appRevelar revelarSiempre>
+                    <p class="estado__titulo">No encontramos ese producto en el catálogo.</p>
+                    <p>Puede que lo tengamos igual: escribinos y te decimos si lo conseguimos.</p>
+                    <div class="estado__botones">
+                        <button class="boton boton--borde" type="button" (click)="limpiarFiltros()">Ver todo</button>
+                        <a class="boton" [href]="whatsappSinResultados()" target="_blank" rel="noopener">Preguntar por WhatsApp</a>
+                    </div>
+                </div>
+            }
+        }
+    }
+</div>
+
+@if (seleccionada(); as t) {
+    <app-catalogo-detalle [tarjeta]="t" [colorInicial]="fotoTarjeta(t)?.id ?? null" (cerrado)="seleccionada.set(null)" />
+}

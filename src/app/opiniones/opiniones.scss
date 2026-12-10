@@ -1,4 +1,5 @@
-$tablet: 768px;
+@use '../../styles/breakpoints' as *;
+@use '../../styles/mixins' as *;
 
 :host {
     display: block;
@@ -28,22 +29,11 @@ $tablet: 768px;
     @media (min-width: $tablet) { margin-bottom: 36px; }
 }
 
-.chip-titulo {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: 6px;
-    background: var(--sp-tinta);
-    color: var(--sp-papel);
-    font-size: 13px;
-    font-weight: 600;
-    transform: rotate(-2deg);
-}
+.chip-titulo { @include chip-titulo; }
 
 h2 {
     margin: 16px 0 0;
-    font-size: clamp(2.5rem, 5vw, 4.25rem);
-    line-height: 0.92;
-    color: var(--sp-tinta);
+    @include titulo-seccion;
 }
 
 // Calificación: número grande + estrellas

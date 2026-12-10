@@ -1,0 +1,104 @@
+<dialog #dialogo class="detalle" [class.saliendo]="saliendo()" aria-labelledby="detalle-titulo"
+    (cancel)="cancelar($event)" (click)="clickFondo($event)">
+    @let t = tarjeta();
+    <div class="caja">
+        <button class="cerrar" type="button" aria-label="Cerrar" (click)="cerrar()">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708" />
+            </svg>
+        </button>
+
+        <!-- Foto: todas apiladas, la del color elegido aparece con un fundido -->
+        <div class="foto">
+            @for (c of t.colores; track c.id) {
+                @if (img(c.imagen_path, c.imagen_actualizada); as src) {
+                    <img [src]="src" [alt]="t.nombre + ' color ' + c.nombre" width="640" height="640"
+                        [class.visible]="c.id === color()?.id" loading="lazy" decoding="async" />
+                } @else {
+                    <span class="foto__sin" [class.visible]="c.id === color()?.id" aria-hidden="true">
+                        <span [style.background]="c.hex ?? 'var(--sp-linea-2)'"></span>
+                    </span>
+                }
+            }
+            <div class="etiquetas">
+                <span class="etiqueta" [class.etiqueta--usado]="esUsado()">{{ t.condicion }}</span>
+                @if (t.destacado) {
+                    <span class="etiqueta etiqueta--destacado">Destacado</span>
+                }
+            </div>
+        </div>
+
+        <div class="info">
+            <p class="marca">{{ t.marca }} · {{ t.categoria }}</p>
+            <h2 id="detalle-titulo">{{ t.nombre }}</h2>
+
+            @if (esUsado()) {
+                @let u = unidad();
+                <dl class="datos">
+                    @if (u.capacidad) {
+                        <div><dt>Capacidad</dt><dd>{{ u.capacidad }}</dd></div>
+                    }
+                    <div>
+                        <dt>Color</dt>
+                        <dd><span class="punto" [style.background]="u.hex ?? 'transparent'"></span>{{ u.color }}</dd>
+                    </div>
+                    @if (u.bateria != null) {
+                        <div><dt>Batería</dt><dd>{{ u.bateria }} %</dd></div>
+                    }
+                    @if (u.estado_estetico) {
+                        <div><dt>Estado</dt><dd>{{ u.estado_estetico }}</dd></div>
+                    }
+                </dl>
+            } @else {
+                @if (t.capacidades.length) {
+                    <div class="grupo">
+                        <p class="grupo__titulo" id="det-cap">Capacidad</p>
+                        <div class="capacidades" role="group" aria-labelledby="det-cap">
+                            @for (cap of t.capacidades; track cap) {
+                                <button type="button" [attr.aria-pressed]="cap === capacidad()"
+                                    [class.agotado]="!hayCombo(color()?.id ?? null, cap)" (click)="elegirCapacidad(cap)">
+                                    {{ cap }}
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+                @if (t.colores.length) {
+                    <div class="grupo">
+                        <p class="grupo__titulo" id="det-color">Color: <strong>{{ color()?.nombre }}</strong></p>
+                        <div class="colores" role="group" aria-labelledby="det-color">
+                            @for (c of t.colores; track c.id) {
+                                <button type="button" [attr.aria-pressed]="c.id === color()?.id" [attr.aria-label]="c.nombre"
+                                    [title]="c.nombre" [class.agotado]="!hayCombo(c.id, capacidad())" (click)="elegirColor(c.id)">
+                                    <span [style.background]="c.hex ?? 'var(--sp-linea-2)'"></span>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            }
+
+            @if (t.specs.length) {
+                <ul class="specs">
+                    @for (s of t.specs; track $index) {
+                        <li>{{ s }}</li>
+                    }
+                </ul>
+            }
+
+            <p class="canje">
+                ¿Tenés un iPhone para entregar? Lo tomamos como parte de pago con el
+                <a routerLink="/" fragment="canje" queryParamsHandling="preserve" (click)="cerrar()">Plan Canje</a>.
+            </p>
+
+            <div class="accion">
+                <a class="whatsapp" [href]="whatsapp()" target="_blank" rel="noopener">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232" />
+                    </svg>
+                    Consultar por WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+</dialog>

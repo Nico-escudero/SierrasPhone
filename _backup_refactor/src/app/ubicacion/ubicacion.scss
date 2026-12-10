@@ -1,0 +1,195 @@
+:host {
+    display: block;
+    max-width: 1288px;
+    margin: 0 auto;
+    padding: 48px 16px;
+
+    @media (min-width: 768px) {
+        padding: 64px 24px;
+    }
+}
+
+// Toda la tarjeta es un link a Google Maps
+.tarjeta {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 520px;
+    padding: 24px;
+    overflow: hidden;
+    border-radius: 20px;
+    background-color: var(--sp-tinta);
+    color: var(--sp-hueso);
+    text-decoration: none;
+
+    @media (min-width: 768px) {
+        min-height: 460px;
+        padding: 32px 40px;
+    }
+
+    // Degradé abajo para que el texto se lea sobre el mapa
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(to top, rgba(17, 17, 17, 0.85) 0%, transparent 55%);
+        pointer-events: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+        color: var(--sp-hueso);
+
+        .ver-mapa svg {
+            transform: translateX(4px);
+        }
+
+        .mapa__pin {
+            transform: translate(626px, 228px);
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--sp-tinta);
+        outline-offset: 4px;
+    }
+}
+
+// ---------- Mapa ----------
+
+.mapa {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.mapa__calle {
+    fill: rgba(237, 232, 223, 0.8);
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.25em;
+}
+
+.mapa__sp {
+    fill: var(--sp-tinta);
+    font-family: 'Roboto Serif', Georgia, serif;
+    font-size: 34px;
+    font-weight: 800;
+    font-stretch: 80%;
+}
+
+// El pin sube un poco al pasar el mouse
+.mapa__pin {
+    // Mismo lugar que el transform del SVG (en el SVG, px = unidades del viewBox)
+    transform: translate(626px, 234px);
+    transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+    }
+}
+
+// ---------- Textos (por encima del mapa y del degradé) ----------
+
+.lema,
+.info {
+    position: relative;
+    z-index: 1;
+}
+
+.lema {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+}
+
+// Mobile: abajo a la izquierda. Desktop: abajo a la derecha, alineado a la derecha.
+.info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+
+    @media (min-width: 768px) {
+        align-items: flex-end;
+        text-align: right;
+    }
+}
+
+h2 {
+    margin: 0 0 4px;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    line-height: 1;
+}
+
+.horario {
+    margin: 0;
+    font-size: 13px;
+    color: rgba(237, 232, 223, 0.75);
+}
+
+.estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0;
+    padding: 5px 12px;
+    border: 1px solid rgba(237, 232, 223, 0.25);
+    border-radius: 999px;
+    background-color: rgba(17, 17, 17, 0.4);
+    font-size: 12px;
+}
+
+.estado__punto {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--sp-abierto);
+}
+
+.estado--cerrado .estado__punto {
+    background-color: rgba(237, 232, 223, 0.4);
+}
+
+.ver-mapa {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+
+    svg {
+        transition: transform 200ms ease;
+    }
+}
+
+// Al aparecer la tarjeta (directiva appRevelar): el pin cae sobre el local
+// y el puntito de "Abierto ahora" late suave
+.tarjeta.revelado .mapa__pin {
+    animation: pin-caer 750ms cubic-bezier(0.34, 1.56, 0.64, 1) 300ms backwards;
+}
+
+@keyframes pin-caer {
+    from { transform: translate(626px, 120px); opacity: 0; }
+    to { transform: translate(626px, 234px); opacity: 1; }
+}
+
+.estado:not(.estado--cerrado) .estado__punto {
+    animation: latido 2.4s ease-in-out infinite;
+}
+
+@keyframes latido {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(127, 203, 142, 0.55); }
+    50% { box-shadow: 0 0 0 6px rgba(127, 203, 142, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tarjeta.revelado .mapa__pin { animation: none; }
+    .estado:not(.estado--cerrado) .estado__punto { animation: none; }
+}

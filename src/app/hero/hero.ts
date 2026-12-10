@@ -1,4 +1,5 @@
 import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
+import { WHATSAPP_URL } from '../horario';
 
 interface Celular {
   src: string;
@@ -16,7 +17,7 @@ export class Hero {
   protected readonly modelo = 'iPhone 18 Pro';
 
   // +54 9 2262 32-2272
-  protected readonly whatsapp = 'https://wa.me/5492262322272';
+  protected readonly whatsapp = WHATSAPP_URL;
 
   protected readonly celulares: Celular[] = [
     { src: '/iphone-18-pro-black.webp', color: 'Negro', alt: 'iPhone 18 Pro en negro, vista trasera de las cámaras' },

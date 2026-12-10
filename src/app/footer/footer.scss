@@ -1,11 +1,10 @@
-$desktop: 992px;
+@use '../../styles/breakpoints' as *;
 // Proporciones del logo (viewBox del SVG) y dónde termina el wordmark (sin "ELECTRONIC SUPPLIES")
 $logo-ratio: calc(605.9 / 140.3);
 $wordmark-alto: 77%;
 
 :host {
     display: block;
-    --hueso-suave: rgba(237, 232, 223, 0.65);
     --linea: rgba(237, 232, 223, 0.12);
 }
 
@@ -13,7 +12,7 @@ $wordmark-alto: 77%;
     color: var(--sp-hueso);
     background: var(--sp-tinta) url(/sierrasphone-fondo-footer-mobile.webp) center / cover;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         background-image: url(/sierrasphone-fondo-footer-desktop.webp);
     }
 }
@@ -23,7 +22,7 @@ $wordmark-alto: 77%;
     margin: 0 auto;
     padding: 56px 16px 20px;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         padding: 72px 24px 20px;
     }
 }

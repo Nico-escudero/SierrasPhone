@@ -1,0 +1,10 @@
+// Valores SCSS compartidos por las hojas del panel (no emite CSS).
+
+// Ancho desde el que el panel usa menú lateral (debajo: pestañas)
+$mobile: 900px;
+
+// Verde de cobros/reservas y rojo de saldos negativos
+$ok: #23613a;
+$ok-fondo: #e8f4ea;
+$ok-borde: #7fcb8e;
+$rojo: #a12a2a;

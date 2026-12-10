@@ -95,7 +95,7 @@ const MODULOS = [
       </nav>
     </div>
   `,
-  styleUrl: './panel.scss',
+  styleUrls: ['./panel.scss', './panel-calculadora.scss', './panel-listas.scss'],
   encapsulation: ViewEncapsulation.None,
 })
 export class Panel {

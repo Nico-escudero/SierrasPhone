@@ -1,3 +1,4 @@
+@use '../../styles/breakpoints' as *;
 section {
     min-height: calc(100vh - 80px);
     scroll-margin-top: 80px;
@@ -28,11 +29,11 @@ section#opiniones {
     margin: 0 auto;
     padding: 48px 16px 0;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         padding: 64px 24px 0;
     }
 
-    @media (min-width: 992px) {
+    @media (min-width: $desktop) {
         grid-template-columns: 1.4fr 1fr;
         gap: 20px;
     }

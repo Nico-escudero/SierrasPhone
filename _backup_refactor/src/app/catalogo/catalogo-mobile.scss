@@ -1,0 +1,52 @@
+// Barra de búsqueda y filtros en celulares: ocupa lo mínimo cuando queda pegada arriba.
+//   - Una sola fila: buscador + botón "Filtrar" (solo ícono). El orden se elige dentro del panel.
+//   - Cuando el nav se esconde al bajar (<html class="nav-oculta">, ver app.ts), la barra sube a top: 0.
+
+$tablet: 768px;
+$desktop: 992px;
+
+@media (max-width: ($desktop - 0.02px)) {
+    .barra { transition: top 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+    :host-context(.nav-oculta) .barra { top: 0; }
+}
+
+@media (max-width: ($tablet - 0.02px)) {
+    .barra { gap: 8px; padding-block: 8px; }
+
+    .barra__fila { flex-wrap: nowrap; }
+    .buscador { flex: 1 1 auto; min-width: 0; }
+    .buscador input { height: 44px; }
+    .barra__acciones { flex: 0 0 auto; }
+
+    // Filtrar: botón redondo con ícono; el contador de filtros va como globo en la esquina
+    .boton-filtrar {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+    }
+    .boton-filtrar__texto { display: none; }
+    .contador-filtros {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 5px;
+        font-size: 11px;
+        box-shadow: 0 0 0 2px var(--sp-hueso);
+    }
+
+    .orden { display: none; } // el orden está dentro del panel
+
+    .chip { height: 34px; padding: 0 12px; font-size: 13px; }
+}
+
+// Desktop/tablet: el orden ya está en la barra, no se repite en el panel
+@media (min-width: $tablet) {
+    .panel__orden { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .barra { transition: none; }
+}

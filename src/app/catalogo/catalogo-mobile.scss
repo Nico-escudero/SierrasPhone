@@ -1,9 +1,7 @@
 // Barra de búsqueda y filtros en celulares: ocupa lo mínimo cuando queda pegada arriba.
 //   - Una sola fila: buscador + botón "Filtrar" (solo ícono). El orden se elige dentro del panel.
 //   - Cuando el nav se esconde al bajar (<html class="nav-oculta">, ver app.ts), la barra sube a top: 0.
-
-$tablet: 768px;
-$desktop: 992px;
+@use '../../styles/breakpoints' as *;
 
 @media (max-width: ($desktop - 0.02px)) {
     .barra { transition: top 300ms cubic-bezier(0.22, 1, 0.36, 1); }

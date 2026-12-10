@@ -1,3 +1,4 @@
+@use '../../styles/breakpoints' as *;
 .marquee {
     // Separación entre frase y estrella (y entre estrella y la frase siguiente)
     --gap: 28px;
@@ -8,7 +9,7 @@
     color: var(--sp-papel);
     user-select: none;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         padding: 20px 0;
     }
 }
@@ -19,7 +20,7 @@
     width: max-content;
     animation: marquee 26s linear infinite;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         animation-duration: 34s;
     }
 
@@ -52,7 +53,7 @@
     line-height: 1.2;
     white-space: nowrap;
 
-    @media (min-width: 768px) {
+    @media (min-width: $tablet) {
         font-size: 30px;
     }
 }

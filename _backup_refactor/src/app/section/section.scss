@@ -1,0 +1,44 @@
+section {
+    min-height: calc(100vh - 80px);
+    scroll-margin-top: 80px;
+}
+
+section.hero {
+    margin-top: 80px;
+    // Pantalla completa menos el nav (80px).
+    // lvh = alto con las barras del navegador escondidas: en Safari el hero sigue por detrás
+    // de la barra de abajo (el contenido se protege con padding en hero.scss).
+    min-height: calc(100vh - 80px);
+    min-height: calc(100lvh - 80px + var(--sp-extra-barra));
+    display: flex;
+}
+
+// El marquee y la ubicación ocupan solo su contenido, no una pantalla
+section#marquee,
+section#ubicacion,
+section#opiniones {
+    min-height: 0;
+}
+
+// Plan Canje + Servicio técnico: una fila (desktop) o una columna (mobile) que ocupa solo su contenido
+.bento {
+    display: grid;
+    gap: 16px;
+    max-width: 1288px;
+    margin: 0 auto;
+    padding: 48px 16px 0;
+
+    @media (min-width: 768px) {
+        padding: 64px 24px 0;
+    }
+
+    @media (min-width: 992px) {
+        grid-template-columns: 1.4fr 1fr;
+        gap: 20px;
+    }
+
+    section {
+        display: flex;
+        min-height: 0;
+    }
+}

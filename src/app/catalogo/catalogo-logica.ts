@@ -2,6 +2,7 @@
 
 import { CATEGORIAS, Condicion, ProductoTienda } from '../core/tipos';
 import { normalizar, ordenarCapacidades } from '../core/texto';
+import { WHATSAPP_URL } from '../horario';
 
 export interface ColorStock {
   id: string;
@@ -174,10 +175,8 @@ export function resumen(t: Tarjeta): string {
   return partes.join(' · ');
 }
 
-const WHATSAPP_NUMERO = '5492262322272';
-
 export function linkWhatsapp(texto: string): string {
-  return `https://wa.me/${WHATSAPP_NUMERO}?text=${encodeURIComponent(texto)}`;
+  return `${WHATSAPP_URL}?text=${encodeURIComponent(texto)}`;
 }
 
 export function mensajeConsulta(nombre: string, capacidad: string | null, color: string | null, usado?: { bateria: number | null }): string {

@@ -1,0 +1,72 @@
+.marquee {
+    // Separación entre frase y estrella (y entre estrella y la frase siguiente)
+    --gap: 28px;
+    overflow: hidden;
+    padding: 14px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1); // la separa del hero oscuro
+    background-color: var(--sp-tinta);
+    color: var(--sp-papel);
+    user-select: none;
+
+    @media (min-width: 768px) {
+        padding: 20px 0;
+    }
+}
+
+// Pista que se mueve: 4 listas iguales en fila. De 0 a -50 % y vuelve a empezar sin salto.
+.marquee__cinta {
+    display: flex;
+    width: max-content;
+    animation: marquee 26s linear infinite;
+
+    @media (min-width: 768px) {
+        animation-duration: 34s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        animation: none;
+    }
+}
+
+/* Pausa al pasar el mouse para poder leer */
+.marquee:hover .marquee__cinta {
+    animation-play-state: paused;
+}
+
+.marquee__lista {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    // Mismo espacio al unir una lista con la siguiente
+    padding: 0 var(--gap) 0 0;
+    margin: 0;
+    list-style: none;
+}
+
+.marquee__frase {
+    font-family: 'Roboto Serif', Georgia, serif;
+    font-size: 21px;
+    font-weight: 600;
+    font-stretch: 88%;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+    white-space: nowrap;
+
+    @media (min-width: 768px) {
+        font-size: 30px;
+    }
+}
+
+.marquee__estrella {
+    display: flex;
+}
+
+@keyframes marquee {
+    from {
+        transform: translateX(0);
+    }
+
+    to {
+        transform: translateX(-50%);
+    }
+}
