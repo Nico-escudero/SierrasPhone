@@ -335,6 +335,10 @@ h2 {
 // ---------- Resultados ----------
 .ancla { scroll-margin-top: 220px; }
 
+// Con pocos resultados la grilla queda corta: sin este alto mínimo la página se achica al filtrar,
+// el navegador recorta el scroll y todo "sube". Alcanza con que entre una pantalla debajo de la barra.
+.resultados { min-height: calc(100dvh - 120px); }
+
 .contador {
     display: flex;
     align-items: center;

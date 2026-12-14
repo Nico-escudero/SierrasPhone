@@ -45,7 +45,7 @@ const POR_TANDA = 12;
   selector: 'app-catalogo',
   standalone: false,
   templateUrl: './catalogo.html',
-  styleUrls: ['./catalogo.scss', './catalogo-estados.scss', './catalogo-mobile.scss'],
+  styleUrls: ['./catalogo.scss', './catalogo-estados.scss', './catalogo-mobile.scss', './catalogo-animaciones.scss'],
 })
 export class Catalogo {
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
@@ -235,12 +235,21 @@ export class Catalogo {
   private volverAlInicio(): void {
     const ancla = this.inicioResultados()?.nativeElement;
     if (!ancla) return;
-    // dónde termina la barra pegada (cambia si el nav está escondido o según el ancho)
+    // Dónde termina la barra cuando está pegada: su "top" sticky + su alto (cambia si el nav está escondido o según el ancho).
+    // No se usa la posición actual de la barra: si todavía no está pegada, el ancla ya está justo debajo y
+    // compararla con un margen hacía subir la página unos píxeles en cada cambio de filtro.
     const barraEl = ancla.parentElement?.querySelector<HTMLElement>('.barra');
-    const barra = barraEl ? barraEl.getBoundingClientRect().bottom + 8 : 220;
+    const barra = barraEl ? parseFloat(getComputedStyle(barraEl).top) + barraEl.offsetHeight : 220;
     if (ancla.getBoundingClientRect().top < barra - 1) {
       const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const y = ancla.getBoundingClientRect().top + window.scrollY - barra;
+      // Mientras dura este scroll hacia arriba el nav no reaparece (app.ts): si volviera,
+      // empujaría la barra hacia abajo y en cada cambio de filtro la página subiría un poco más.
+      const html = document.documentElement;
+      html.dataset['navQuieto'] = '';
+      const soltar = () => delete html.dataset['navQuieto'];
+      if ('onscrollend' in window) window.addEventListener('scrollend', soltar, { once: true });
+      setTimeout(soltar, 900);
       window.scrollTo({ top: y, behavior: reducido ? 'auto' : 'smooth' });
     }
   }

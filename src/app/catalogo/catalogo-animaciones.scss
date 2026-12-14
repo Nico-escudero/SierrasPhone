@@ -1,0 +1,54 @@
+// Microanimaciones del catálogo: respuesta al toque y detalles que aparecen.
+// Cortas (≤ 300 ms) porque se repiten mucho; con "reducir movimiento" quedan sin escala.
+
+$sale: cubic-bezier(0.23, 1, 0.32, 1);
+
+// Botones y chips: se hunden apenas al tocarlos
+.chip,
+.opciones button,
+.boton-filtrar,
+.boton-ver,
+.boton,
+.panel__cerrar,
+.buscador__limpiar {
+    transition:
+        background-color 150ms ease,
+        color 150ms ease,
+        border-color 150ms ease,
+        transform 160ms $sale;
+
+    &:active { transform: scale(0.96); }
+}
+.boton-ver:active,
+.boton:active { transform: scale(0.98); }
+
+// Globo con la cantidad de filtros: salta al aparecer o cambiar
+.contador-filtros { animation: globo 320ms $sale backwards; }
+
+// × del buscador: aparece con un fundido y una escala chica en vez de saltar
+.buscador__limpiar { animation: asomar 180ms $sale backwards; }
+
+// Panel de filtros: la × gira un cuarto al pasar el mouse
+@media (hover: hover) and (pointer: fine) {
+    .panel__cerrar:hover,
+    .buscador__limpiar:hover { transform: rotate(90deg); }
+    .panel__cerrar:hover:active,
+    .buscador__limpiar:hover:active { transform: rotate(90deg) scale(0.9); }
+}
+
+@keyframes globo { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes asomar { from { opacity: 0; transform: scale(0.7); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .chip,
+    .opciones button,
+    .boton-filtrar,
+    .boton-ver,
+    .boton,
+    .panel__cerrar,
+    .buscador__limpiar { transform: none !important; }
+    .contador-filtros,
+    .buscador__limpiar { animation-name: fundido-corto; animation-duration: 150ms; }
+}
+
+@keyframes fundido-corto { from { opacity: 0; } }

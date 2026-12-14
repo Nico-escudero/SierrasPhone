@@ -1,10 +1,8 @@
 import {
   Component,
-  DestroyRef,
   ElementRef,
   afterNextRender,
   computed,
-  inject,
   input,
   output,
   signal,
@@ -64,26 +62,14 @@ export class CatalogoDetalle {
   });
 
   constructor() {
-    const html = document.documentElement;
-    const destroyRef = inject(DestroyRef);
-
     afterNextRender(() => {
       const t = this.tarjeta();
       const inicial = t.colores.find((c) => c.id === this.colorInicial()) ?? t.colores[0];
       this.colorId.set(inicial?.id ?? null);
       this.capacidad.set(t.capacidades.find((cap) => this.hayCombo(inicial?.id ?? null, cap)) ?? t.capacidades[0] ?? null);
 
-      // La página de fondo no scrollea mientras está abierto
-      const anchoBarra = window.innerWidth - html.clientWidth;
-      html.style.overflow = 'hidden';
-      if (anchoBarra > 0) html.style.paddingRight = `${anchoBarra}px`;
-
+      // La página de fondo deja de scrollear sola mientras está abierto (html:has(dialog[open]) en styles.scss)
       this.dialogo().nativeElement.showModal();
-    });
-
-    destroyRef.onDestroy(() => {
-      html.style.overflow = '';
-      html.style.paddingRight = '';
     });
   }
 

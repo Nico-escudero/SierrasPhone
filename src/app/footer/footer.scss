@@ -88,12 +88,18 @@ h2 {
     color: var(--sp-tinta);
     font-size: 15px;
     font-weight: 600;
-    transition: background-color 200ms ease;
+    transition:
+        background-color 200ms ease,
+        transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 
     &:hover {
         background-color: var(--sp-papel);
         color: var(--sp-tinta);
     }
+
+    // Se hunde apenas al tocarlo
+    &:active { transform: scale(0.97); }
+    @media (prefers-reduced-motion: reduce) { &:active { transform: none; } }
 }
 
 .link-icono {

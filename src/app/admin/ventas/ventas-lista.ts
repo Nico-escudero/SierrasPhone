@@ -6,6 +6,7 @@ import { normalizar } from '../../core/texto';
 import { DolarService } from '../dolar';
 import { GestionDatos, VentaCompleta } from '../gestion-datos';
 import { Icono } from '../icono';
+import { OrdenCol, OrdenTabla } from '../orden-tabla';
 import { Egresos } from './egresos';
 import { Reservas } from './reservas';
 import { VentaDetalle, fechaVenta } from './venta-detalle';
@@ -24,7 +25,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 
 @Component({
   selector: 'app-admin-ventas',
-  imports: [RouterLink, Icono, DatePipe, VentasEstadisticas, Reservas, Egresos, VentaDetalle],
+  imports: [RouterLink, Icono, DatePipe, VentasEstadisticas, Reservas, Egresos, VentaDetalle, OrdenCol],
   template: `
     <div class="a-encabezado">
       <div>
@@ -126,11 +127,11 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
       </p>
     } @else {
       <ul class="a-tabla a-tabla--ventas">
-        <li class="a-fila-t a-tabla__cabeza" aria-hidden="true">
-          <span>N° / Fecha</span><span>Cliente</span><span>Productos</span><span class="c-vend">Vendedor</span><span>Pago</span>
+        <li class="a-fila-t a-tabla__cabeza">
+          <app-orden-col [orden]="orden" clave="numero" etiqueta="N° / Fecha" /><span>Cliente</span><span>Productos</span><span class="c-vend">Vendedor</span><span>Pago</span>
           <span>Total</span><span>Estado</span><span></span>
         </li>
-        @for (v of filtradas(); track v.id) {
+        @for (v of ordenadas(); track v.id) {
           <li class="a-fila-t a-fila-venta">
             <div class="c-num">
               <strong>#{{ v.numero }}</strong>
@@ -282,6 +283,12 @@ export class VentasLista {
       return terminos.every((t) => texto.includes(t));
     });
   });
+
+  /** Orden por columna (cabecera de la tabla): solo N° de venta */
+  protected readonly orden = new OrdenTabla<VentaCompleta>({
+    numero: (v) => v.numero,
+  });
+  protected readonly ordenadas = computed(() => this.orden.aplicar(this.filtradas()));
 
   protected readonly numeros = computed(() => {
     const registradas = this.filtradas().filter((v) => v.estado === 'publicada');

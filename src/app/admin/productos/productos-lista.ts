@@ -6,13 +6,15 @@ import { normalizar } from '../../core/texto';
 import { CATEGORIAS } from '../../core/tipos';
 import { Icono } from '../icono';
 import { dinero } from '../ventas/ventas-util';
+import { DolarService } from '../dolar';
+import { OrdenCol, OrdenTabla } from '../orden-tabla';
 
 const USADOS = 'Usados';
 const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 150px';
 
 @Component({
   selector: 'app-admin-productos',
-  imports: [RouterLink, Icono],
+  imports: [RouterLink, Icono, OrdenCol],
   template: `
     <div class="a-encabezado">
       <div>
@@ -73,11 +75,11 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 1
       </p>
     } @else {
       <ul class="a-tabla" [style.--cols]="columnas">
-        <li class="a-fila-t a-tabla__cabeza" aria-hidden="true">
-          <span>Producto</span><span>Categoría</span><span>Condición</span><span>Variante</span>
-          <span>Precio</span><span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
+        <li class="a-fila-t a-tabla__cabeza">
+          <app-orden-col [orden]="orden" clave="producto" etiqueta="Producto" /><span>Categoría</span><app-orden-col [orden]="orden" clave="condicion" etiqueta="Condición" /><span>Variante</span>
+          <app-orden-col [orden]="orden" clave="precio" etiqueta="Precio" /><span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
         </li>
-        @for (p of filtrados(); track p.id) {
+        @for (p of ordenados(); track p.id) {
           <li class="a-fila-t" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="!p.visible || p.cantidad === 0 || !p.modelos.activo">
             <div class="c-prod">
               @if (img(p); as src) {
@@ -212,6 +214,16 @@ export class ProductosLista {
       cat === 'Todas' ? true : cat === USADOS ? p.condicion === 'Usado' : p.modelos.categoria === cat,
     );
   });
+
+  private readonly dolar = inject(DolarService);
+
+  /** Orden por columna (cabecera de la tabla). Precio: los de pesos se comparan pasados a dólares. */
+  protected readonly orden = new OrdenTabla<ProductoConModelo>({
+    producto: (p) => `${p.modelos.nombre} ${p.capacidad ?? ''}`,
+    condicion: (p) => p.condicion,
+    precio: (p) => (p.precio === null ? null : p.precio_moneda === 'ARS' ? p.precio / (this.dolar.tc() ?? 1) : p.precio),
+  });
+  protected readonly ordenados = computed(() => this.orden.aplicar(this.filtrados()));
 
   constructor() {
     this.cargar();

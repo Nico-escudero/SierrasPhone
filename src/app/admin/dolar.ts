@@ -148,21 +148,25 @@ const pesos = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
     <section class="a-dolar" [class.a-dolar--compacto]="compacto()" aria-label="Tipo de cambio del dólar" aria-live="polite">
       @if (compacto()) {
         <span class="a-dolar__titulo">TC</span>
-        <strong class="a-dolar__compacto">{{ dolar.cotizacion() ? '$ ' + f(dolar.cotizacion()!.blue.venta) : '—' }}</strong>
+        <!-- @for con track por valor: al cambiar la cotización el número se vuelve a crear y entra animado -->
+        @for (v of [dolar.cotizacion()?.blue?.venta ?? null]; track v) {
+          <strong class="a-dolar__compacto a-dolar__num">{{ v !== null ? '$ ' + f(v) : '—' }}</strong>
+        }
       } @else {
         <div class="a-dolar__cabeza">
           <span class="a-dolar__titulo">
             <i class="a-dolar__luz" [class.a-dolar__luz--off]="dolar.sinConexion() || !dolar.cotizacion()" aria-hidden="true"></i>
             TC DÓLAR <small>Blue</small>
           </span>
-          <button type="button" class="a-dolar__refrescar" (click)="dolar.actualizar()" [disabled]="dolar.cargando()"
-            aria-label="Actualizar cotización" title="Actualizar">↻</button>
+          <button type="button" class="a-dolar__refrescar" [class.a-dolar__refrescar--girando]="dolar.cargando()"
+            (click)="dolar.actualizar()" [disabled]="dolar.cargando()"
+            aria-label="Actualizar cotización" title="Actualizar"><span aria-hidden="true">↻</span></button>
         </div>
 
         @if (dolar.cotizacion(); as c) {
           <dl class="a-dolar__valores">
-            <div><dt>Compra</dt><dd>$ {{ f(c.blue.compra) }}</dd></div>
-            <div class="a-dolar__venta"><dt>Venta</dt><dd>$ {{ f(c.blue.venta) }}</dd></div>
+            <div><dt>Compra</dt>@for (v of [c.blue.compra]; track v) { <dd class="a-dolar__num">$ {{ f(v) }}</dd> }</div>
+            <div class="a-dolar__venta"><dt>Venta</dt>@for (v of [c.blue.venta]; track v) { <dd class="a-dolar__num">$ {{ f(v) }}</dd> }</div>
           </dl>
           <p class="a-dolar__pie" [class.a-dolar__pie--aviso]="dolar.sinConexion()">
             @if (c.oficial) { <span>Oficial $ {{ f(c.oficial.venta) }}</span> }

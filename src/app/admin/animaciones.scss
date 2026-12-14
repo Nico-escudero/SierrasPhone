@@ -13,6 +13,11 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
 @keyframes a-dialogo { from { opacity: 0; transform: translateY(10px) scale(0.97); } }
 @keyframes a-desplegar { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 @keyframes a-brillo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+// Luz "en vivo": un anillo que crece y se desvanece
+@keyframes a-latido { 0% { transform: scale(1); opacity: 0.55; } 70%, 100% { transform: scale(2.8); opacity: 0; } }
+@keyframes a-girar { to { transform: rotate(360deg); } }
+// Número nuevo: entra desde abajo con un leve desenfoque
+@keyframes a-numero { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } }
 
 .adm {
     // ---------- Entradas ----------
@@ -22,7 +27,10 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     .a-login form { display: grid; }
     // Analíticas: solo fundido. Un transform en la página convierte a Frankacho (position: fixed)
     // en relativo a la página mientras dura la animación, y al terminar "salta" a la esquina.
-    .a-main > router-outlet + app-admin-analiticas { animation-name: a-aparecer; }
+    // Ventas: lo mismo con las acciones rápidas (position: fixed, escondidas a la derecha): durante la entrada
+    // quedaban relativas a la página y, al estar corridas fuera de pantalla, generaban un scroll horizontal.
+    .a-main > router-outlet + app-admin-analiticas,
+    .a-main > router-outlet + app-admin-ventas { animation-name: a-aparecer; }
     .a-proceso-mate { animation: a-subir 420ms $sale 160ms backwards; }
 
     // Números: en cascada
@@ -111,6 +119,47 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     .a-switch:active::after { width: 22px; }
     .a-switch:checked:active::after { transform: translateX(14px); }
 
+    // ---------- Cotizador del dólar ----------
+    // Luz verde: late despacio mientras el valor está en vivo; al quedar sin conexión se apaga con un fundido
+    .a-dolar__luz {
+        position: relative;
+        transition: background-color 300ms ease, box-shadow 300ms ease;
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: #3ddc84;
+            animation: a-latido 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+        }
+        &--off::after { animation: none; opacity: 0; }
+    }
+    // Refrescar: gira mientras consulta; al pasar el mouse insinúa el giro
+    .a-dolar__refrescar span {
+        display: inline-block;
+        transition: transform 300ms $sale;
+    }
+    .a-dolar__refrescar--girando span { animation: a-girar 700ms linear infinite; }
+    @media (hover: hover) and (pointer: fine) {
+        .a-dolar__refrescar:not(:disabled):hover span { transform: rotate(90deg); }
+    }
+    .a-dolar__refrescar:not(:disabled):active span { transform: rotate(180deg) scale(0.9); }
+    // Compra/venta: cada valor nuevo entra animado (venta un poco después que compra)
+    .a-dolar__num { animation: a-numero 380ms $sale backwards; }
+    .a-dolar__venta .a-dolar__num { animation-delay: 60ms; }
+
+    // Contadores (carrito, reservas próximas): saltan al aparecer o cambiar el número
+    .a-contador { animation: a-pop 320ms $sale backwards; }
+
+    // Etiquetas (capacidades / modelos compatibles): la nueva aparece con un pop
+    .a-etiquetas span { animation: a-pop 300ms $sale backwards; }
+
+    // Puntos de color de las listas: crecen un poco al pasarles el mouse
+    .a-punto { transition: transform 160ms $sale; }
+    @media (hover: hover) and (pointer: fine) {
+        .a-punto:hover { transform: scale(1.35); }
+    }
+
     // ---------- Carga: filas esqueleto con brillo ----------
     .a-esqueleto-fila {
         display: flex !important;
@@ -138,10 +187,16 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     @keyframes a-dialogo { from { opacity: 0; } }
     @keyframes a-desplegar { from { opacity: 0; } }
     @keyframes a-pop { from { opacity: 0.4; } }
+    @keyframes a-numero { from { opacity: 0; } }
 
     .adm {
         * { animation-duration: 180ms !important; animation-delay: 0ms !important; }
         .a-esq { animation: none; }
+        // Sin latido ni giro continuo: la luz queda fija y el ↻ quieto (el botón deshabilitado ya indica la carga)
+        .a-dolar__luz::after,
+        .a-dolar__refrescar--girando span { animation: none !important; }
+        .a-dolar__refrescar span { transform: none !important; }
+        .a-punto:hover { transform: none; }
         .a-btn:hover,
         .a-btn:active,
         .a-menu a:hover,

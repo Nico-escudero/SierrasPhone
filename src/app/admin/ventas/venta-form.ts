@@ -131,7 +131,7 @@ interface PagoCarga {
           <!-- Carrito -->
           <section class="a-tarjeta a-venta__bloque">
             <h2 class="a-venta__titulo">
-              <span><app-icono nombre="carrito" /> Carrito @if (carrito().length) { <b class="a-contador">{{ carrito().length }}</b> }</span>
+              <span><app-icono nombre="carrito" /> Carrito @for (n of carrito().length ? [carrito().length] : []; track n) { <b class="a-contador">{{ n }}</b> }</span>
             </h2>
             @if (!carrito().length) {
               <p class="a-vacio a-vacio--chico">Aún no hay productos en el carrito.</p>

@@ -4,6 +4,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    scrollbar-color: var(--sp-tinta) var(--sp-arena);
 }
 
 body {
@@ -87,6 +88,20 @@ h2,
 // Loader de entrada visible: bloquea el scroll de la página
 html.con-loader {
     overflow: hidden;
+}
+
+// Pop up abierto (cualquier <dialog> modal del sitio o del panel): la página de atrás no scrollea.
+// El relleno ocupa el lugar de la barra de scroll que desaparece, así el fondo no salta.
+// (No se usa scrollbar-gutter: esa franja queda fuera del fondo oscuro del pop up y se ve clara.)
+// --ancho-barra-scroll lo mide app.ts; en celulares la barra no ocupa lugar y vale 0.
+html:has(dialog[open]) {
+    overflow: hidden;
+    padding-right: var(--ancho-barra-scroll, 0px);
+}
+
+// El scroll dentro del pop up no se pasa a la página cuando llega al final
+dialog {
+    overscroll-behavior: contain;
 }
 
 // Aparición al scrollear (directiva appRevelar, src/app/revelar.ts).

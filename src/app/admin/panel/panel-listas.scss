@@ -51,6 +51,9 @@
 
 .a-main {
     min-width: 0;
+    // Nada del contenido puede generar scroll horizontal en la página (las tablas anchas tienen su propio scroll).
+    // clip (no hidden): no crea un contenedor de scroll, así que los position: sticky siguen funcionando.
+    overflow-x: clip;
     padding: 18px 16px 120px;
     @media (min-width: $mobile) { padding: 30px 36px 60px; }
 }
@@ -151,6 +154,37 @@
         padding-block: 10px;
     }
 }
+
+// Botón de orden de cada columna (orden-tabla.ts): el texto + dos flechitas; la del sentido elegido se marca
+.a-orden {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    margin: -4px -6px;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+    span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    &:hover { background: var(--a-hover-fila, rgba(17, 17, 17, 0.05)); color: var(--sp-tinta); }
+    &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 1px; }
+}
+.a-orden__flechas {
+    flex-shrink: 0;
+    fill: currentColor;
+    path { opacity: 0.3; transition: opacity 150ms ease; }
+}
+.a-orden--activo { color: var(--sp-tinta); }
+.a-orden[data-dir='asc'] .a-orden__sube,
+.a-orden[data-dir='desc'] .a-orden__baja { opacity: 1; }
+.a-orden[data-dir='asc'] .a-orden__baja,
+.a-orden[data-dir='desc'] .a-orden__sube { opacity: 0.15; }
 
 .c-prod { display: flex; align-items: center; gap: 12px; min-width: 0; > div { min-width: 0; } }
 .c-prod img, .c-prod .a-mini { flex-shrink: 0; width: 48px; height: 48px; border-radius: 10px; }

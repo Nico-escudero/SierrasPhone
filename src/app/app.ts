@@ -44,6 +44,21 @@ export class App {
   constructor() {
     const destroyRef = inject(DestroyRef);
 
+    // Ancho de la barra de scroll, para que al abrir un pop up (styles.scss) el fondo no salte.
+    // Se mide solo sin pop up abierto (lo abierto la oculta). El body cambia de tamaño cuando aparece o
+    // desaparece la barra (fin del loader, página que crece, otra ruta) y al cambiar el ancho de la ventana.
+    afterNextRender(() => {
+      const html = document.documentElement;
+      const medir = () => {
+        if (html.querySelector('dialog[open]')) return;
+        html.style.setProperty('--ancho-barra-scroll', `${Math.max(0, window.innerWidth - html.clientWidth)}px`);
+      };
+      medir();
+      const observador = new ResizeObserver(medir);
+      observador.observe(document.body);
+      destroyRef.onDestroy(() => observador.disconnect());
+    });
+
     // Nav que se esconde al bajar y vuelve al subir. Marca <html class="nav-oculta">:
     // el nav (app.scss) y la barra de filtros del catálogo (catalogo-mobile.scss) reaccionan a esa clase.
     // El efecto visual solo aplica en mobile/tablet (por CSS); en desktop la clase no cambia nada.
@@ -58,6 +73,12 @@ export class App {
         const y = window.scrollY;
         const delta = y - ultimoY;
         ultimoY = y;
+
+        // Scroll hecho por el catálogo al cambiar de filtro: el nav se queda como está
+        if ('navQuieto' in html.dataset) {
+          acumulado = 0;
+          return;
+        }
 
         if (y < ZONA_SIEMPRE_VISIBLE || document.body.classList.contains('offcanvas-open')) {
           acumulado = 0;

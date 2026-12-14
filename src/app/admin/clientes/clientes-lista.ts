@@ -5,6 +5,7 @@ import { normalizar } from '../../core/texto';
 import { GestionDatos } from '../gestion-datos';
 import { Icono } from '../icono';
 import { ClienteForm } from './cliente-form';
+import { OrdenCol, OrdenTabla } from '../orden-tabla';
 
 const COLUMNAS = 'minmax(200px, 2fr) 1fr 1.2fr 1.2fr 0.9fr 150px';
 
@@ -23,7 +24,7 @@ export function filtrarClientes(lista: Cliente[], texto: string): Cliente[] {
 
 @Component({
   selector: 'app-admin-clientes',
-  imports: [Icono, ClienteForm, DatePipe],
+  imports: [Icono, ClienteForm, DatePipe, OrdenCol],
   template: `
     <div class="a-encabezado">
       <div>
@@ -54,10 +55,10 @@ export function filtrarClientes(lista: Cliente[], texto: string): Cliente[] {
     } @else {
       <p class="a-ayuda">{{ filtrados().length }} de {{ clientes().length }} clientes</p>
       <ul class="a-tabla" [style.--cols]="columnas">
-        <li class="a-fila-t a-tabla__cabeza" aria-hidden="true">
-          <span>Cliente</span><span>DNI</span><span>Celular</span><span>Instagram</span><span>Alta</span><span></span>
+        <li class="a-fila-t a-tabla__cabeza">
+          <app-orden-col [orden]="orden" clave="cliente" etiqueta="Cliente" /><span>DNI</span><span>Celular</span><span>Instagram</span><span>Alta</span><span></span>
         </li>
-        @for (c of filtrados(); track c.id) {
+        @for (c of ordenados(); track c.id) {
           <li class="a-fila-t a-fila-cliente">
             <div class="c-prod">
               <span class="a-avatar" aria-hidden="true">{{ inicial(c.nombre) }}</span>
@@ -128,6 +129,12 @@ export class ClientesLista {
   protected readonly aBorrar = signal<Cliente | null>(null);
 
   protected readonly filtrados = computed(() => filtrarClientes(this.clientes(), this.busqueda()));
+
+  /** Orden por columna (cabecera de la tabla) */
+  protected readonly orden = new OrdenTabla<Cliente>({
+    cliente: (c) => c.nombre,
+  });
+  protected readonly ordenados = computed(() => this.orden.aplicar(this.filtrados()));
 
   constructor() {
     this.cargar();
