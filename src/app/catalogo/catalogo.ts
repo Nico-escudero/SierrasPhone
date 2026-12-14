@@ -31,12 +31,15 @@ import {
   opcionesFiltro,
   ordenar,
   resumen,
+  varianteBuscada,
 } from './catalogo-logica';
 
 type Estado = 'cargando' | 'listo' | 'error';
 type ClaveFiltro = 'cat' | 'marca' | 'cap' | 'color' | 'orden' | 'q';
 
 const ESPERA_BUSQUEDA_MS = 250;
+/** Tarjetas que se suman cada vez que se llega al final de la grilla */
+const POR_TANDA = 12;
 
 @Component({
   selector: 'app-catalogo',
@@ -51,6 +54,7 @@ export class Catalogo {
   private readonly panelFiltros = viewChild<ElementRef<HTMLElement>>('panelFiltros');
   private readonly botonFiltrar = viewChild<ElementRef<HTMLButtonElement>>('botonFiltrar');
   private readonly inicioResultados = viewChild<ElementRef<HTMLElement>>('inicioResultados');
+  private readonly centinela = viewChild<ElementRef<HTMLElement>>('centinela');
 
   protected readonly ordenes = ORDENES;
   protected readonly catUsados = CAT_USADOS;
@@ -86,6 +90,11 @@ export class Catalogo {
 
   protected readonly resultados = computed(() => ordenar(filtrar(this.tarjetas(), this.filtros()), this.filtros().orden));
 
+  /** Carga progresiva: se muestran de a POR_TANDA y se suman más al llegar al final */
+  private readonly limite = signal(POR_TANDA);
+  protected readonly visibles = computed(() => this.resultados().slice(0, this.limite()));
+  protected readonly quedan = computed(() => Math.max(0, this.resultados().length - this.limite()));
+
   /** Chips: Todo, Usados y cada categoría con stock, con su cantidad (respetando búsqueda y filtros extra) */
   protected readonly chips = computed(() => {
     const base = filtrar(this.tarjetas(), this.filtros(), true);
@@ -117,6 +126,28 @@ export class Catalogo {
       untracked(() => {
         if (!this.esperaBusqueda && q !== this.textoBusqueda()) this.textoBusqueda.set(q);
       });
+    });
+
+    // Cambia un filtro, la búsqueda o el orden: se vuelve a la primera tanda
+    effect(() => {
+      this.filtros();
+      untracked(() => this.limite.set(POR_TANDA));
+    });
+
+    // Al acercarse al final de la grilla se suma otra tanda.
+    // Depende de limite: cada tanda crea un observer nuevo, que vuelve a avisar si el final sigue a la vista (pantallas grandes).
+    effect((alLimpiar) => {
+      const el = this.centinela()?.nativeElement;
+      this.limite();
+      if (!el || !this.esNavegador) return;
+      const observer = new IntersectionObserver(
+        ([e]) => {
+          if (e.isIntersecting && this.quedan() > 0) this.limite.update((n) => n + POR_TANDA);
+        },
+        { rootMargin: '0px 0px 600px 0px' },
+      );
+      observer.observe(el);
+      alLimpiar(() => observer.disconnect());
     });
 
     const destroyRef = inject(DestroyRef);
@@ -239,10 +270,14 @@ export class Catalogo {
   }
 
   protected fotoTarjeta(t: Tarjeta): ColorStock | undefined {
+    // Fundas: si se buscó un modelo ("iphone 16"), solo cuentan los colores de ese modelo.
+    // El detalle abre con este color, así que también arranca con ese modelo elegido.
+    const variante = t.porVariante ? varianteBuscada(t, this.filtros().q) : null;
+    const colores = variante ? t.colores.filter((c) => c.variante === variante) : t.colores;
     // Si se filtró por color, se muestra ese color
     const color = this.filtros().color;
-    const elegido = color ? t.colores.find((c) => c.nombre.toLowerCase() === color.toLowerCase()) : undefined;
-    return elegido ?? t.colores.find((c) => c.imagen_path) ?? t.colores[0];
+    const elegido = color ? colores.find((c) => c.nombre.toLowerCase() === color.toLowerCase()) : undefined;
+    return elegido ?? colores.find((c) => c.imagen_path) ?? colores[0];
   }
 
   protected resumen(t: Tarjeta): string {

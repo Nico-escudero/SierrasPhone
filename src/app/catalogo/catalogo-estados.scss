@@ -40,3 +40,8 @@
 
 
 @keyframes brillo { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+// Marca invisible al final de la grilla: al llegar ahí se cargan más tarjetas
+.centinela {
+    height: 1px;
+}

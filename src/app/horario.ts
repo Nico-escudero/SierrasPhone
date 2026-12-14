@@ -37,6 +37,5 @@ export function calcularEstado(ahora = new Date()): EstadoLocal {
 
 // Datos de contacto compartidos
 export const WHATSAPP_URL = 'https://wa.me/5492262322272';
-export const MAPS_URL =
-  'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('9 de Julio 423, Tandil, Buenos Aires');
+export const MAPS_URL = 'https://maps.app.goo.gl/L9KCo5FgrWXsVFeM8';
 export const INSTAGRAM_URL = 'https://www.instagram.com/sierrasphone/';

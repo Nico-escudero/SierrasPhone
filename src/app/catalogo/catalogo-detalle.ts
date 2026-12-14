@@ -43,8 +43,15 @@ export class CatalogoDetalle {
     () => new Set(this.tarjeta().unidades.map((u) => `${u.color_id}|${u.capacidad ?? ''}`)),
   );
 
+  /** Fundas: solo los colores del modelo compatible elegido (y los comunes) */
+  protected readonly coloresVisibles = computed(() => {
+    const t = this.tarjeta();
+    if (!t.porVariante) return t.colores;
+    return t.colores.filter((c) => !c.variante || c.variante === this.capacidad());
+  });
+
   protected readonly color = computed<ColorStock | undefined>(
-    () => this.tarjeta().colores.find((c) => c.id === this.colorId()) ?? this.tarjeta().colores[0],
+    () => this.coloresVisibles().find((c) => c.id === this.colorId()) ?? this.coloresVisibles()[0],
   );
 
   protected readonly whatsapp = computed(() => {
@@ -99,7 +106,10 @@ export class CatalogoDetalle {
   protected elegirCapacidad(cap: string): void {
     this.capacidad.set(cap);
     if (!this.hayCombo(this.colorId(), cap)) {
-      const color = this.tarjeta().colores.find((c) => this.hayCombo(c.id, cap));
+      // Fundas: se mantiene el mismo color si el otro modelo también lo tiene
+      const nombre = this.color()?.nombre;
+      const mismoNombre = nombre ? this.tarjeta().colores.find((c) => c.nombre === nombre && this.hayCombo(c.id, cap)) : undefined;
+      const color = mismoNombre ?? this.tarjeta().colores.find((c) => this.hayCombo(c.id, cap));
       if (color) this.colorId.set(color.id);
     }
   }

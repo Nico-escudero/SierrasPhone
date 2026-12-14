@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AdminDatos, ColorEditable, MAX_ENTRADA, TIPOS_IMAGEN } from '../admin-datos';
 import { procesarImagen } from '../procesar-imagen';
@@ -54,21 +54,32 @@ let siguienteClave = 1;
             <input class="a-switch" type="checkbox" role="switch" [checked]="activo()" (change)="activo.set($any($event.target).checked)" />
             <span><strong>Activo</strong> — si lo apagás, sus productos dejan de verse en la tienda (no se borra nada).</span>
           </label>
+          <label class="a-interruptores">
+            <input class="a-switch" type="checkbox" role="switch" [checked]="porVariante()" (change)="cambiarPorVariante($any($event.target).checked)" />
+            <span><strong>Colores por modelo</strong> — para fundas y accesorios: cada modelo compatible (iPhone 15, iPhone 16…) tiene sus propios colores.</span>
+          </label>
         </section>
 
         <section class="a-tarjeta a-paso">
-          <h2>Capacidades</h2>
-          <p class="a-ayuda">Ej: 128 GB, 256 GB, 1 TB. Dejalo vacío si el modelo no tiene capacidad (accesorios, audio).</p>
+          @if (porVariante()) {
+            <h2>Modelos compatibles</h2>
+            <p class="a-ayuda">Ej: iPhone 15, iPhone 16 Pro. Cada uno tiene sus colores abajo. En el inventario y en la tienda se elige el modelo y después el color.</p>
+          } @else {
+            <h2>Capacidades</h2>
+            <p class="a-ayuda">Ej: 128 GB, 256 GB, 1 TB. Dejalo vacío si el modelo no tiene capacidad (accesorios, audio).</p>
+          }
           <div class="a-etiquetas">
             @for (c of capacidades(); track c) {
               <span>{{ c }} <button type="button" [attr.aria-label]="'Quitar ' + c" (click)="quitarCapacidad(c)">×</button></span>
             }
           </div>
           <div style="display:flex;gap:8px">
-            <input #nuevaCap class="a-input" type="text" placeholder="256 GB" aria-label="Nueva capacidad"
+            <input #nuevaCap class="a-input" type="text" [placeholder]="porVariante() ? 'iPhone 16 Pro' : '256 GB'"
+              [attr.aria-label]="porVariante() ? 'Nuevo modelo compatible' : 'Nueva capacidad'"
               (keydown.enter)="$event.preventDefault(); agregarCapacidad(nuevaCap)" />
             <button class="a-btn a-btn--sec" type="button" (click)="agregarCapacidad(nuevaCap)">Agregar</button>
           </div>
+          @if (errorCapacidad()) { <p class="a-error">{{ errorCapacidad() }}</p> }
         </section>
 
         <section class="a-tarjeta a-paso">
@@ -88,45 +99,70 @@ let siguienteClave = 1;
         <section class="a-tarjeta a-paso">
           <h2>Colores</h2>
           <p class="a-ayuda">Foto genérica por color: WEBP, PNG o JPG. Se recorta, se centra en 1200×1200 y se convierte a WebP automáticamente. Ideal: fondo transparente.</p>
-          @for (c of colores(); track c.clave; let i = $index) {
-            <div class="a-color-fila">
-              <div class="a-foto">
-                @if (c.previa || img(c.imagen_path, c.imagen_actualizada); as src) {
-                  <img [src]="src" alt="" width="96" height="96" />
-                } @else {
-                  Sin foto
+          @if (porVariante() && !capacidades().length) {
+            <p class="a-ayuda">Primero agregá los modelos compatibles. Después cargás los colores de cada uno.</p>
+          }
+          @for (g of grupos(); track g.clave) {
+            <div class="a-grupo-colores">
+              @if (porVariante()) {
+                <h3>{{ g.variante ?? 'Sin modelo asignado' }} <small class="a-ayuda">· {{ g.cantidad }} {{ g.cantidad === 1 ? 'color' : 'colores' }}</small></h3>
+              }
+              @for (c of colores(); track c.clave; let i = $index) {
+                @if (enGrupo(c, g.variante)) {
+                  <div class="a-color-fila">
+                    <div class="a-foto">
+                      @if (c.previa || img(c.imagen_path, c.imagen_actualizada); as src) {
+                        <img [src]="src" alt="" width="96" height="96" />
+                      } @else {
+                        Sin foto
+                      }
+                    </div>
+                    <div class="a-paso" style="gap:8px">
+                      <div class="a-fila">
+                        <label class="a-campo">
+                          Nombre del color
+                          <input class="a-input" type="text" placeholder="Plata" [value]="c.nombre"
+                            (input)="editarColor(i, { nombre: $any($event.target).value })" />
+                        </label>
+                        <label class="a-campo">
+                          Color
+                          <span style="display:flex;gap:6px;align-items:center">
+                            <input type="color" [value]="c.hex ?? '#cccccc'" aria-label="Elegir color"
+                              (input)="editarColor(i, { hex: $any($event.target).value.toUpperCase() })" />
+                            <input class="a-input" type="text" maxlength="7" placeholder="#RRGGBB" [value]="c.hex ?? ''"
+                              aria-label="Código hex" (change)="editarColor(i, { hex: hexValido($any($event.target).value) })" />
+                          </span>
+                        </label>
+                      </div>
+                      @if (porVariante()) {
+                        <label class="a-campo">
+                          Modelo
+                          <select class="a-input" [value]="c.variante ?? ''" (change)="editarColor(i, { variante: $any($event.target).value || null })">
+                            <option value="" disabled>Elegí el modelo…</option>
+                            @for (v of capacidades(); track v) { <option [value]="v">{{ v }}</option> }
+                          </select>
+                        </label>
+                      }
+                      <label class="a-btn a-btn--sec a-btn--chico" style="justify-self:start" [class.disabled]="c.subiendo">
+                        {{ c.subiendo ? 'Subiendo…' : (c.imagen_path ? 'Reemplazar foto' : 'Subir foto') }}
+                        <input class="a-oculto" type="file" accept=".webp,.png,.jpg,.jpeg,image/webp,image/png,image/jpeg"
+                          [disabled]="c.subiendo" (change)="subirFoto(i, $event)" />
+                      </label>
+                      @if (c.errorFoto) { <p class="a-error">{{ c.errorFoto }}</p> }
+                    </div>
+                    <div>
+                      <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="quitarColor(i)">Quitar</button>
+                    </div>
+                  </div>
                 }
-              </div>
-              <div class="a-paso" style="gap:8px">
-                <div class="a-fila">
-                  <label class="a-campo">
-                    Nombre del color
-                    <input class="a-input" type="text" placeholder="Plata" [value]="c.nombre"
-                      (input)="editarColor(i, { nombre: $any($event.target).value })" />
-                  </label>
-                  <label class="a-campo">
-                    Color
-                    <span style="display:flex;gap:6px;align-items:center">
-                      <input type="color" [value]="c.hex ?? '#cccccc'" aria-label="Elegir color"
-                        (input)="editarColor(i, { hex: $any($event.target).value.toUpperCase() })" />
-                      <input class="a-input" type="text" maxlength="7" placeholder="#RRGGBB" [value]="c.hex ?? ''"
-                        aria-label="Código hex" (change)="editarColor(i, { hex: hexValido($any($event.target).value) })" />
-                    </span>
-                  </label>
-                </div>
-                <label class="a-btn a-btn--sec a-btn--chico" style="justify-self:start" [class.disabled]="c.subiendo">
-                  {{ c.subiendo ? 'Subiendo…' : (c.imagen_path ? 'Reemplazar foto' : 'Subir foto') }}
-                  <input class="a-oculto" type="file" accept=".webp,.png,.jpg,.jpeg,image/webp,image/png,image/jpeg"
-                    [disabled]="c.subiendo" (change)="subirFoto(i, $event)" />
-                </label>
-                @if (c.errorFoto) { <p class="a-error">{{ c.errorFoto }}</p> }
-              </div>
-              <div>
-                <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="quitarColor(i)">Quitar</button>
-              </div>
+              }
+              @if (!porVariante() || g.variante) {
+                <button class="a-btn a-btn--sec" type="button" style="justify-self:start" (click)="agregarColor(g.variante)">
+                  + Agregar color{{ g.variante ? ' a ' + g.variante : '' }}
+                </button>
+              }
             </div>
           }
-          <button class="a-btn a-btn--sec" type="button" style="justify-self:start" (click)="agregarColor()">+ Agregar color</button>
         </section>
 
         @if (error()) {
@@ -161,6 +197,19 @@ export class ModeloForm {
   protected readonly capacidades = signal<string[]>([]);
   protected readonly specs = signal<string[]>([]);
   protected readonly colores = signal<ColorFila[]>([]);
+  /** Fundas y similares: capacidades = modelos compatibles, y cada color es de uno */
+  protected readonly porVariante = signal(false);
+  protected readonly errorCapacidad = signal('');
+
+  /** Grupos del editor de colores: uno por modelo compatible (+ los colores sin modelo, si hay) */
+  protected readonly grupos = computed(() => {
+    const colores = this.colores();
+    if (!this.porVariante()) return [{ clave: '', variante: null as string | null, cantidad: colores.length }];
+    const grupos = this.capacidades().map((v) => ({ clave: v, variante: v as string | null, cantidad: colores.filter((c) => c.variante === v).length }));
+    const sueltos = colores.filter((c) => !c.variante || !this.capacidades().includes(c.variante)).length;
+    if (sueltos) grupos.push({ clave: '\u0000sin', variante: null, cantidad: sueltos });
+    return grupos;
+  });
   /** ids de colores guardados que se quitaron (se borran al guardar) */
   private quitados: { id: string; imagen_path: string | null }[] = [];
   /** fotos que quedaron huérfanas al reemplazar con otra extensión */
@@ -182,6 +231,7 @@ export class ModeloForm {
         this.activo.set(m.activo);
         this.capacidades.set(m.capacidades);
         this.specs.set(m.specs);
+        this.porVariante.set(m.modelo_colores.some((c) => !!c.variante));
         this.colores.set(
           m.modelo_colores.map((c) => ({ ...c, clave: siguienteClave++, previa: null, subiendo: false, errorFoto: '' })),
         );
@@ -207,18 +257,39 @@ export class ModeloForm {
     return /^#[0-9A-F]{6}$/.test(conNumeral) ? conNumeral : null;
   }
 
-  // ---------- Capacidades ----------
+  // ---------- Capacidades / modelos compatibles ----------
   protected agregarCapacidad(campo: HTMLInputElement): void {
     const v = campo.value.trim().replace(/\s+/g, ' ').replace(/(\d)\s*(gb|tb)$/i, (_, n, u) => `${n} ${u.toUpperCase()}`);
     if (v && !this.capacidades().includes(v)) {
-      this.capacidades.update((l) => ordenarCapacidades([...l, v]));
+      // Los modelos compatibles quedan en el orden en que se cargan
+      this.capacidades.update((l) => (this.porVariante() ? [...l, v] : ordenarCapacidades([...l, v])));
     }
+    this.errorCapacidad.set('');
     campo.value = '';
     campo.focus();
   }
 
   protected quitarCapacidad(c: string): void {
+    const usados = this.colores().filter((x) => x.variante === c).length;
+    if (usados) {
+      this.errorCapacidad.set(`"${c}" tiene ${usados} ${usados === 1 ? 'color' : 'colores'}. Quitalos o pasalos a otro modelo primero.`);
+      return;
+    }
+    this.errorCapacidad.set('');
     this.capacidades.update((l) => l.filter((x) => x !== c));
+  }
+
+  protected cambiarPorVariante(activo: boolean): void {
+    this.porVariante.set(activo);
+    this.errorCapacidad.set('');
+    // Al apagarlo, todos los colores pasan a valer para el modelo entero
+    if (!activo) this.colores.update((l) => l.map((c) => ({ ...c, variante: null })));
+  }
+
+  protected enGrupo(c: ColorFila, variante: string | null): boolean {
+    if (!this.porVariante()) return true;
+    if (variante) return c.variante === variante;
+    return !c.variante || !this.capacidades().includes(c.variante);
   }
 
   // ---------- Specs ----------
@@ -239,11 +310,17 @@ export class ModeloForm {
   }
 
   // ---------- Colores ----------
-  protected agregarColor(): void {
-    this.colores.update((l) => [
-      ...l,
-      { clave: siguienteClave++, nombre: '', hex: null, imagen_path: null, imagen_actualizada: null, orden: l.length + 1, previa: null, subiendo: false, errorFoto: '' },
-    ]);
+  protected agregarColor(variante: string | null = null): void {
+    this.colores.update((l) => {
+      const nuevo: ColorFila = { clave: siguienteClave++, nombre: '', hex: null, imagen_path: null, imagen_actualizada: null, orden: l.length + 1, variante, previa: null, subiendo: false, errorFoto: '' };
+      // Se inserta después del último color de su modelo, así el orden de la lista sigue los grupos
+      let pos = l.length;
+      if (variante) {
+        const ultimo = l.map((c) => c.variante).lastIndexOf(variante);
+        if (ultimo >= 0) pos = ultimo + 1;
+      }
+      return [...l.slice(0, pos), nuevo, ...l.slice(pos)];
+    });
   }
 
   protected editarColor(i: number, cambios: Partial<ColorFila>): void {
@@ -284,7 +361,7 @@ export class ModeloForm {
       // Recorta, centra en 1200×1200 y convierte a WebP; la vista previa muestra el resultado final
       const { blob } = await procesarImagen(archivo);
       this.colores.update((l) => l.map((x) => (x.clave === c.clave ? { ...x, previa: URL.createObjectURL(blob) } : x)));
-      const path = await this.datos.subirImagen(this.marca(), this.nombre(), c.nombre, blob);
+      const path = await this.datos.subirImagen(this.marca(), this.nombre(), c.nombre, blob, this.porVariante() ? c.variante : null);
       if (c.imagen_path && c.imagen_path !== path) this.fotosViejas.push(c.imagen_path);
       // el color pudo moverse de índice mientras subía: se busca por clave
       this.colores.update((l) => l.map((x) => (x.clave === c.clave ? { ...x, imagen_path: path, imagen_actualizada: new Date().toISOString(), subiendo: false } : x)));
@@ -300,9 +377,16 @@ export class ModeloForm {
     if (!this.marca().trim()) return 'Completá la marca.';
     if (!this.nombre().trim()) return 'Completá el nombre del modelo.';
     if (!this.categoria().trim()) return 'Completá la categoría.';
-    const nombres = this.colores().map((c) => c.nombre.trim().toLowerCase());
-    if (nombres.some((n) => !n)) return 'Hay un color sin nombre.';
-    if (new Set(nombres).size !== nombres.length) return 'Hay dos colores con el mismo nombre.';
+    const colores = this.colores();
+    if (colores.some((c) => !c.nombre.trim())) return 'Hay un color sin nombre.';
+    if (this.porVariante()) {
+      if (!this.capacidades().length) return 'Agregá al menos un modelo compatible.';
+      if (colores.some((c) => !c.variante || !this.capacidades().includes(c.variante))) return 'Hay colores sin modelo asignado.';
+    }
+    const claves = colores.map((c) => `${this.porVariante() ? c.variante : ''}|${c.nombre.trim().toLowerCase()}`);
+    if (new Set(claves).size !== claves.length) {
+      return this.porVariante() ? 'Hay dos colores con el mismo nombre en un mismo modelo.' : 'Hay dos colores con el mismo nombre.';
+    }
     return null;
   }
 
@@ -325,7 +409,15 @@ export class ModeloForm {
       });
       await this.datos.guardarColores(
         modeloId,
-        this.colores().map((c, i) => ({ id: c.id, nombre: c.nombre.trim(), hex: c.hex, imagen_path: c.imagen_path, imagen_actualizada: c.imagen_actualizada, orden: i + 1 })),
+        this.colores().map((c, i) => ({
+          id: c.id,
+          nombre: c.nombre.trim(),
+          hex: c.hex,
+          imagen_path: c.imagen_path,
+          imagen_actualizada: c.imagen_actualizada,
+          orden: i + 1,
+          variante: this.porVariante() ? c.variante : null,
+        })),
         this.quitados.map((q) => q.id),
       );
       // Limpieza de fotos que ya no usa nadie (si falla, no es grave)

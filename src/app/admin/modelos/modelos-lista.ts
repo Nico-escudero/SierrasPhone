@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AdminDatos } from '../admin-datos';
 import { ModeloConColores } from '../../core/tipos';
@@ -115,6 +115,8 @@ import { Icono } from '../icono';
             </div>
             <div class="c-acc">
               <a class="a-btn a-btn--sec a-btn--chico" [routerLink]="m.id"><app-icono nombre="editar" [tam]="14" /> Editar</a>
+              <button class="a-btn a-btn--sec a-btn--chico" type="button" [attr.aria-label]="'Borrar ' + m.nombre"
+                (click)="pedirBorrado(m)"><app-icono nombre="borrar" [tam]="14" /></button>
             </div>
           </li>
         }
@@ -122,16 +124,30 @@ import { Icono } from '../icono';
     }
 
     <a class="a-fab" routerLink="nuevo"><app-icono nombre="mas" /> Nuevo</a>
+
+    <dialog #dialogo class="a-dialogo" aria-labelledby="borrar-titulo" (close)="aBorrar.set(null)">
+      <h2 id="borrar-titulo">¿Borrar plantilla?</h2>
+      <p>
+        Se va a borrar <strong>{{ aBorrar()?.marca }} {{ aBorrar()?.nombre }}</strong> con sus colores y fotos. No se puede deshacer.
+        Si tiene productos cargados no se va a poder borrar: en ese caso apagá “Activo”.
+      </p>
+      <div>
+        <button class="a-btn a-btn--sec" type="button" (click)="dialogo.close()">Cancelar</button>
+        <button class="a-btn a-btn--peligro" type="button" (click)="borrar()">Borrar</button>
+      </div>
+    </dialog>
   `,
 })
 export class ModelosLista {
   private readonly datos = inject(AdminDatos);
+  private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   protected readonly modelos = signal<ModeloConColores[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
   protected readonly busqueda = signal('');
   protected readonly categoria = signal('Todas');
+  protected readonly aBorrar = signal<ModeloConColores | null>(null);
 
   // ---------- Optimizar fotos ya subidas (PNG/JPG -> WebP normalizado) ----------
   protected readonly optimizando = signal(false);
@@ -147,7 +163,7 @@ export class ModelosLista {
     ),
   );
 
-  protected readonly columnas = 'minmax(220px, 2.2fr) 0.9fr 1.6fr 1.4fr 1fr 110px';
+  protected readonly columnas = 'minmax(220px, 2.2fr) 0.9fr 1.6fr 1.4fr 1fr 150px';
 
   protected readonly activos = computed(() => this.modelos().filter((m) => m.activo).length);
   protected readonly totalColores = computed(() => this.modelos().reduce((n, m) => n + m.modelo_colores.length, 0));
@@ -214,7 +230,7 @@ export class ModelosLista {
         if (!r.ok) throw new Error(`no se pudo descargar (HTTP ${r.status})`);
         const { blob } = await procesarImagen(await r.blob());
         const viejo = c.imagen_path!;
-        const nuevo = await this.datos.subirImagen(m.marca, m.nombre, c.nombre, blob);
+        const nuevo = await this.datos.subirImagen(m.marca, m.nombre, c.nombre, blob, c.variante);
         const version = await this.datos.actualizarFotoColor(c.id, nuevo);
         if (viejo !== nuevo) await this.datos.borrarImagen(viejo).catch(() => {});
         this.modelos.update((l) =>
@@ -241,6 +257,24 @@ export class ModelosLista {
       this.error.set('');
     } catch (e) {
       this.modelos.update((l) => l.map((x) => (x.id === m.id ? { ...x, activo: !activo } : x)));
+      this.error.set((e as Error).message);
+    }
+  }
+
+  protected pedirBorrado(m: ModeloConColores): void {
+    this.aBorrar.set(m);
+    this.dialogo().nativeElement.showModal();
+  }
+
+  protected async borrar(): Promise<void> {
+    const m = this.aBorrar();
+    this.dialogo().nativeElement.close();
+    if (!m) return;
+    try {
+      await this.datos.borrarModelo(m);
+      this.modelos.update((l) => l.filter((x) => x.id !== m.id));
+      this.error.set('');
+    } catch (e) {
       this.error.set((e as Error).message);
     }
   }

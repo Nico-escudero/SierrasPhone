@@ -25,6 +25,8 @@ export interface ModeloColor {
   imagen_path: string | null;
   imagen_actualizada: string | null;
   orden: number;
+  /** Variante a la que pertenece (uno de modelo.capacidades). Null = vale para todo el modelo. */
+  variante: string | null;
 }
 
 export interface ModeloConColores extends Modelo {
@@ -199,4 +201,6 @@ export interface ProductoTienda {
   destacado: boolean;
   creado_en: string;
   imagen_actualizada: string | null;
+  /** Variante del color (fundas por modelo de iPhone). Null = color común. */
+  color_variante: string | null;
 }

@@ -22,7 +22,7 @@ export class Hero {
   protected readonly celulares: Celular[] = [
     { src: '/iphone-18-pro-black.webp', color: 'Negro', alt: 'iPhone 18 Pro en negro, vista trasera de las cámaras' },
     { src: '/iphone-18-pro-silver.webp', color: 'Plata', alt: 'iPhone 18 Pro en plata, vista trasera de las cámaras' },
-    { src: '/iphone-18-pro-burgu.webp', color: 'Burdeos', alt: 'iPhone 18 Pro en burdeos, vista trasera de las cámaras' },
+    { src: '/iphone-18-pro-burgu.webp', color: 'Borgoña', alt: 'iPhone 18 Pro en borgoña, vista trasera de las cámaras' },
     { src: '/iphone-18-pro-glaci.webp', color: 'Azul glacial', alt: 'iPhone 18 Pro en azul glacial, vista trasera de las cámaras' },
   ];
 

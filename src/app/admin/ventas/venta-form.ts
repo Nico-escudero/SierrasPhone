@@ -123,11 +123,6 @@ interface PagoCarga {
                 Elegí fecha y hora
                 <input class="a-input" type="datetime-local" [value]="fecha()" (input)="fecha.set($any($event.target).value)" />
               </label>
-              <div class="a-chips">
-                <button type="button" (click)="moverDia(0)">Hoy</button>
-                <button type="button" (click)="moverDia(1)">Mañana</button>
-                <button type="button" (click)="moverDia(2)">Pasado mañana</button>
-              </div>
             } @else {
               <p class="a-ayuda">Se registra con la fecha y hora en que la guardes.</p>
             }
@@ -260,7 +255,7 @@ interface PagoCarga {
                       <select class="a-input a-pagos__cuenta" [attr.aria-label]="'Cuenta de la transferencia'"
                         [class.a-input--falta]="!p.cuentaId" [value]="p.cuentaId ?? ''"
                         (change)="cambiarCuenta(i, $any($event.target).value || null)">
-                        <option value="">Elegí la cuenta…</option>
+                        <option value="" disabled>Elegí la cuenta…</option>
                         @for (c of cuentas(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
                       </select>
                     }
@@ -654,14 +649,6 @@ export class VentaForm implements OnInit {
     if (valor === '') return null;
     const n = Number(valor);
     return Number.isFinite(n) && n >= 0 ? n : null;
-  }
-
-  protected moverDia(dias: number): void {
-    const actual = new Date(this.fecha() || aLocalInput(new Date()));
-    const d = new Date();
-    d.setDate(d.getDate() + dias);
-    d.setHours(actual.getHours(), actual.getMinutes(), 0, 0);
-    this.fecha.set(aLocalInput(d));
   }
 
   protected elegirCliente(c: Cliente): void {

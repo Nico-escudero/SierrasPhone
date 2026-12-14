@@ -11,6 +11,8 @@ export interface ColorStock {
   imagen_path: string | null;
   imagen_actualizada: string | null;
   orden: number;
+  /** Modelo compatible al que pertenece (fundas). Null = color común. */
+  variante: string | null;
 }
 
 export interface Tarjeta {
@@ -29,6 +31,8 @@ export interface Tarjeta {
   /** colores y capacidades en stock (no todos los del modelo) */
   colores: ColorStock[];
   capacidades: string[];
+  /** Fundas y similares: las "capacidades" son modelos compatibles y cada uno tiene sus colores */
+  porVariante: boolean;
   textoBusqueda: string;
 }
 
@@ -75,7 +79,7 @@ function crear(clave: string, condicion: Condicion, unidades: ProductoTienda[]):
   const colores = new Map<string, ColorStock>();
   for (const x of unidades) {
     if (!colores.has(x.color_id)) {
-      colores.set(x.color_id, { id: x.color_id, nombre: x.color, hex: x.hex, imagen_path: x.imagen_path, imagen_actualizada: x.imagen_actualizada, orden: x.color_orden });
+      colores.set(x.color_id, { id: x.color_id, nombre: x.color, hex: x.hex, imagen_path: x.imagen_path, imagen_actualizada: x.imagen_actualizada, orden: x.color_orden, variante: x.color_variante });
     }
   }
   return {
@@ -91,7 +95,9 @@ function crear(clave: string, condicion: Condicion, unidades: ProductoTienda[]):
     unidades,
     colores: [...colores.values()].sort((a, b) => a.orden - b.orden),
     capacidades: ordenarCapacidades(new Set(unidades.map((x) => x.capacidad).filter((c): c is string => !!c))),
-    textoBusqueda: normalizar(`${u.marca} ${u.nombre} ${u.categoria}`),
+    porVariante: unidades.some((x) => !!x.color_variante),
+    // Con variantes, se puede buscar "funda iphone 16"
+    textoBusqueda: normalizar(`${u.marca} ${u.nombre} ${u.categoria} ${unidades.some((x) => x.color_variante) ? unidades.map((x) => x.capacidad ?? '').join(' ') : ''}`),
   };
 }
 
@@ -150,7 +156,8 @@ export function categoriasConStock(tarjetas: Tarjeta[]): string[] {
 
 export function opcionesFiltro(filas: ProductoTienda[]) {
   const marcas = [...new Set(filas.map((f) => f.marca))].sort((a, b) => a.localeCompare(b, 'es'));
-  const capacidades = ordenarCapacidades(new Set(filas.map((f) => f.capacidad).filter((c): c is string => !!c)));
+  // Los modelos compatibles de las fundas no son capacidades: no van en ese filtro
+  const capacidades = ordenarCapacidades(new Set(filas.filter((f) => !f.color_variante).map((f) => f.capacidad).filter((c): c is string => !!c)));
   const colores = new Map<string, { nombre: string; hex: string | null }>();
   for (const f of filas) {
     const clave = normalizar(f.color);
@@ -163,6 +170,25 @@ export function opcionesFiltro(filas: ProductoTienda[]) {
   };
 }
 
+/**
+ * Fundas: el modelo compatible que se está buscando ("funda iphone 16" -> "iPhone 16"), o null.
+ * Los términos que ya están en el nombre de la tarjeta ("funda", "apple") no cuentan.
+ * Cada término restante tiene que ser el comienzo de una palabra del modelo ("16" no es "16e" completo, pero "iph" sí sirve mientras se escribe).
+ * Si varios coinciden ("iPhone 16" y "iPhone 16 Pro"), gana el de menos palabras.
+ */
+export function varianteBuscada(t: Tarjeta, q: string): string | null {
+  const base = normalizar(`${t.marca} ${t.nombre} ${t.categoria}`).split(/\s+/);
+  const terminos = normalizar(q)
+    .split(/\s+/)
+    .filter((x) => x && !base.some((b) => b.startsWith(x)));
+  if (!terminos.length) return null;
+  const candidatos = t.capacidades
+    .map((v) => ({ v, palabras: normalizar(v).split(/\s+/) }))
+    .filter(({ palabras }) => terminos.every((x) => palabras.some((p) => p === x || (p.startsWith(x) && x === terminos.at(-1)))))
+    .sort((a, b) => a.palabras.length - b.palabras.length);
+  return candidatos[0]?.v ?? null;
+}
+
 /** Línea de detalle de la tarjeta */
 export function resumen(t: Tarjeta): string {
   if (t.condicion === 'Usado') {
@@ -170,6 +196,12 @@ export function resumen(t: Tarjeta): string {
     return [u.capacidad, u.bateria != null ? `Batería ${u.bateria} %` : null, u.estado_estetico].filter(Boolean).join(' · ');
   }
   const partes: string[] = [];
+  if (t.porVariante) {
+    const colores = new Set(t.colores.map((c) => normalizar(c.nombre))).size;
+    partes.push(`${t.capacidades.length} ${t.capacidades.length === 1 ? 'modelo' : 'modelos'}`);
+    partes.push(`${colores} ${colores === 1 ? 'color' : 'colores'}`);
+    return partes.join(' · ');
+  }
   if (t.colores.length) partes.push(`${t.colores.length} ${t.colores.length === 1 ? 'color' : 'colores'}`);
   if (t.capacidades.length) partes.push(`${t.capacidades.length} ${t.capacidades.length === 1 ? 'capacidad' : 'capacidades'}`);
   return partes.join(' · ');

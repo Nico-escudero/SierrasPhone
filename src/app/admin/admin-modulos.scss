@@ -322,3 +322,12 @@
 // La tarjeta donde se está escribiendo queda por encima de lo que sigue,
 // así su lista de sugerencias no queda tapada
 .a-tarjeta:focus-within { z-index: 20; }
+
+// Grupos del editor de colores (plantillas con colores por modelo, ej. fundas)
+.a-grupo-colores {
+    display: grid;
+    gap: 10px;
+    & + & { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--sp-linea); }
+    h3 { margin: 0; font-size: 15px; }
+    .a-color-fila + .a-color-fila { margin-top: 0; }
+}

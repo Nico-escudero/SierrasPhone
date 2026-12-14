@@ -94,6 +94,28 @@ export class GestionDatos {
     return data as Cliente;
   }
 
+  /**
+   * Borra un cliente solo si no tiene ventas ni reservas. La FK es "on delete set null",
+   * así que la base lo dejaría borrar y esas ventas quedarían sin cliente: se frena antes.
+   */
+  async borrarCliente(id: string): Promise<void> {
+    const [ventas, reservas] = await Promise.all([
+      this.db.from('ventas').select('id', { count: 'exact', head: true }).eq('cliente_id', id),
+      this.db.from('reservas').select('id', { count: 'exact', head: true }).eq('cliente_id', id),
+    ]);
+    if (ventas.error) throw traducir(ventas.error);
+    if (reservas.error) throw traducir(reservas.error);
+    if (ventas.count || reservas.count) {
+      const partes = [
+        ventas.count ? `${ventas.count} ${ventas.count === 1 ? 'venta' : 'ventas'}` : '',
+        reservas.count ? `${reservas.count} ${reservas.count === 1 ? 'reserva' : 'reservas'}` : '',
+      ].filter(Boolean);
+      throw new Error(`No se puede borrar: tiene ${partes.join(' y ')} registradas.`);
+    }
+    const { error } = await this.db.from('clientes').delete().eq('id', id);
+    if (error) throw traducir(error);
+  }
+
   // ---------- Staff ----------
 
   async staff(): Promise<Staff[]> {

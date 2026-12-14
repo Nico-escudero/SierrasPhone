@@ -52,7 +52,7 @@
             } @else {
                 @if (t.capacidades.length) {
                     <div class="grupo">
-                        <p class="grupo__titulo" id="det-cap">Capacidad</p>
+                        <p class="grupo__titulo" id="det-cap">{{ t.porVariante ? 'Modelo' : 'Capacidad' }}</p>
                         <div class="capacidades" role="group" aria-labelledby="det-cap">
                             @for (cap of t.capacidades; track cap) {
                                 <button type="button" [attr.aria-pressed]="cap === capacidad()"
@@ -67,7 +67,7 @@
                     <div class="grupo">
                         <p class="grupo__titulo" id="det-color">Color: <strong>{{ color()?.nombre }}</strong></p>
                         <div class="colores" role="group" aria-labelledby="det-color">
-                            @for (c of t.colores; track c.id) {
+                            @for (c of coloresVisibles(); track c.id) {
                                 <button type="button" [attr.aria-pressed]="c.id === color()?.id" [attr.aria-label]="c.nombre"
                                     [title]="c.nombre" [class.agotado]="!hayCombo(c.id, capacidad())" (click)="elegirColor(c.id)">
                                     <span [style.background]="c.hex ?? 'var(--sp-linea-2)'"></span>

@@ -51,9 +51,23 @@ import { AYUDA_SERIE, limpiarSerie, requiereSerie } from '../serie';
                   <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="cambiarModelo()">Cambiar</button>
                 </div>
 
-                @if (m.modelo_colores.length) {
+                <!-- Fundas y similares: primero el modelo compatible, después sus colores -->
+                @if (porVariante() && m.capacidades.length) {
+                  <div class="a-campo">
+                    Modelo compatible
+                    <div class="a-opciones" role="group" aria-label="Modelo compatible">
+                      @for (cap of m.capacidades; track cap) {
+                        <button type="button" [attr.aria-pressed]="capacidad() === cap" (click)="elegirVariante(cap)">{{ cap }}</button>
+                      }
+                    </div>
+                  </div>
+                }
+
+                @if (porVariante() && !capacidad()) {
+                  <p class="a-ayuda">Elegí el modelo compatible para ver sus colores.</p>
+                } @else if (coloresVisibles().length) {
                   <div class="a-colores a-colores--compacto" role="group" aria-label="Color">
-                    @for (c of m.modelo_colores; track c.id) {
+                    @for (c of coloresVisibles(); track c.id) {
                       <button type="button" [attr.aria-pressed]="colorId() === c.id" (click)="colorId.set(c.id)">
                         @if (img(c.imagen_path, c.imagen_actualizada); as src) {
                           <img [src]="src" alt="" width="56" height="56" loading="lazy" />
@@ -65,10 +79,10 @@ import { AYUDA_SERIE, limpiarSerie, requiereSerie } from '../serie';
                     }
                   </div>
                 } @else {
-                  <p class="a-error">Este modelo no tiene colores cargados. Agregalos en “Plantillas”.</p>
+                  <p class="a-error">{{ porVariante() ? 'Este modelo compatible' : 'Este modelo' }} no tiene colores cargados. Agregalos en “Plantillas”.</p>
                 }
 
-                @if (m.capacidades.length) {
+                @if (!porVariante() && m.capacidades.length) {
                   <div class="a-campo">
                     Capacidad
                     <div class="a-opciones" role="group" aria-label="Capacidad">
@@ -241,6 +255,17 @@ export class ProductoForm {
 
   protected readonly modelo = computed(() => this.modelos().find((m) => m.id === this.modeloId()) ?? null);
 
+  /** La plantilla tiene colores por modelo compatible (fundas): la capacidad es el modelo compatible */
+  protected readonly porVariante = computed(() => this.modelo()?.modelo_colores.some((c) => !!c.variante) ?? false);
+
+  /** Colores que se pueden elegir: con variantes, los del modelo compatible elegido + los comunes */
+  protected readonly coloresVisibles = computed(() => {
+    const m = this.modelo();
+    if (!m) return [];
+    if (!this.porVariante()) return m.modelo_colores;
+    return m.modelo_colores.filter((c) => !c.variante || c.variante === this.capacidad());
+  });
+
   /** Celulares, usados, tablets, compus, AirPods y cables/cargadores Apple */
   protected readonly pideSerie = computed(() => requiereSerie(this.modelo(), this.condicion()));
   /** Al empezar (sin modelo) se pide siempre; después, solo si corresponde o si ya tenía uno */
@@ -317,11 +342,20 @@ export class ProductoForm {
 
   protected elegirModelo(m: ModeloConColores): void {
     this.modeloId.set(m.id);
-    this.colorId.set(m.modelo_colores.length === 1 ? m.modelo_colores[0].id : null);
-    this.capacidad.set(m.capacidades.length === 1 ? m.capacidades[0] : null);
+    this.colorId.set(null);
+    this.capacidad.set(null);
+    if (m.capacidades.length === 1) this.elegirVariante(m.capacidades[0]);
+    else if (!this.porVariante() && m.modelo_colores.length === 1) this.colorId.set(m.modelo_colores[0].id);
     this.abierto.set(false);
     this.busqueda.set('');
     this.error.set('');
+  }
+
+  /** Al cambiar de modelo compatible, el color elegido se descarta si no es de ese modelo */
+  protected elegirVariante(cap: string): void {
+    this.capacidad.set(cap);
+    const visibles = this.coloresVisibles();
+    if (!visibles.some((c) => c.id === this.colorId())) this.colorId.set(visibles.length === 1 ? visibles[0].id : null);
   }
 
   protected cambiarModelo(): void {
@@ -358,6 +392,7 @@ export class ProductoForm {
     if (this.pideSerie() && !serie) return 'Cargá el código de serie (IMEI o número de serie).';
     if (serie && serie.length < 4) return 'El código de serie es demasiado corto.';
     if (!m) return 'Elegí un modelo.';
+    if (this.porVariante() && !this.capacidad()) return 'Elegí el modelo compatible.';
     if (!this.colorId()) return 'Elegí un color.';
     if (m.capacidades.length && !this.capacidad()) return 'Elegí una capacidad.';
     if (this.condicion() === 'Usado') {

@@ -6,7 +6,7 @@ import { GestionDatos } from '../gestion-datos';
 import { Icono } from '../icono';
 import { ClienteForm } from './cliente-form';
 
-const COLUMNAS = 'minmax(200px, 2fr) 1fr 1.2fr 1.2fr 0.9fr 110px';
+const COLUMNAS = 'minmax(200px, 2fr) 1fr 1.2fr 1.2fr 0.9fr 150px';
 
 /** Busca por nombre, apellido o DNI (con o sin puntos) */
 export function filtrarClientes(lista: Cliente[], texto: string): Cliente[] {
@@ -79,6 +79,8 @@ export function filtrarClientes(lista: Cliente[], texto: string): Cliente[] {
               <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="abrir(c)">
                 <app-icono nombre="editar" [tam]="14" /> Editar
               </button>
+              <button class="a-btn a-btn--sec a-btn--chico" type="button" [attr.aria-label]="'Borrar ' + c.nombre"
+                (click)="pedirBorrado(c)"><app-icono nombre="borrar" [tam]="14" /></button>
             </div>
           </li>
         }
@@ -97,11 +99,24 @@ export function filtrarClientes(lista: Cliente[], texto: string): Cliente[] {
           (guardado)="guardado($event)" (cancelar)="dialogo.close()" />
       }
     </dialog>
+
+    <dialog #dialogoBorrar class="a-dialogo" aria-labelledby="borrar-titulo" (close)="aBorrar.set(null)">
+      <h2 id="borrar-titulo">¿Borrar cliente?</h2>
+      <p>
+        Se va a borrar <strong>{{ aBorrar()?.nombre }}</strong>. No se puede deshacer.
+        Si tiene ventas o reservas registradas no se va a poder borrar.
+      </p>
+      <div>
+        <button class="a-btn a-btn--sec" type="button" (click)="dialogoBorrar.close()">Cancelar</button>
+        <button class="a-btn a-btn--peligro" type="button" (click)="borrar()">Borrar</button>
+      </div>
+    </dialog>
   `,
 })
 export class ClientesLista {
   private readonly datos = inject(GestionDatos);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  private readonly dialogoBorrar = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoBorrar');
 
   protected readonly columnas = COLUMNAS;
   protected readonly clientes = signal<Cliente[]>([]);
@@ -110,6 +125,7 @@ export class ClientesLista {
   protected readonly busqueda = signal('');
   protected readonly abierto = signal(false);
   protected readonly editando = signal<Cliente | null>(null);
+  protected readonly aBorrar = signal<Cliente | null>(null);
 
   protected readonly filtrados = computed(() => filtrarClientes(this.clientes(), this.busqueda()));
 
@@ -140,6 +156,24 @@ export class ClientesLista {
       return [...resto, c].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
     });
     this.dialogo().nativeElement.close();
+  }
+
+  protected pedirBorrado(c: Cliente): void {
+    this.aBorrar.set(c);
+    this.dialogoBorrar().nativeElement.showModal();
+  }
+
+  protected async borrar(): Promise<void> {
+    const c = this.aBorrar();
+    this.dialogoBorrar().nativeElement.close();
+    if (!c) return;
+    try {
+      await this.datos.borrarCliente(c.id);
+      this.clientes.update((l) => l.filter((x) => x.id !== c.id));
+      this.error.set('');
+    } catch (e) {
+      this.error.set((e as Error).message);
+    }
   }
 
   protected inicial(nombre: string): string {

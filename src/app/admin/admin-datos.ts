@@ -34,7 +34,7 @@ export type ProductoNuevo = Omit<ProductoAdmin, 'id' | 'creado_en' | 'actualizad
 const COLUMNAS_PRODUCTO =
   'id, modelo_id, color_id, capacidad, condicion, bateria, estado_estetico, cantidad, destacado, visible, notas, creado_en, actualizado_en';
 export type ModeloEditable = Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'capacidades' | 'specs' | 'activo'>;
-export type ColorEditable = Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada' | 'orden'> & { id?: string };
+export type ColorEditable = Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada' | 'orden' | 'variante'> & { id?: string };
 
 export const TIPOS_IMAGEN = ['image/webp', 'image/png', 'image/jpeg'];
 /** Tope del archivo original. Se convierte a WebP 1200×1200 antes de subir, así que el resultado queda muy por debajo de los 2 MB del bucket. */
@@ -86,6 +86,18 @@ export class AdminDatos {
     if (error) throw traducir(error);
   }
 
+  /**
+   * Borra el modelo (sus colores caen en cascada) y después sus fotos.
+   * Si hay productos que lo usan, la FK lo impide y se devuelve un error claro.
+   */
+  async borrarModelo(m: ModeloConColores): Promise<void> {
+    const { error } = await this.db.from('modelos').delete().eq('id', m.id);
+    if (error) throw traducir(error);
+    const fotos = m.modelo_colores.map((c) => c.imagen_path).filter((p): p is string => !!p);
+    // Limpieza de fotos: si falla, no es grave
+    if (fotos.length) await this.db.storage.from(environment.bucketModelos).remove(fotos).catch(() => {});
+  }
+
   /** Sincroniza los colores: actualiza/crea los de la lista y borra los que ya no están */
   async guardarColores(modeloId: string, colores: ColorEditable[], quitados: string[]): Promise<void> {
     if (quitados.length) {
@@ -93,7 +105,7 @@ export class AdminDatos {
       if (error) throw traducir(error);
     }
     for (const c of colores) {
-      const fila = { modelo_id: modeloId, nombre: c.nombre, hex: c.hex, imagen_path: c.imagen_path, imagen_actualizada: c.imagen_actualizada, orden: c.orden };
+      const fila = { modelo_id: modeloId, nombre: c.nombre, hex: c.hex, imagen_path: c.imagen_path, imagen_actualizada: c.imagen_actualizada, orden: c.orden, variante: c.variante };
       const { error } = c.id
         ? await this.db.from('modelo_colores').update(fila).eq('id', c.id)
         : await this.db.from('modelo_colores').insert(fila);
@@ -102,12 +114,15 @@ export class AdminDatos {
   }
 
   /**
-   * Sube (o reemplaza) la foto genérica de un color en {marca}/{modelo}/{color}.webp.
+   * Sube (o reemplaza) la foto genérica de un color en {marca}/{modelo}/{color}.webp
+   * (o {marca}/{modelo}/{variante}/{color}.webp si el color es de una variante).
    * Recibe la imagen ya procesada por procesarImagen() (WebP normalizado).
    */
-  async subirImagen(marca: string, modelo: string, color: string, webp: Blob): Promise<string> {
+  async subirImagen(marca: string, modelo: string, color: string, webp: Blob, variante: string | null = null): Promise<string> {
     if (webp.type !== 'image/webp') throw new Error('La imagen tiene que estar convertida a WebP.');
-    const path = `${slug(marca)}/${slug(modelo)}/${slug(color)}.webp`;
+    // Con variante: {marca}/{modelo}/{variante}/{color}.webp (el mismo color se repite en varias variantes)
+    const carpeta = variante ? `${slug(modelo)}/${slug(variante)}` : slug(modelo);
+    const path = `${slug(marca)}/${carpeta}/${slug(color)}.webp`;
     const { error } = await this.db.storage
       .from(environment.bucketModelos)
       .upload(path, webp, { upsert: true, contentType: 'image/webp', cacheControl: '3600' }); // la URL lleva ?v= (ver urlImagen)

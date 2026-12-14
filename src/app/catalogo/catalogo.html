@@ -163,7 +163,7 @@
 
             @if (resultados().length) {
                 <ul class="grilla">
-                    @for (t of resultados(); track t.clave) {
+                    @for (t of visibles(); track t.clave) {
                         @let foto = fotoTarjeta(t);
                         <li [appRevelar]="($index % 4) * 70" revelarSiempre>
                             <button type="button" class="tarjeta" (click)="abrir(t)"
@@ -195,6 +195,10 @@
                         </li>
                     }
                 </ul>
+                <!-- Final de la grilla: al acercarse se cargan más tarjetas -->
+                @if (quedan()) {
+                    <div #centinela class="centinela" aria-hidden="true"></div>
+                }
             } @else {
                 <div class="estado" appRevelar revelarSiempre>
                     <p class="estado__titulo">No encontramos ese producto en el catálogo.</p>

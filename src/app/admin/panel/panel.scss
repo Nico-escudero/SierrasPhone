@@ -29,7 +29,7 @@
     }
 }
 
-.a-logo { display: block; padding: 0 10px; img { display: block; height: 34px; width: auto; } }
+.a-logo { display: flex; justify-content: center; padding: 0 10px; img { display: block; height: 34px; width: auto; } }
 .a-lateral__sub { margin: 6px 10px 26px; font-size: 13px; color: var(--a-suave); }
 
 .a-menu {
