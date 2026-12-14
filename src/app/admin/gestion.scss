@@ -184,6 +184,43 @@
 .a-precio { display: flex; gap: 8px; align-items: center; .a-input { flex: 1; min-width: 0; } }
 .a-opciones--moneda { flex-wrap: nowrap; button { padding: 0 12px; } }
 
+// Formulario de producto: dos bloques lado a lado.
+// Izquierda: código, modelo y color. Derecha: condición con un sub-bloque de precio, stock y notas.
+.a-form-prod {
+    display: grid;
+    gap: 16px;
+    align-items: start;
+    @media (min-width: 1100px) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    > .a-tarjeta + .a-tarjeta { margin-top: 0; }
+}
+.a-subpaso {
+    display: grid;
+    gap: 10px;
+    & + & { padding-top: 14px; border-top: 1px solid var(--sp-linea); }
+}
+.a-subpaso h3,
+.a-subbloque h3 { margin: 0; font: 600 13px 'Archivo', sans-serif; text-transform: uppercase; letter-spacing: 0.05em; color: var(--a-suave); }
+.a-subbloque {
+    display: grid;
+    gap: 12px;
+    margin-top: 4px;
+    padding: 16px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 14px;
+    background: var(--sp-hueso);
+}
+.a-fila.a-fila--montos {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    align-items: start;
+}
+.a-campo--cantidad { max-width: 160px; }
+.a-fila.a-fila--usado {
+    grid-template-columns: minmax(100px, 130px) 1fr;
+    align-items: start;
+    @media (max-width: 560px) { grid-template-columns: 1fr; }
+}
+.a-campo small.a-ayuda { font-weight: 400; }
+
 // ---------- WhatsApp: globo abajo a la derecha ----------
 // La franja invisible del borde derecho es la zona de "pasar el mouse": el globo asoma un poco
 // en la esquina y al acercarse entra completo.
@@ -232,8 +269,8 @@
         transform: none;
     }
 }
-// Mobile: en el formulario de venta el globo taparía la barra de total y sus botones
-@media (max-width: ($mobile - 1px)) { .adm:has(.a-venta__total) .a-wa__btn { display: none; } }
+// Mobile: sin botón de WhatsApp
+@media (max-width: ($mobile - 1px)) { .a-wa { display: none; } }
 @media (prefers-reduced-motion: reduce) { .a-wa__btn { transition: none; } }
 
 // Inventario: pestañas "En stock" / "Vendidos / sin stock"
@@ -251,3 +288,24 @@
     .a-dolar--compacto { flex-shrink: 0; }
     div { flex-shrink: 0; }
 }
+
+// Columnas de la lista de ventas. Con todas las columnas hace falta ~1150px de contenido;
+// por debajo (notebooks tipo MacBook Air) el vendedor pasa debajo del cliente.
+.a-tabla.a-tabla--ventas {
+    --cols: 96px minmax(0, 1.2fr) minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) 116px 100px 88px;
+    @media (min-width: $mobile) and (max-width: 1439px) {
+        --cols: 92px minmax(0, 1.3fr) minmax(0, 1.8fr) minmax(0, 1.1fr) 112px 100px 88px;
+        .c-vend { display: none; }
+    }
+}
+.c-vend-sub { margin-top: 2px; }
+@media (min-width: 1440px) { .c-vend-sub { display: none; } }
+.c-cli { min-width: 0; overflow-wrap: anywhere; }
+.c-pago { // métodos largos ("Transf. MercadoPago · …"): máx. 2 líneas, el resto en el title
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-width: 0;
+}
+.c-estado { min-width: 0; }

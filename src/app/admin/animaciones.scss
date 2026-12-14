@@ -20,6 +20,10 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     .a-main > router-outlet + *,
     .a-login form { display: block; animation: a-subir 340ms $sale backwards; }
     .a-login form { display: grid; }
+    // Analíticas: solo fundido. Un transform en la página convierte a Frankacho (position: fixed)
+    // en relativo a la página mientras dura la animación, y al terminar "salta" a la esquina.
+    .a-main > router-outlet + app-admin-analiticas { animation-name: a-aparecer; }
+    .a-proceso-mate { animation: a-subir 420ms $sale 160ms backwards; }
 
     // Números: en cascada
     .a-numeros > div { animation: a-subir 420ms $sale backwards; }
@@ -34,7 +38,9 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     // Formularios: cada tarjeta entra un poquito después de la anterior
-    form > .a-tarjeta { animation: a-subir 400ms $sale backwards; }
+    form > .a-tarjeta,
+    .a-form-prod > .a-tarjeta { animation: a-subir 400ms $sale backwards; }
+    .a-form-prod > .a-tarjeta:nth-child(2) { animation-delay: 50ms; }
     @for $i from 2 through 6 {
         form > .a-tarjeta:nth-child(#{$i}) { animation-delay: #{($i - 1) * 50}ms; }
     }

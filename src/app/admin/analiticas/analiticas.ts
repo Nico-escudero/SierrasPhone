@@ -34,7 +34,7 @@ import { Icono } from '../icono';
     <!-- Al costado: Frankacho con el mate, mientras se termina el módulo -->
     <figure class="a-proceso-mate">
       <figcaption class="a-proceso-mate__globo">Mientras lo terminamos, <strong>tomate un mate.</strong></figcaption>
-      <img src="/admin-frankacho.png" alt="Frankacho tomando mate mientras mira el celular" width="765" height="839" loading="lazy" decoding="async" />
+      <img src="/admin-frankacho.png" alt="Frankacho tomando mate mientras mira el celular" width="765" height="839" decoding="async" fetchpriority="high" />
     </figure>
     </div>
   `,

@@ -183,6 +183,13 @@
     }
 }
 .a-colores__sin { display: grid; place-items: center; }
+.a-colores.a-colores--compacto {
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 8px;
+    button { padding: 8px 6px; gap: 4px; font-size: 12px; border-color: var(--sp-linea); }
+    button[aria-pressed='true'] { border-color: var(--sp-tinta); }
+    img, .a-colores__sin { width: 56px; height: 56px; }
+}
 
 .a-punto {
     display: inline-block;
@@ -253,7 +260,12 @@
     border-radius: 20px;
     background: var(--sp-papel);
     color: var(--sp-tinta);
-    &::backdrop { background: var(--sp-overlay); }
+    // Todos los pop up del panel difuminan el fondo (la calculadora no es un <dialog>, no lo hace)
+    &::backdrop {
+        background: var(--sp-overlay);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+    }
     > p { margin: 10px 0 20px; }
     > div { display: flex; justify-content: flex-end; gap: 10px; }
 }
@@ -266,16 +278,13 @@
     > .a-dialogo__cabeza { justify-content: space-between; align-items: center; margin-bottom: 16px; }
 }
 
+// Botones al final del formulario (sin barra fija ni fondo)
 .a-acciones-form {
-    position: sticky;
-    bottom: 0;
-    z-index: 10;
     display: flex;
     justify-content: flex-end;
     gap: 10px;
     margin-top: 16px;
     padding: 14px 0;
-    background: linear-gradient(to top, var(--sp-hueso) 70%, transparent);
 }
 
 .a-oculto {
@@ -310,6 +319,6 @@
 }
 
 
-// La tarjeta donde se está escribiendo queda por encima de la barra "Cancelar / Publicar",
+// La tarjeta donde se está escribiendo queda por encima de lo que sigue,
 // así su lista de sugerencias no queda tapada
 .a-tarjeta:focus-within { z-index: 20; }

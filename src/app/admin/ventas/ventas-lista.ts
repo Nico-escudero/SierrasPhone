@@ -13,8 +13,6 @@ import { VentasEstadisticas } from './ventas-estadisticas';
 import { calcularEstadisticas } from './ventas-stats';
 import { aLocalDia, dinero } from './ventas-util';
 
-const COLUMNAS = '120px minmax(150px, 1.2fr) minmax(200px, 2fr) 1fr 1fr 130px 110px 96px';
-
 type Periodo = 'hoy' | '7d' | 'mes' | 'todo' | 'rango';
 const PERIODOS: { valor: Periodo; texto: string }[] = [
   { valor: 'hoy', texto: 'Hoy' },
@@ -127,9 +125,9 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
         @else { No hay ventas con esos filtros. }
       </p>
     } @else {
-      <ul class="a-tabla" [style.--cols]="columnas">
+      <ul class="a-tabla a-tabla--ventas">
         <li class="a-fila-t a-tabla__cabeza" aria-hidden="true">
-          <span>N° / Fecha</span><span>Cliente</span><span>Productos</span><span>Vendedor</span><span>Pago</span>
+          <span>N° / Fecha</span><span>Cliente</span><span>Productos</span><span class="c-vend">Vendedor</span><span>Pago</span>
           <span>Total</span><span>Estado</span><span></span>
         </li>
         @for (v of filtradas(); track v.id) {
@@ -140,6 +138,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
             </div>
             <div class="c-cli c-texto">
               @if (v.clientes) { {{ v.clientes.nombre }} } @else { <span class="a-sub">Sin cliente</span> }
+              <span class="a-sub c-vend-sub">{{ v.staff?.nombre ?? '—' }}</span>
             </div>
             <div class="c-prods c-texto">
               @for (it of v.venta_items; track it.id) {
@@ -147,7 +146,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
               }
             </div>
             <div class="c-vend c-texto">{{ v.staff?.nombre ?? '—' }}</div>
-            <div class="c-pago c-texto">{{ resumenPagos(v) }}</div>
+            <div class="c-pago c-texto" [title]="resumenPagos(v)">{{ resumenPagos(v) }}</div>
             <div class="c-total">
               <strong>{{ dinero(v.total_usd, 'USD') }}</strong>
               @if (v.total_ars) { <span class="a-sub">{{ dinero(v.total_ars, 'ARS') }}</span> }
@@ -184,7 +183,6 @@ export class VentasLista {
   private readonly dolar = inject(DolarService);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
-  protected readonly columnas = COLUMNAS;
   protected readonly periodos = PERIODOS;
   protected readonly metodos = METODOS_PAGO;
   protected readonly dinero = dinero;

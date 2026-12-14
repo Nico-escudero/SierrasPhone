@@ -111,7 +111,6 @@ h2.a-venta__titulo > span { display: inline-flex; align-items: center; gap: 8px;
 }
 
 .a-venta__vendedor { display: grid; gap: 12px; grid-template-columns: 1fr; @media (min-width: 600px) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 110px; } }
-.a-venta__nuevo-cliente { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--sp-hueso); }
 
 // Pagos
 .a-pagos {

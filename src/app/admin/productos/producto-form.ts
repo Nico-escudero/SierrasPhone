@@ -19,173 +19,168 @@ import { AYUDA_SERIE, limpiarSerie, requiereSerie } from '../serie';
       <p class="a-vacio">Cargando…</p>
     } @else {
       <form (submit)="$event.preventDefault(); guardar()" novalidate>
-        <!-- 1. Código de serie (dato interno: nunca se muestra en la tienda) -->
-        @if (muestraSerie()) {
+        <div class="a-form-prod">
+          <!-- Bloque 1: código de serie, modelo y color -->
           <section class="a-tarjeta a-paso">
-            <h2><span>1</span> Código de serie</h2>
-            <label class="a-campo">
-              IMEI o número de serie {{ pideSerie() ? '' : '(opcional)' }}
-              <input #campoSerie class="a-input a-input--serie" type="text" autocomplete="off" autocapitalize="characters"
-                spellcheck="false" maxlength="64" placeholder="Escaneá o escribí el código"
-                [attr.aria-required]="pideSerie()" aria-describedby="ayuda-serie"
-                [value]="serie()" (input)="serie.set($any($event.target).value)"
-                (keydown.enter)="$event.preventDefault(); irAModelo()" />
-            </label>
-            <p id="ayuda-serie" class="a-ayuda">{{ ayudaSerie }} Solo se ve en el panel.</p>
-          </section>
-        } @else {
-          <section class="a-tarjeta a-paso">
-            <h2><span>1</span> Código de serie</h2>
-            <p class="a-ayuda">Este producto no lleva código de serie.</p>
-          </section>
-        }
+            <h2><span>1</span> Producto</h2>
 
-        <!-- 2. Modelo -->
-        <section class="a-tarjeta a-paso">
-          <h2><span>2</span> Modelo</h2>
-          @if (modelo(); as m) {
-            <div class="a-elegido">
-              <span>{{ m.nombre }} <small class="a-ayuda">· {{ m.marca }} · {{ m.categoria }}</small></span>
-              <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="cambiarModelo()">Cambiar</button>
-            </div>
-          } @else {
-            <div class="a-buscador">
-              <input #buscador class="a-input" type="text" role="combobox" autocomplete="off"
-                placeholder="Escribí el modelo: iPhone 15, AirPods…" aria-label="Buscar modelo"
-                aria-controls="sugerencias-modelo" aria-autocomplete="list"
-                [attr.aria-expanded]="abierto() && sugerencias().length > 0"
-                [attr.aria-activedescendant]="abierto() && sugerencias().length ? 'sug-' + resaltado() : null"
-                [value]="busqueda()"
-                (input)="busqueda.set($any($event.target).value); abierto.set(true); resaltado.set(0)"
-                (focus)="abierto.set(true)"
-                (blur)="cerrarSugerencias()"
-                (keydown)="teclaBuscador($event)" />
-              @if (abierto() && sugerencias().length) {
-                <ul id="sugerencias-modelo" class="a-sugerencias" role="listbox" aria-label="Modelos">
-                  @for (m of sugerencias(); track m.id; let i = $index) {
-                    <li [id]="'sug-' + i" role="option" [attr.aria-selected]="i === resaltado()"
-                      (mousedown)="$event.preventDefault(); elegirModelo(m)" (mouseenter)="resaltado.set(i)">
-                      <span>{{ m.nombre }}</span><small>{{ m.categoria }}</small>
-                    </li>
-                  }
-                </ul>
+            <!-- Código de serie (dato interno: nunca se muestra en la tienda) -->
+            <div class="a-subpaso">
+              <h3>Código de serie</h3>
+              @if (muestraSerie()) {
+                <label class="a-campo">
+                  IMEI o número de serie {{ pideSerie() ? '' : '(opcional)' }}
+                  <input #campoSerie class="a-input a-input--serie" type="text" autocomplete="off" autocapitalize="characters"
+                    spellcheck="false" maxlength="64" placeholder="Escaneá o escribí el código"
+                    [attr.aria-required]="pideSerie()" aria-describedby="ayuda-serie"
+                    [value]="serie()" (input)="serie.set($any($event.target).value)"
+                    (keydown.enter)="$event.preventDefault(); irAModelo()" />
+                </label>
+                <p id="ayuda-serie" class="a-ayuda">{{ ayudaSerie }} Solo se ve en el panel.</p>
+              } @else {
+                <p class="a-ayuda">Este producto no lleva código de serie.</p>
               }
             </div>
-            @if (busqueda() && !sugerencias().length) {
-              <p class="a-ayuda">No hay modelos activos con ese nombre. Crealo en “Plantillas”.</p>
-            }
-          }
-        </section>
 
-        @if (modelo(); as m) {
-          <!-- 2. Color -->
-          <section class="a-tarjeta a-paso">
-            <h2><span>3</span> Color</h2>
-            @if (m.modelo_colores.length) {
-              <div class="a-colores" role="group" aria-label="Color">
-                @for (c of m.modelo_colores; track c.id) {
-                  <button type="button" [attr.aria-pressed]="colorId() === c.id" (click)="colorId.set(c.id)">
-                    @if (img(c.imagen_path, c.imagen_actualizada); as src) {
-                      <img [src]="src" alt="" width="80" height="80" loading="lazy" />
-                    } @else {
-                      <span class="a-colores__sin"><span class="a-punto" [style.background]="c.hex ?? 'transparent'"></span></span>
+            <!-- Modelo, color y capacidad -->
+            <div class="a-subpaso">
+              <h3>Modelo y color</h3>
+              @if (modelo(); as m) {
+                <div class="a-elegido">
+                  <span>{{ m.nombre }} <small class="a-ayuda">· {{ m.marca }} · {{ m.categoria }}</small></span>
+                  <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="cambiarModelo()">Cambiar</button>
+                </div>
+
+                @if (m.modelo_colores.length) {
+                  <div class="a-colores a-colores--compacto" role="group" aria-label="Color">
+                    @for (c of m.modelo_colores; track c.id) {
+                      <button type="button" [attr.aria-pressed]="colorId() === c.id" (click)="colorId.set(c.id)">
+                        @if (img(c.imagen_path, c.imagen_actualizada); as src) {
+                          <img [src]="src" alt="" width="56" height="56" loading="lazy" />
+                        } @else {
+                          <span class="a-colores__sin"><span class="a-punto" [style.background]="c.hex ?? 'transparent'"></span></span>
+                        }
+                        {{ c.nombre }}
+                      </button>
                     }
-                    {{ c.nombre }}
-                  </button>
+                  </div>
+                } @else {
+                  <p class="a-error">Este modelo no tiene colores cargados. Agregalos en “Plantillas”.</p>
                 }
-              </div>
-            } @else {
-              <p class="a-error">Este modelo no tiene colores cargados. Agregalos en “Plantillas”.</p>
-            }
+
+                @if (m.capacidades.length) {
+                  <div class="a-campo">
+                    Capacidad
+                    <div class="a-opciones" role="group" aria-label="Capacidad">
+                      @for (cap of m.capacidades; track cap) {
+                        <button type="button" [attr.aria-pressed]="capacidad() === cap" (click)="capacidad.set(cap)">{{ cap }}</button>
+                      }
+                    </div>
+                  </div>
+                }
+              } @else {
+                <div class="a-buscador">
+                  <input #buscador class="a-input" type="text" role="combobox" autocomplete="off"
+                    placeholder="Escribí el modelo: iPhone 15, AirPods…" aria-label="Buscar modelo"
+                    aria-controls="sugerencias-modelo" aria-autocomplete="list"
+                    [attr.aria-expanded]="abierto() && sugerencias().length > 0"
+                    [attr.aria-activedescendant]="abierto() && sugerencias().length ? 'sug-' + resaltado() : null"
+                    [value]="busqueda()"
+                    (input)="busqueda.set($any($event.target).value); abierto.set(true); resaltado.set(0)"
+                    (focus)="abierto.set(true)"
+                    (blur)="cerrarSugerencias()"
+                    (keydown)="teclaBuscador($event)" />
+                  @if (abierto() && sugerencias().length) {
+                    <ul id="sugerencias-modelo" class="a-sugerencias" role="listbox" aria-label="Modelos">
+                      @for (m of sugerencias(); track m.id; let i = $index) {
+                        <li [id]="'sug-' + i" role="option" [attr.aria-selected]="i === resaltado()"
+                          (mousedown)="$event.preventDefault(); elegirModelo(m)" (mouseenter)="resaltado.set(i)">
+                          <span>{{ m.nombre }}</span><small>{{ m.categoria }}</small>
+                        </li>
+                      }
+                    </ul>
+                  }
+                </div>
+                @if (busqueda() && !sugerencias().length) {
+                  <p class="a-ayuda">No hay modelos activos con ese nombre. Crealo en “Plantillas”.</p>
+                }
+              }
+            </div>
           </section>
 
-          <!-- 3. Capacidad -->
-          @if (m.capacidades.length) {
-            <section class="a-tarjeta a-paso">
-              <h2><span>4</span> Capacidad</h2>
-              <div class="a-opciones" role="group" aria-label="Capacidad">
-                @for (cap of m.capacidades; track cap) {
-                  <button type="button" [attr.aria-pressed]="capacidad() === cap" (click)="capacidad.set(cap)">{{ cap }}</button>
-                }
-              </div>
-            </section>
-          }
-
-          <!-- 4. Condición -->
+          <!-- Bloque 2: condición y, adentro, precio, stock y notas -->
           <section class="a-tarjeta a-paso">
-            <h2><span>{{ m.capacidades.length ? 5 : 4 }}</span> Condición</h2>
+            <h2><span>2</span> Condición</h2>
             <div class="a-opciones" role="group" aria-label="Condición">
               @for (c of condiciones; track c) {
                 <button type="button" [attr.aria-pressed]="condicion() === c" (click)="condicion.set(c)">{{ c }}</button>
               }
             </div>
 
-            <!-- 5. Datos del usado -->
+            <!-- Datos del usado -->
             @if (condicion() === 'Usado') {
-              <div class="a-fila a-revelar">
+              <div class="a-fila a-fila--usado a-revelar">
                 <label class="a-campo">
                   Batería (%)
                   <input class="a-input" type="number" inputmode="numeric" min="0" max="100" placeholder="Ej: 87"
                     [value]="bateria() ?? ''" (input)="bateria.set(numero($any($event.target).value))" />
                 </label>
-              </div>
-              <div class="a-campo a-revelar">
-                Estado estético
-                <div class="a-opciones" role="group" aria-label="Estado estético">
-                  @for (e of estados; track e) {
-                    <button type="button" [attr.aria-pressed]="estado() === e" (click)="estado.set(e)">{{ e }}</button>
-                  }
+                <div class="a-campo">
+                  Estado estético
+                  <div class="a-opciones" role="group" aria-label="Estado estético">
+                    @for (e of estados; track e) {
+                      <button type="button" [attr.aria-pressed]="estado() === e" (click)="estado.set(e)">{{ e }}</button>
+                    }
+                  </div>
                 </div>
               </div>
             }
-          </section>
 
-          <!-- 6. Stock y publicación -->
-          <section class="a-tarjeta a-paso">
-            <h2><span>{{ m.capacidades.length ? 6 : 5 }}</span> Precio, stock y notas</h2>
-            <div class="a-fila">
-              <div class="a-campo">
-                <label for="precio-producto">Precio (no se muestra en la tienda)</label>
-                <div class="a-precio">
-                  <input id="precio-producto" class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
-                    [value]="precio() ?? ''" (input)="precio.set(decimal($any($event.target).value))" />
-                  <div class="a-opciones a-opciones--moneda" role="group" aria-label="Moneda del precio">
-                    <button type="button" [attr.aria-pressed]="precioMoneda() === 'USD'" (click)="precioMoneda.set('USD')">US$</button>
-                    <button type="button" [attr.aria-pressed]="precioMoneda() === 'ARS'" (click)="precioMoneda.set('ARS')">$ ARS</button>
+            <!-- Sub-bloque: precio, stock y notas -->
+            <div class="a-subbloque">
+              <h3>Precio, stock y notas</h3>
+              <div class="a-fila a-fila--montos">
+                <div class="a-campo">
+                  <label for="precio-producto">Precio <small class="a-ayuda">(no se muestra)</small></label>
+                  <div class="a-precio">
+                    <input id="precio-producto" class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
+                      [value]="precio() ?? ''" (input)="precio.set(decimal($any($event.target).value))" />
+                    <div class="a-opciones a-opciones--moneda" role="group" aria-label="Moneda del precio">
+                      <button type="button" [attr.aria-pressed]="precioMoneda() === 'USD'" (click)="precioMoneda.set('USD')">US$</button>
+                      <button type="button" [attr.aria-pressed]="precioMoneda() === 'ARS'" (click)="precioMoneda.set('ARS')">$ ARS</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="a-campo">
+                  <label for="costo-producto">Costo <small class="a-ayuda">(solo panel)</small></label>
+                  <div class="a-precio">
+                    <input id="costo-producto" class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
+                      [value]="costo() ?? ''" (input)="costo.set(decimal($any($event.target).value))" />
+                    <div class="a-opciones a-opciones--moneda" role="group" aria-label="Moneda del costo">
+                      <button type="button" [attr.aria-pressed]="costoMoneda() === 'USD'" (click)="costoMoneda.set('USD')">US$</button>
+                      <button type="button" [attr.aria-pressed]="costoMoneda() === 'ARS'" (click)="costoMoneda.set('ARS')">$ ARS</button>
+                    </div>
                   </div>
                 </div>
               </div>
-              <div class="a-campo">
-                <label for="costo-producto">Costo (para la ganancia, solo panel)</label>
-                <div class="a-precio">
-                  <input id="costo-producto" class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
-                    [value]="costo() ?? ''" (input)="costo.set(decimal($any($event.target).value))" />
-                  <div class="a-opciones a-opciones--moneda" role="group" aria-label="Moneda del costo">
-                    <button type="button" [attr.aria-pressed]="costoMoneda() === 'USD'" (click)="costoMoneda.set('USD')">US$</button>
-                    <button type="button" [attr.aria-pressed]="costoMoneda() === 'ARS'" (click)="costoMoneda.set('ARS')">$ ARS</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="a-fila">
-              <label class="a-campo">
-                Cantidad
+              <label class="a-campo a-campo--cantidad">
+                Stock (cantidad)
                 <input class="a-input" type="number" inputmode="numeric" min="0"
                   [value]="cantidad()" (input)="cantidad.set(numero($any($event.target).value) ?? 0)" />
               </label>
-            </div>
-            <label class="a-campo">
-              Notas internas (no se muestran en la tienda)
-              <textarea class="a-input" [value]="notas()" (input)="notas.set($any($event.target).value)"></textarea>
-            </label>
-            <div class="a-interruptores">
-              <label><input class="a-switch" type="checkbox" role="switch" [checked]="visible()"
-                (change)="visible.set($any($event.target).checked)" /> Visible en la tienda</label>
-              <label><input class="a-switch" type="checkbox" role="switch" [checked]="destacado()"
-                (change)="destacado.set($any($event.target).checked)" /> Destacado</label>
+              <label class="a-campo">
+                <span>Notas internas <small class="a-ayuda">(no se muestran en la tienda)</small></span>
+                <textarea class="a-input" rows="2" [value]="notas()" (input)="notas.set($any($event.target).value)"></textarea>
+              </label>
+              <div class="a-interruptores">
+                <label><input class="a-switch" type="checkbox" role="switch" [checked]="visible()"
+                  (change)="visible.set($any($event.target).checked)" /> Visible en la tienda</label>
+                <label><input class="a-switch" type="checkbox" role="switch" [checked]="destacado()"
+                  (change)="destacado.set($any($event.target).checked)" /> Destacado</label>
+              </div>
             </div>
           </section>
-        }
+        </div>
 
         @if (error()) {
           <p class="a-error" role="alert" style="margin-top:16px">{{ error() }}</p>

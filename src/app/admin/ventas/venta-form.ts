@@ -208,19 +208,11 @@ interface PagoCarga {
           <section class="a-tarjeta a-venta__bloque">
             <div class="a-venta__titulo">
               <h2><app-icono nombre="persona" /> Cliente</h2>
-              @if (!nuevoCliente() && !cliente()) {
-                <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="nuevoCliente.set(true)"><app-icono nombre="mas" [tam]="14" /> Nuevo</button>
-              }
             </div>
             @if (cliente(); as c) {
               <div class="a-elegido">
                 <span>{{ c.nombre }} <small class="a-ayuda">· DNI {{ c.dni }}{{ c.celular ? ' · ' + c.celular : '' }}</small></span>
                 <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="clienteId.set(null)">Cambiar</button>
-              </div>
-            } @else if (nuevoCliente()) {
-              <div class="a-venta__nuevo-cliente">
-                <p class="a-ayuda">Completá los datos. Se valida que el DNI no exista ya.</p>
-                <app-cliente-form [sugerido]="busquedaCliente()" (guardado)="clienteCreado($event)" (cancelar)="nuevoCliente.set(false)" />
               </div>
             } @else {
               <div class="a-buscador">
@@ -239,9 +231,11 @@ interface PagoCarga {
                   </ul>
                 }
               </div>
-              @if (busquedaCliente().trim() && !sugClientes().length) {
-                <p class="a-ayuda">No hay clientes con ese dato. Cargalo con “Nuevo”.</p>
-              }
+              <!-- Único acceso al alta de cliente (abre el pop up) -->
+              <p class="a-ayuda">
+                @if (busquedaCliente().trim() && !sugClientes().length) { No hay clientes con ese dato. }
+                <button class="a-btn a-btn--texto a-btn--chico" type="button" (click)="abrirNuevoCliente()"><app-icono nombre="mas" [tam]="14" /> Cargar cliente nuevo</button>
+              </p>
             }
           </section>
 
@@ -352,6 +346,18 @@ interface PagoCarga {
         </div>
       </form>
     }
+
+    <!-- Cliente nuevo: pop up (fuera del <form> de la venta: el de cliente tiene su propio <form>) -->
+    <dialog #dialogoCliente class="a-dialogo a-dialogo--form" aria-labelledby="nuevo-cliente-titulo" (close)="nuevoCliente.set(false)">
+      <div class="a-dialogo__cabeza">
+        <h2 id="nuevo-cliente-titulo">Nuevo cliente</h2>
+        <button class="a-icono-btn" type="button" aria-label="Cerrar" (click)="dialogoCliente.close()"><app-icono nombre="cerrar" /></button>
+      </div>
+      @if (nuevoCliente()) {
+        <p class="a-ayuda" style="margin-bottom:12px">Completá los datos. Se valida que el DNI no exista ya.</p>
+        <app-cliente-form [sugerido]="busquedaCliente()" (guardado)="clienteCreado($event)" (cancelar)="dialogoCliente.close()" />
+      }
+    </dialog>
   `,
 })
 export class VentaForm implements OnInit {
@@ -364,6 +370,7 @@ export class VentaForm implements OnInit {
   private readonly router = inject(Router);
   private readonly perfil = inject(PerfilService);
   private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
+  private readonly dialogoCliente = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoCliente');
 
   protected readonly metodos = METODOS_PAGO;
   protected readonly dinero = dinero;
@@ -667,11 +674,18 @@ export class VentaForm implements OnInit {
     setTimeout(() => this.clienteAbierto.set(false), 120);
   }
 
+  /** Abre el pop up de cliente nuevo (precarga lo que se buscó: DNI, nombre o celular) */
+  protected abrirNuevoCliente(): void {
+    this.clienteAbierto.set(false);
+    this.nuevoCliente.set(true);
+    this.dialogoCliente().nativeElement.showModal();
+  }
+
   protected clienteCreado(c: Cliente): void {
     this.clientes.update((l) => [...l, c]);
     this.clienteId.set(c.id);
-    this.nuevoCliente.set(false);
     this.busquedaCliente.set('');
+    this.dialogoCliente().nativeElement.close();
   }
 
   protected agregarPago(metodo: MetodoPago, moneda: MonedaPago): void {
