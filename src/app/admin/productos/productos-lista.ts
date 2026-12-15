@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AdminDatos, ProductoConModelo } from '../admin-datos';
 import { urlImagen } from '../../core/imagenes';
@@ -8,13 +9,15 @@ import { Icono } from '../icono';
 import { dinero } from '../ventas/ventas-util';
 import { DolarService } from '../dolar';
 import { OrdenCol, OrdenTabla } from '../orden-tabla';
+import { CatalogoDetalle } from '../../catalogo/catalogo-detalle';
+import { Tarjeta, agrupar } from '../../catalogo/catalogo-logica';
 
 const USADOS = 'Usados';
-const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 150px';
+const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 150px';
 
 @Component({
   selector: 'app-admin-productos',
-  imports: [RouterLink, Icono, OrdenCol],
+  imports: [RouterLink, Icono, OrdenCol, DatePipe, CatalogoDetalle],
   template: `
     <div class="a-encabezado">
       <div>
@@ -76,11 +79,12 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 1
     } @else {
       <ul class="a-tabla" [style.--cols]="columnas">
         <li class="a-fila-t a-tabla__cabeza">
-          <app-orden-col [orden]="orden" clave="producto" etiqueta="Producto" /><span>Categoría</span><app-orden-col [orden]="orden" clave="condicion" etiqueta="Condición" /><span>Variante</span>
+          <app-orden-col [orden]="orden" clave="fecha" etiqueta="Cargado" /><app-orden-col [orden]="orden" clave="producto" etiqueta="Producto" /><span>Categoría</span><app-orden-col [orden]="orden" clave="condicion" etiqueta="Condición" /><span>Variante</span>
           <app-orden-col [orden]="orden" clave="precio" etiqueta="Precio" /><span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
         </li>
         @for (p of ordenados(); track p.id) {
-          <li class="a-fila-t" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="!p.visible || p.cantidad === 0 || !p.modelos.activo">
+          <li class="a-fila-t a-fila-prod" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="p.cantidad === 0 || !p.modelos.activo">
+            <div class="c-fecha"><strong>{{ p.creado_en | date: 'dd/MM/yy' }}</strong></div>
             <div class="c-prod">
               @if (img(p); as src) {
                 <img class="a-mini" [src]="src" alt="" width="48" height="48" loading="lazy" />
@@ -126,13 +130,20 @@ const COLUMNAS = 'minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 1
               </button>
             </div>
             <div class="c-acc">
-              <a class="a-btn a-btn--sec a-btn--chico" [routerLink]="p.id"><app-icono nombre="editar" [tam]="14" /> Editar</a>
+              <button class="a-btn a-btn--sec a-btn--chico" type="button" [attr.aria-label]="'Ver ' + p.modelos.nombre + ' como en la tienda'"
+                title="Ver como en la tienda" (click)="vistaPrevia.set(tarjeta(p))"><app-icono nombre="ojo" [tam]="14" /></button>
+              <a class="a-btn a-btn--sec a-btn--chico" [routerLink]="p.id" [attr.aria-label]="'Editar ' + p.modelos.nombre" title="Editar"><app-icono nombre="editar" [tam]="14" /></a>
               <button class="a-btn a-btn--sec a-btn--chico" type="button" [attr.aria-label]="'Borrar ' + p.modelos.nombre"
                 (click)="pedirBorrado(p)"><app-icono nombre="borrar" [tam]="14" /></button>
             </div>
           </li>
         }
       </ul>
+    }
+
+    <!-- Vista previa: el mismo pop up de detalle que ve el cliente en la tienda -->
+    @if (vistaPrevia(); as t) {
+      <app-catalogo-detalle [tarjeta]="t" (cerrado)="vistaPrevia.set(null)" />
     }
 
     <a class="a-fab" routerLink="nuevo"><app-icono nombre="mas" /> Nuevo</a>
@@ -219,14 +230,46 @@ export class ProductosLista {
 
   /** Orden por columna (cabecera de la tabla). Precio: los de pesos se comparan pasados a dólares. */
   protected readonly orden = new OrdenTabla<ProductoConModelo>({
+    fecha: (p) => p.creado_en,
     producto: (p) => `${p.modelos.nombre} ${p.capacidad ?? ''}`,
     condicion: (p) => p.condicion,
     precio: (p) => (p.precio === null ? null : p.precio_moneda === 'ARS' ? p.precio / (this.dolar.tc() ?? 1) : p.precio),
   });
   protected readonly ordenados = computed(() => this.orden.aplicar(this.filtrados()));
 
+  /** Producto que se está viendo como en la tienda (null = pop up cerrado) */
+  protected readonly vistaPrevia = signal<Tarjeta | null>(null);
+
   constructor() {
     this.cargar();
+  }
+
+  /** Arma la tarjeta de la tienda con esta sola unidad (para el pop up de vista previa) */
+  protected tarjeta(p: ProductoConModelo): Tarjeta {
+    const color = p.modelo_colores as ProductoConModelo['modelo_colores'] & { orden?: number; variante?: string | null };
+    return agrupar([
+      {
+        producto_id: p.id,
+        modelo_id: p.modelo_id,
+        marca: p.modelos.marca,
+        nombre: p.modelos.nombre,
+        categoria: p.modelos.categoria,
+        specs: p.modelos.specs ?? [],
+        color_id: p.color_id,
+        color: color.nombre,
+        hex: color.hex,
+        imagen_path: color.imagen_path,
+        color_orden: color.orden ?? 0,
+        capacidad: p.capacidad,
+        condicion: p.condicion,
+        bateria: p.bateria,
+        estado_estetico: p.estado_estetico,
+        destacado: p.destacado,
+        creado_en: p.creado_en,
+        imagen_actualizada: color.imagen_actualizada,
+        color_variante: color.variante ?? null,
+      },
+    ])[0];
   }
 
   protected img(p: ProductoConModelo) {

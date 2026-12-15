@@ -1,0 +1,16 @@
+// Ventas: pop up de canje (formulario de producto dentro del diálogo). Sin encapsular (ver admin-shell).
+
+// Pop up de canje: Producto | Condición en una fila, compacto para que entre sin scroll
+.a-dialogo.a-dialogo--producto {
+    width: min(1000px, calc(100% - 24px));
+    .a-form-prod { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .a-form-prod > .a-tarjeta { padding: 0; border: 0; border-radius: 0; background: none; }
+    .a-form-prod > .a-tarjeta + .a-tarjeta { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--sp-linea); }
+    @media (min-width: 820px) {
+        .a-form-prod { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+        .a-form-prod > .a-tarjeta + .a-tarjeta { margin-top: 0; padding: 0 0 0 28px; border-top: 0; border-left: 1px solid var(--sp-linea); }
+    }
+    .a-subbloque { padding: 0; border: 0; background: none; }
+    textarea { min-height: 0; }
+    .a-acciones-form { position: sticky; bottom: -1px; margin-top: 4px; padding: 10px 0 0; background: var(--sp-papel); }
+}

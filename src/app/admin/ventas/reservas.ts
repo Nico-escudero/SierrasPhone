@@ -46,6 +46,9 @@ function csv(valor: unknown): string {
           @if (proximas().length) { <b class="a-contador">{{ proximas().length }}</b> }
         </h2>
         <div class="a-reservas__herr">
+          <button class="a-btn a-btn--chico" type="button" (click)="abrir()">
+            <app-icono nombre="mas" [tam]="14" /> Nueva reserva
+          </button>
           <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="exportar()" [disabled]="!reservas().length">
             <app-icono nombre="descargar" [tam]="14" /> Exportar
           </button>
@@ -68,7 +71,7 @@ function csv(valor: unknown): string {
         @if (cargando()) {
           <p class="a-ayuda" role="status">Cargando…</p>
         } @else if (!reservas().length) {
-          <p class="a-vacio a-vacio--chico">No hay reservas. Anotá señas, equipos apartados o entregas con “Reserva”.</p>
+          <p class="a-vacio a-vacio--chico">No hay reservas. Anotá señas, equipos apartados o entregas con “Nueva reserva”.</p>
         } @else {
           @if (!grupos().length && !pasadas().length) {
             <p class="a-ayuda">No hay reservas con esa búsqueda.</p>

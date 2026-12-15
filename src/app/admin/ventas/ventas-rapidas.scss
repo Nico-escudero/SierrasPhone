@@ -1,0 +1,101 @@
+// Ventas: acciones rápidas junto al globo de WhatsApp. Sin encapsular (ver admin-shell).
+
+@use '../admin-tokens' as *;
+
+// ---------- Acciones rápidas (junto al globo de WhatsApp) ----------
+// Escondidas a la derecha; entran en cascada cuando el mouse llega al borde derecho (zona .a-wa del panel),
+// y se quedan mientras el mouse esté sobre ellas o tengan foco. Al irse, esperan un instante (no parpadean
+// al cruzar el espacio entre botones) y salen más rápido de lo que entraron.
+$entra: cubic-bezier(0.22, 1, 0.36, 1);
+$sale: cubic-bezier(0.4, 0, 1, 1);
+
+.a-rapidas {
+    position: fixed;
+    right: 24px;
+    bottom: calc(24px + 58px + 14px); // arriba del globo
+    z-index: 31;
+    display: flex;
+    flex-direction: column; // orden del HTML: Reserva, Nueva venta, Nuevo egreso, Pago adelantado (pegado al globo)
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.a-rapidas__btn {
+    --i: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px 0 14px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--sp-tinta) !important;
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    text-decoration: none;
+    box-shadow: 0 10px 24px -12px rgba(17, 17, 17, 0.45);
+    cursor: pointer;
+    // escondido
+    opacity: 0;
+    transform: translateX(calc(100% + 40px));
+    pointer-events: none;
+    transition:
+        transform 0.22s $sale calc((3 - var(--i)) * 25ms),
+        opacity 0.18s linear calc((3 - var(--i)) * 25ms),
+        background-color 0.15s;
+    &:hover { background: var(--sp-hueso); }
+    &:active { scale: 0.97; }
+    &--venta { background: $ok; border-color: $ok; color: #fff !important; &:hover { background: #1b4d2e; } }
+    &--egreso { color: $rojo !important; }
+    // Amarillo con texto oscuro (el blanco no se lee sobre amarillo)
+    &--reserva { background: #f2c94c; border-color: #e0b43a; color: #3d2e00 !important; &:hover { background: #e8bb2f; } }
+}
+
+// visibles: abiertas por el mouse (ventas-lista.ts, zona segura) o con foco de teclado
+.a-rapidas--abierta .a-rapidas__btn,
+.a-rapidas:focus-within .a-rapidas__btn {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: auto;
+    transition:
+        transform 0.46s $entra calc(var(--i) * 45ms),
+        opacity 0.2s linear calc(var(--i) * 45ms),
+        background-color 0.15s;
+}
+
+// el globo de WhatsApp se queda afuera mientras las acciones están abiertas
+body.a-rapidas-abiertas .a-wa__btn,
+.adm:has(.a-rapidas:focus-within) .a-wa__btn {
+    transform: translateX(0);
+    transition: transform 0.4s $entra;
+}
+
+// Táctil o pantalla angosta: no hay "pasar por el borde", así que van como fila de botones en la página.
+// (pointer: coarse) y el ancho cubren teléfonos que reportan hover aunque no tengan mouse.
+@media (hover: none), (pointer: coarse), (max-width: ($mobile - 1px)) {
+    .a-rapidas {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 24px;
+        pointer-events: auto;
+    }
+    .a-rapidas__btn {
+        justify-content: center;
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+        box-shadow: none;
+        border-radius: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .a-rapidas__btn,
+    .a-rapidas--abierta .a-rapidas__btn,
+    .a-rapidas:focus-within .a-rapidas__btn { transform: none; transition: opacity 0.15s linear; }
+}

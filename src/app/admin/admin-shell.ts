@@ -6,7 +6,7 @@ import { RouterOutlet } from '@angular/router';
   selector: 'app-admin-shell',
   imports: [RouterOutlet],
   template: `<div class="adm"><router-outlet /></div>`,
-  styleUrls: ['./admin.scss', './admin-modulos.scss', './animaciones.scss', './gestion.scss', './ventas/ventas.scss', './ventas/ventas-panel.scss', './ventas/venta-detalle.scss'],
+  styleUrls: ['./admin.scss', './admin-modulos.scss', './animaciones.scss', './gestion.scss', './ventas/ventas.scss', './ventas/venta-carrito.scss', './ventas/ventas-panel.scss', './ventas/ventas-rapidas.scss', './ventas/venta-detalle.scss', './ventas/venta-canje.scss'],
   encapsulation: ViewEncapsulation.None,
 })
 export class AdminShell {}

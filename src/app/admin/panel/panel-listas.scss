@@ -212,7 +212,7 @@
     transition: background-color 0.15s, color 0.15s, transform 0.12s;
     &:active { transform: scale(0.94); }
     &:not([aria-pressed='true']) { border-color: transparent; color: var(--a-tenue); &:hover { border-color: var(--sp-linea-2); color: var(--sp-tinta); } }
-    &[aria-pressed='true'] { @include presionado; }
+    &[aria-pressed='true'] { border-color: #f0d27a; background: #fdf3d3; color: #e0a800; } // destacado: estrella amarilla
     span { display: none; }
 }
 
@@ -269,5 +269,16 @@
             'vis  acc';
         .c-stock { font-size: 13px; color: var(--a-suave); }
         .c-acc { border-top: 0; padding-top: 0; justify-content: flex-end; }
+    }
+}
+
+// Inventario: fecha de carga, S/N y datos del usado bien legibles
+.c-fecha { display: grid; font-variant-numeric: tabular-nums; strong { font-size: 13px; } }
+.a-fila-prod {
+    .a-serie { color: var(--sp-tinta); font-weight: 600; }
+    .a-variante small { color: var(--a-medio); font-weight: 600; }
+    @media (max-width: ($mobile - 1px)) {
+        grid-template-areas: 'fecha  fecha' 'prod   cond' 'var    stock' 'precio precio' 'vis    dest' 'acc    acc';
+        .c-fecha { grid-area: fecha; display: flex; gap: 6px; align-items: baseline; }
     }
 }

@@ -1,6 +1,6 @@
 import { Egreso } from '../../core/tipos';
 import { normalizar } from '../../core/texto';
-import { VentaCompleta } from '../gestion-datos';
+import { VentaParaStats } from '../gestion-datos';
 
 /** Categorías que cuentan como "equipo" (el resto son accesorios) */
 const EQUIPOS = ['iphone', 'celulares', 'ipad', 'tablet', 'tablets', 'mac', 'compus'];
@@ -43,7 +43,7 @@ export interface Estadisticas {
  * Números del período. Solo cuentan las ventas registradas (los borradores no).
  * Los pesos de cada venta se convierten con el TC guardado en esa venta; los egresos, con el suyo.
  */
-export function calcularEstadisticas(ventas: VentaCompleta[], egresos: Egreso[], tcActual: number | null): Estadisticas {
+export function calcularEstadisticas(ventas: VentaParaStats[], egresos: Egreso[], tcActual: number | null): Estadisticas {
   const e: Estadisticas = {
     ventas: 0,
     totalUsd: 0,

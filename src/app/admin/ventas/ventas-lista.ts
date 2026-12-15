@@ -1,15 +1,15 @@
-import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { DOCUMENT, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Egreso, METODOS_PAGO } from '../../core/tipos';
-import { normalizar } from '../../core/texto';
+import { CuentaCobro, Egreso, METODOS_PAGO, Staff } from '../../core/tipos';
 import { DolarService } from '../dolar';
-import { GestionDatos, VentaCompleta } from '../gestion-datos';
+import { FiltroVentas, GestionDatos, VentaCompleta, VentaParaStats } from '../gestion-datos';
 import { Icono } from '../icono';
 import { OrdenCol, OrdenTabla } from '../orden-tabla';
 import { Egresos } from './egresos';
 import { Reservas } from './reservas';
 import { VentaDetalle, fechaVenta } from './venta-detalle';
+import { VentaForm } from './venta-form';
 import { VentasEstadisticas } from './ventas-estadisticas';
 import { calcularEstadisticas } from './ventas-stats';
 import { aLocalDia, dinero } from './ventas-util';
@@ -25,20 +25,45 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 
 @Component({
   selector: 'app-admin-ventas',
-  imports: [RouterLink, Icono, DatePipe, VentasEstadisticas, Reservas, Egresos, VentaDetalle, OrdenCol],
+  imports: [RouterLink, Icono, DatePipe, VentasEstadisticas, Reservas, Egresos, VentaDetalle, OrdenCol, VentaForm],
   template: `
     <div class="a-encabezado">
       <div>
         <h1>Ventas</h1>
-        <p>Estadísticas, reservas e historial de ventas del local.</p>
-      </div>
-      <div class="a-encabezado__acciones">
-        <a class="a-btn" routerLink="nueva"><app-icono nombre="mas" /> Nueva venta</a>
+        <p>Registrá ventas, mirá las reservas, el historial y las estadísticas del local.</p>
       </div>
     </div>
 
-    @if (!cargando()) {
-      <div class="a-filtros-venta a-filtros-venta--periodo">
+    <!-- 1. Nueva venta: directo en el panel, sin pasar por otra pantalla -->
+    <section class="a-panel-venta" aria-labelledby="nueva-venta-titulo">
+      <h2 id="nueva-venta-titulo" class="a-panel-venta__titulo">Nueva venta</h2>
+      <app-admin-venta-form #nuevaVenta [embebido]="true" (registrada)="ventaRegistrada()" />
+    </section>
+
+    <!-- 2. Reservas -->
+    <app-reservas #reservas />
+
+    <!-- Acciones rápidas: con mouse aparecen junto al globo de WhatsApp al acercarse al borde derecho;
+         en pantallas táctiles quedan como fila de botones (ver ventas-panel.scss) -->
+    <nav #rapidas class="a-rapidas" [class.a-rapidas--abierta]="rapidasAbiertas()" aria-label="Acciones rápidas de ventas">
+      <!-- Orden de arriba hacia abajo; --i = cascada de entrada (0 = el más cercano al globo, entra primero) -->
+      <button class="a-rapidas__btn a-rapidas__btn--egreso" type="button" style="--i: 1" (click)="cerrarRapidas(); egresosDlg.abrir('nuevo')"><app-icono nombre="egreso" /> Nuevo egreso</button>
+      <button class="a-rapidas__btn" type="button" style="--i: 0" (click)="cerrarRapidas(); reservas.abrir(null, true)"><app-icono nombre="tarjeta" /> Pago adelantado</button>
+    </nav>
+
+    <app-egresos #egresosDlg [egresos]="egresosPeriodo()" (creado)="sumarEgreso($event)"
+      (borrado)="quitarEgreso($event)" />
+
+    <!-- 3. Historial: de a 15 ventas, filtrado en la base -->
+    <section class="a-historial" aria-labelledby="historial-titulo">
+      <div class="a-historial__cabeza">
+        <h2 id="historial-titulo">Historial de ventas</h2>
+        @if (!cargando()) {
+          <span class="a-ayuda">{{ total() }} venta{{ total() === 1 ? '' : 's' }}
+            @if (total() > ventas().length) { · mostrando {{ ventas().length }} }</span>
+        }
+      </div>
+      <div class="a-filtros-venta">
         <div class="a-chips" role="group" aria-label="Período">
           @for (p of periodos; track p.valor) {
             <button type="button" [attr.aria-pressed]="periodo() === p.valor" (click)="periodo.set(p.valor)">{{ p.texto }}</button>
@@ -50,69 +75,38 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
             <label class="a-campo">Hasta <input class="a-input" type="date" [value]="hasta()" (input)="hasta.set($any($event.target).value)" /></label>
           </div>
         }
-      </div>
-
-      <app-ventas-estadisticas [datos]="estadisticas()" (verEgresos)="egresosDlg.abrir('lista')" />
-    }
-
-    <app-reservas #reservas />
-
-    <!-- Acciones rápidas: con mouse aparecen junto al globo de WhatsApp al acercarse al borde derecho;
-         en pantallas táctiles quedan como fila de botones (ver ventas-panel.scss) -->
-    <nav #rapidas class="a-rapidas" [class.a-rapidas--abierta]="rapidasAbiertas()" aria-label="Acciones rápidas de ventas">
-      <!-- Orden de arriba hacia abajo; --i = cascada de entrada (0 = el más cercano al globo, entra primero) -->
-      <button class="a-rapidas__btn a-rapidas__btn--reserva" type="button" style="--i: 3" (click)="cerrarRapidas(); reservas.abrir()"><app-icono nombre="rayo" /> Reserva</button>
-      <a class="a-rapidas__btn a-rapidas__btn--venta" routerLink="nueva" style="--i: 2" (click)="cerrarRapidas()"><app-icono nombre="mas" /> Nueva venta</a>
-      <button class="a-rapidas__btn a-rapidas__btn--egreso" type="button" style="--i: 1" (click)="cerrarRapidas(); egresosDlg.abrir('nuevo')"><app-icono nombre="egreso" /> Nuevo egreso</button>
-      <button class="a-rapidas__btn" type="button" style="--i: 0" (click)="cerrarRapidas(); reservas.abrir(null, true)"><app-icono nombre="tarjeta" /> Pago adelantado</button>
-    </nav>
-
-    <app-egresos #egresosDlg [egresos]="egresosPeriodo()" (creado)="sumarEgreso($event)"
-      (borrado)="quitarEgreso($event)" />
-
-    <section class="a-historial" aria-labelledby="historial-titulo">
-      <div class="a-historial__cabeza">
-        <h2 id="historial-titulo">Historial de ventas</h2>
-        @if (!cargando()) {
-          <span class="a-ayuda">{{ numeros().cantidad }} registrada{{ numeros().cantidad === 1 ? '' : 's' }} · {{ dinero(numeros().total, 'USD') }}
-            @if (numeros().borradores) { · {{ numeros().borradores }} borrador{{ numeros().borradores === 1 ? '' : 'es' }} }</span>
-        }
-      </div>
-      @if (!cargando()) {
-        <div class="a-filtros-venta">
-          <label class="a-busqueda">
-            <app-icono nombre="buscar" />
-            <input class="a-input" type="search" placeholder="N°, cliente, DNI, producto o S/N" aria-label="Buscar venta"
-              [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" />
+        <label class="a-busqueda">
+          <app-icono nombre="buscar" />
+          <input class="a-input" type="search" placeholder="N°, cliente, DNI, vendedor, producto o S/N" aria-label="Buscar venta"
+            [value]="busqueda()" (input)="buscar($any($event.target).value)" />
+        </label>
+        <div class="a-filtros-venta__selects">
+          <label class="a-campo">
+            Estado
+            <select class="a-input" [value]="estado()" (change)="estado.set($any($event.target).value)">
+              <option value="todas">Todas</option>
+              <option value="publicada">Registradas</option>
+              <option value="borrador">Borradores</option>
+            </select>
           </label>
-          <div class="a-filtros-venta__selects">
-            <label class="a-campo">
-              Estado
-              <select class="a-input" [value]="estado()" (change)="estado.set($any($event.target).value)">
-                <option value="todas">Todas</option>
-                <option value="publicada">Registradas</option>
-                <option value="borrador">Borradores</option>
-              </select>
-            </label>
-            <label class="a-campo">
-              Vendedor
-              <select class="a-input" [value]="vendedor()" (change)="vendedor.set($any($event.target).value)">
-                <option value="">Todos</option>
-                @for (v of vendedores(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }
-              </select>
-            </label>
-            <label class="a-campo">
-              Pago
-              <select class="a-input" [value]="metodo()" (change)="metodo.set($any($event.target).value)">
-                <option value="">Todos</option>
-                @for (m of metodos; track m.metodo) { <option [value]="m.metodo">{{ m.metodo }}</option> }
-                @for (c of cuentasUsadas(); track c) { <option [value]="'cuenta:' + c">Transferencia · {{ c }}</option> }
-                <option value="sin">Sin pagos</option>
-              </select>
-            </label>
-          </div>
+          <label class="a-campo">
+            Vendedor
+            <select class="a-input" [value]="vendedor()" (change)="vendedor.set($any($event.target).value)">
+              <option value="">Todos</option>
+              @for (v of vendedores(); track v.id) { <option [value]="v.id">{{ v.nombre }}</option> }
+            </select>
+          </label>
+          <label class="a-campo">
+            Pago
+            <select class="a-input" [value]="metodo()" (change)="metodo.set($any($event.target).value)">
+              <option value="">Todos</option>
+              @for (m of metodos; track m.metodo) { <option [value]="m.metodo">{{ m.metodo }}</option> }
+              @for (c of cuentas(); track c.id) { <option [value]="'cuenta:' + c.id">Transferencia · {{ c.nombre }}</option> }
+              <option value="sin">Sin pagos</option>
+            </select>
+          </label>
         </div>
-      }
+      </div>
 
     @if (error()) {
       <p class="a-error" role="alert" style="margin-top:14px">{{ error() }}</p>
@@ -120,10 +114,10 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 
     @if (cargando()) {
       <p class="a-vacio" role="status">Cargando…</p>
-    } @else if (filtradas().length === 0) {
+    } @else if (ventas().length === 0) {
       <p class="a-vacio">
-        @if (ventas().length === 0) { Todavía no hay ventas. Registrá la primera con “Nueva venta”. }
-        @else { No hay ventas con esos filtros. }
+        @if (hayFiltros()) { No hay ventas con esos filtros. }
+        @else { Todavía no hay ventas. Registrá la primera desde “Nueva venta”, arriba. }
       </p>
     } @else {
       <ul class="a-tabla a-tabla--ventas">
@@ -131,7 +125,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
           <app-orden-col [orden]="orden" clave="numero" etiqueta="N° / Fecha" /><span>Cliente</span><span>Productos</span><span class="c-vend">Vendedor</span><span>Pago</span>
           <span>Total</span><span>Estado</span><span></span>
         </li>
-        @for (v of ordenadas(); track v.id) {
+        @for (v of ventas(); track v.id) {
           <li class="a-fila-t a-fila-venta">
             <div class="c-num">
               <strong>#{{ v.numero }}</strong>
@@ -163,11 +157,31 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
           </li>
         }
       </ul>
+      @if (total() > ventas().length) {
+        <div class="a-historial__mas">
+          <button class="a-btn a-btn--sec" type="button" (click)="cargarMas()" [disabled]="cargandoMas()">
+            {{ cargandoMas() ? 'Cargando…' : 'Ver ' + Math.min(porPagina, total() - ventas().length) + ' ventas más' }}
+          </button>
+        </div>
+      }
     }
 
     </section>
 
-    <a class="a-fab" routerLink="nueva"><app-icono nombre="mas" /> Nueva</a>
+    <!-- 4. Estadísticas del período (al final: son de consulta, no del día a día) -->
+    <section class="a-panel-stats" aria-labelledby="stats-titulo">
+      <div class="a-historial__cabeza">
+        <h2 id="stats-titulo">Estadísticas</h2>
+        <span class="a-ayuda">{{ textoPeriodo() }} · solo ventas registradas</span>
+      </div>
+      @if (cargandoStats() && !statsCargadas()) {
+        <p class="a-vacio" role="status">Cargando…</p>
+      } @else {
+        <app-ventas-estadisticas [datos]="estadisticas()" (verEgresos)="egresosDlg.abrir('lista')" />
+      }
+    </section>
+
+    <button class="a-fab" type="button" (click)="nuevaVenta.enfocar()"><app-icono nombre="mas" /> Nueva</button>
 
     <!-- Detalle -->
     <dialog #dialogo class="a-dialogo a-dialogo--form a-dialogo--venta" aria-labelledby="venta-titulo" (close)="detalle.set(null)">
@@ -188,15 +202,30 @@ export class VentasLista {
   protected readonly metodos = METODOS_PAGO;
   protected readonly dinero = dinero;
   protected readonly fecha = fechaVenta;
+  protected readonly Math = Math;
+  /** Ventas por página del historial */
+  protected readonly porPagina = 15;
 
+  /** Ventas cargadas del historial (página 1 + las que se fueron pidiendo con "Ver más") */
   protected readonly ventas = signal<VentaCompleta[]>([]);
+  /** Cuántas ventas cumplen los filtros en la base */
+  protected readonly total = signal(0);
   protected readonly egresos = signal<Egreso[]>([]);
+  protected readonly ventasStats = signal<VentaParaStats[]>([]);
+  protected readonly staff = signal<Staff[]>([]);
+  protected readonly cuentas = signal<CuentaCobro[]>([]);
   /** user_id → nombre del staff vinculado (para "Creada por" y el historial) */
-  protected readonly nombres = signal<Map<string, string>>(new Map());
+  protected readonly nombres = computed(() => new Map(this.staff().filter((s) => s.user_id).map((s) => [s.user_id!, s.nombre])));
   protected readonly cargando = signal(true);
+  protected readonly cargandoMas = signal(false);
+  protected readonly cargandoStats = signal(true);
+  protected readonly statsCargadas = signal(false);
   protected readonly error = signal('');
 
+  /** Lo que se escribe en el buscador; la consulta usa la versión con pausa (busquedaAplicada) */
   protected readonly busqueda = signal('');
+  private readonly busquedaAplicada = signal('');
+  private timerBusqueda: ReturnType<typeof setTimeout> | null = null;
   protected readonly periodo = signal<Periodo>('mes');
   protected readonly desde = signal(aLocalDia(new Date(Date.now() - 30 * 86400000)));
   protected readonly hasta = signal(aLocalDia(new Date()));
@@ -209,16 +238,13 @@ export class VentasLista {
   protected readonly errorDetalle = signal('');
   protected readonly confirmarBorrado = signal(false);
 
-  /** Vendedores que aparecen en las ventas */
-  protected readonly vendedores = computed(() => {
-    const m = new Map<string, string>();
-    for (const v of this.ventas()) if (v.staff) m.set(v.staff.id, v.staff.nombre);
-    return [...m].map(([id, nombre]) => ({ id, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-  });
+  /** Para descartar respuestas viejas si los filtros cambian mientras se carga */
+  private pedidoHistorial = 0;
+  private pedidoStats = 0;
 
-  /** Cuentas de transferencia que aparecen en las ventas (para filtrar) */
-  protected readonly cuentasUsadas = computed(() =>
-    [...new Set(this.ventas().flatMap((v) => v.venta_pagos.map((p) => p.cuentas_cobro?.nombre).filter((n): n is string => !!n)))].sort(),
+  /** Vendedores para el filtro (todo el staff, ordenado) */
+  protected readonly vendedores = computed(() =>
+    [...this.staff()].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')),
   );
 
   private readonly rango = computed<[Date, Date] | null>(() => {
@@ -240,65 +266,44 @@ export class VentasLista {
       default:
         return null;
     }
-  });
+  }, { equal: (a, b) => a?.[0].getTime() === b?.[0].getTime() && a?.[1].getTime() === b?.[1].getTime() });
 
   private enRango(d: Date): boolean {
     const rango = this.rango();
     return !rango || (d >= rango[0] && d < rango[1]);
   }
 
+  protected readonly textoPeriodo = computed(() => {
+    if (this.periodo() !== 'rango') return PERIODOS.find((p) => p.valor === this.periodo())!.texto;
+    const f = (d: string) => (d ? d.split('-').reverse().join('/') : '…');
+    return `Del ${f(this.desde())} al ${f(this.hasta())}`;
+  });
+
   /** Egresos del período elegido */
   protected readonly egresosPeriodo = computed(() => this.egresos().filter((g) => this.enRango(new Date(g.fecha))));
 
   /** Estadísticas: todas las ventas registradas del período (no dependen de la búsqueda ni de los filtros del historial) */
   protected readonly estadisticas = computed(() =>
-    calcularEstadisticas(
-      this.ventas().filter((v) => this.enRango(fechaVenta(v))),
-      this.egresosPeriodo(),
-      this.dolar.tc(),
-    ),
+    calcularEstadisticas(this.ventasStats(), this.egresosPeriodo(), this.dolar.tc()),
   );
 
-  protected readonly filtradas = computed(() => {
-    const terminos = normalizar(this.busqueda()).replace(/#/g, '').split(/\s+/).filter(Boolean);
-    const rango = this.rango();
-    const estado = this.estado();
-    const vendedor = this.vendedor();
-    const metodo = this.metodo();
-    return this.ventas().filter((v) => {
-      if (rango) {
-        const f = fechaVenta(v);
-        if (f < rango[0] || f >= rango[1]) return false;
-      }
-      if (estado !== 'todas' && v.estado !== estado) return false;
-      if (vendedor && v.vendedor_id !== vendedor) return false;
-      if (metodo === 'sin' && v.venta_pagos.length) return false;
-      if (metodo.startsWith('cuenta:')) {
-        if (!v.venta_pagos.some((p) => p.cuentas_cobro?.nombre === metodo.slice(7))) return false;
-      } else if (metodo && metodo !== 'sin' && !v.venta_pagos.some((p) => p.metodo === metodo)) return false;
-      if (!terminos.length) return true;
-      const texto = normalizar(
-        [String(v.numero), v.clientes?.nombre, v.clientes?.dni, v.staff?.nombre, ...v.venta_items.map((i) => `${i.descripcion} ${i.codigo_serie ?? ''}`)].join(' '),
-      );
-      return terminos.every((t) => texto.includes(t));
-    });
-  });
-
-  /** Orden por columna (cabecera de la tabla): solo N° de venta */
+  /** Orden por columna (cabecera de la tabla): solo N° de venta, lo resuelve la base */
   protected readonly orden = new OrdenTabla<VentaCompleta>({
     numero: (v) => v.numero,
   });
-  protected readonly ordenadas = computed(() => this.orden.aplicar(this.filtradas()));
 
-  protected readonly numeros = computed(() => {
-    const registradas = this.filtradas().filter((v) => v.estado === 'publicada');
-    const total = registradas.reduce((t, v) => t + Number(v.total_usd), 0);
-    return {
-      cantidad: registradas.length,
-      total,
-      promedio: registradas.length ? total / registradas.length : 0,
-      borradores: this.filtradas().length - registradas.length,
-    };
+  private readonly filtro = computed<FiltroVentas>(() => ({
+    rango: this.rango(),
+    estado: this.estado(),
+    vendedorId: this.vendedor(),
+    metodo: this.metodo(),
+    busqueda: this.busquedaAplicada(),
+    ordenNumero: this.orden.clave() === 'numero' ? this.orden.direccion() : null,
+  }));
+
+  protected readonly hayFiltros = computed(() => {
+    const f = this.filtro();
+    return !!(f.rango || f.estado !== 'todas' || f.vendedorId || f.metodo || f.busqueda.trim());
   });
 
   // ---------- Acciones rápidas (junto al globo de WhatsApp) ----------
@@ -350,26 +355,94 @@ export class VentasLista {
   }
 
   constructor() {
-    this.cargar();
+    this.cargarBase();
+    // historial: cada cambio de filtros vuelve a la primera página
+    effect(() => {
+      const f = this.filtro();
+      untracked(() => this.cargarHistorial(f, false));
+    });
+    // estadísticas: solo dependen del período
+    effect(() => {
+      const r = this.rango();
+      untracked(() => this.cargarStats(r));
+    });
     afterNextRender(() => this.documento.addEventListener('pointermove', this.seguirMouse, { passive: true }));
     inject(DestroyRef).onDestroy(() => {
       this.documento.removeEventListener('pointermove', this.seguirMouse);
       this.cerrarRapidas();
+      if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
     });
   }
 
-  private async cargar(): Promise<void> {
+  /** Lo que no depende de los filtros: egresos, staff y cuentas */
+  private async cargarBase(): Promise<void> {
     try {
-      const [ventas, egresos, staff] = await Promise.all([this.datos.ventas(), this.datos.egresos(), this.datos.staff()]);
-      this.ventas.set(ventas);
+      const [egresos, staff, cuentas] = await Promise.all([this.datos.egresos(), this.datos.staff(), this.datos.cuentasCobro()]);
       this.egresos.set(egresos);
-      this.nombres.set(new Map(staff.filter((s) => s.user_id).map((s) => [s.user_id!, s.nombre])));
-      this.error.set('');
+      this.staff.set(staff);
+      this.cuentas.set(cuentas);
     } catch (e) {
       this.error.set((e as Error).message);
-    } finally {
-      this.cargando.set(false);
     }
+  }
+
+  /** Primera página (mas = false) o las 15 siguientes (mas = true) */
+  private async cargarHistorial(f: FiltroVentas, mas: boolean): Promise<void> {
+    const pedido = ++this.pedidoHistorial;
+    if (mas) this.cargandoMas.set(true);
+    else this.cargando.set(true);
+    try {
+      const desde = mas ? this.ventas().length : 0;
+      const pagina = await this.datos.ventasPagina(f, desde, this.porPagina);
+      if (pedido !== this.pedidoHistorial) return;
+      if (mas) {
+        const ids = new Set(this.ventas().map((v) => v.id));
+        this.ventas.update((l) => [...l, ...pagina.ventas.filter((v) => !ids.has(v.id))]);
+      } else {
+        this.ventas.set(pagina.ventas);
+      }
+      this.total.set(pagina.total);
+      this.error.set('');
+    } catch (e) {
+      if (pedido === this.pedidoHistorial) this.error.set((e as Error).message);
+    } finally {
+      if (pedido === this.pedidoHistorial) {
+        this.cargando.set(false);
+        this.cargandoMas.set(false);
+      }
+    }
+  }
+
+  private async cargarStats(rango: [Date, Date] | null): Promise<void> {
+    const pedido = ++this.pedidoStats;
+    this.cargandoStats.set(true);
+    try {
+      const ventas = await this.datos.ventasEstadisticas(rango);
+      if (pedido !== this.pedidoStats) return;
+      this.ventasStats.set(ventas);
+      this.statsCargadas.set(true);
+    } catch (e) {
+      if (pedido === this.pedidoStats) this.error.set((e as Error).message);
+    } finally {
+      if (pedido === this.pedidoStats) this.cargandoStats.set(false);
+    }
+  }
+
+  protected cargarMas(): void {
+    this.cargarHistorial(this.filtro(), true);
+  }
+
+  /** Busca con una pausa corta para no consultar la base en cada tecla */
+  protected buscar(texto: string): void {
+    this.busqueda.set(texto);
+    if (this.timerBusqueda) clearTimeout(this.timerBusqueda);
+    this.timerBusqueda = setTimeout(() => this.busquedaAplicada.set(texto.trim()), 350);
+  }
+
+  /** Se guardó una venta desde el formulario de arriba: se refrescan historial y estadísticas */
+  protected ventaRegistrada(): void {
+    this.cargarHistorial(this.filtro(), false);
+    this.cargarStats(this.rango());
   }
 
   protected sumarEgreso(g: Egreso): void {
@@ -399,6 +472,7 @@ export class VentasLista {
       await this.datos.publicarVenta(v.id);
       const actualizada = await this.datos.venta(v.id);
       this.ventas.update((l) => l.map((x) => (x.id === v.id ? actualizada : x)));
+      this.cargarStats(this.rango());
       this.dialogo().nativeElement.close();
     } catch (e) {
       this.errorDetalle.set((e as Error).message);
@@ -413,6 +487,7 @@ export class VentasLista {
     try {
       await this.datos.borrarBorrador(v.id);
       this.ventas.update((l) => l.filter((x) => x.id !== v.id));
+      this.total.update((t) => Math.max(0, t - 1));
       this.dialogo().nativeElement.close();
     } catch (e) {
       this.errorDetalle.set((e as Error).message);

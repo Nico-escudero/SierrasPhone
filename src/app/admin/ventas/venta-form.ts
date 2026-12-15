@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AdminDatos, ProductoConModelo } from '../admin-datos';
 import { GestionDatos, ItemNuevo, PagoNuevo, VentaCompleta, VentaNueva } from '../gestion-datos';
@@ -8,6 +8,7 @@ import { Cliente, CuentaCobro, METODOS_PAGO, MetodoPago, Moneda, MonedaPago, Sta
 import { normalizar } from '../../core/texto';
 import { Icono } from '../icono';
 import { ClienteForm } from '../clientes/cliente-form';
+import { ProductoForm, ProductoGuardado } from '../productos/producto-form';
 import { filtrarClientes } from '../clientes/clientes-lista';
 import { limpiarSerie } from '../serie';
 import { aLocalInput, descripcionProducto, dinero } from './ventas-util';
@@ -44,98 +45,101 @@ interface PagoCarga {
 
 @Component({
   selector: 'app-admin-venta-form',
-  imports: [RouterLink, Icono, ClienteForm],
+  imports: [RouterLink, Icono, ClienteForm, ProductoForm],
   template: `
-    <div class="a-cabecera">
-      <div>
-        <h1>{{ id() ? 'Editar venta' + (numeroVenta() ? ' #' + numeroVenta() : '') : 'Nueva venta' }}</h1>
-        <p class="a-ayuda">
-          @if (id()) { Corregí lo que haga falta. Si la venta ya descontó stock, se ajusta solo. }
-          @else { Buscá productos y completá la orden. }
-        </p>
+    @if (!embebido()) {
+      <div class="a-cabecera">
+        <div>
+          <h1>{{ id() ? 'Editar venta' + (numeroVenta() ? ' #' + numeroVenta() : '') : 'Nueva venta' }}</h1>
+          <p class="a-ayuda">
+            @if (id()) { Corregí lo que haga falta. Si la venta ya descontó stock, se ajusta solo. }
+            @else { Buscá productos y completá la orden. }
+          </p>
+        </div>
+        <a class="a-btn a-btn--sec" routerLink="/admin/ventas">Volver</a>
       </div>
-      <a class="a-btn a-btn--sec" routerLink="/admin/ventas">Volver</a>
-    </div>
+    }
 
     @if (cargando()) {
       <p class="a-vacio" role="status">Cargando…</p>
     } @else {
+      <!-- Bloques: [buscador | fecha | carrito] · [vendedor | cliente | pagos] · [notas | total] -->
       <form class="a-venta" (submit)="$event.preventDefault()" novalidate>
-        <!-- Columna izquierda: buscador de productos -->
-        <div class="a-venta__izq">
-          <section class="a-tarjeta a-venta__bloque">
-            <div class="a-venta__titulo">
-              <h2><app-icono nombre="buscar" /> Buscar producto</h2>
-              <label class="a-venta__auto" title="Agrega el producto apenas el código de serie coincide (para lector de códigos)">
-                Auto-agregar
-                <input class="a-switch" type="checkbox" role="switch" [checked]="autoAgregar()"
-                  (change)="autoAgregar.set($any($event.target).checked)" />
-              </label>
-            </div>
-            <p class="a-ayuda">Nombre, código de serie, color o capacidad.</p>
+        <!-- Buscador: los resultados se despliegan por encima del resto -->
+        <section class="a-tarjeta a-venta__bloque a-venta__buscar">
+          <div class="a-venta__titulo">
+            <h2><app-icono nombre="buscar" /> Buscar producto</h2>
+            <label class="a-venta__auto" title="Agrega el producto apenas el código de serie coincide (para lector de códigos)">
+              Auto-agregar
+              <input class="a-switch" type="checkbox" role="switch" [checked]="autoAgregar()"
+                (change)="autoAgregar.set($any($event.target).checked)" />
+            </label>
+          </div>
+          <div class="a-venta__buscador" (focusout)="cerrarResultados($event)">
             <label class="a-busqueda a-busqueda--ancha">
               <app-icono nombre="buscar" />
               <input #buscador class="a-input" type="search" autocomplete="off" placeholder="Ej: iPhone 15, AirPods, 3567…"
-                aria-label="Buscar producto" [value]="busqueda()" (input)="buscar($any($event.target).value)"
-                (keydown.enter)="$event.preventDefault(); agregarPrimero()" />
+                aria-label="Buscar producto" role="combobox" aria-controls="resultados-producto" aria-autocomplete="list"
+                [attr.aria-expanded]="mostrarResultados()"
+                [value]="busqueda()" (input)="buscar($any($event.target).value)" (focus)="resultadosAbiertos.set(true)"
+                (keydown.enter)="$event.preventDefault(); agregarPrimero()" (keydown.escape)="resultadosAbiertos.set(false)" />
             </label>
-
-            @if (busqueda().trim()) {
-              @if (resultados().length) {
-                <ul class="a-resultados" aria-label="Productos encontrados">
-                  <li class="a-resultados__cabeza" aria-hidden="true"><span>Producto</span><span>S/N</span><span>Precio</span><span></span></li>
-                  @for (p of resultados(); track p.id) {
-                    <li>
-                      <button type="button" (click)="agregar(p)" [disabled]="disponible(p) <= 0">
-                        <span>
-                          {{ descripcion(p) }}
-                          <small [class.a-resultados__agotado]="disponible(p) <= 0">
-                            ({{ disponible(p) > 0 ? disponible(p) + ' disponible' + (disponible(p) === 1 ? '' : 's') : 'ya en el carrito' }})
-                          </small>
-                        </span>
-                        <span class="a-serie">{{ p.codigo_serie ?? '—' }}</span>
-                        <span class="a-resultados__precio">{{ p.precio !== null ? dinero(p.precio, p.precio_moneda) : 'Sin precio' }}</span>
-                        <span class="a-resultados__mas" aria-hidden="true"><app-icono nombre="mas" [tam]="14" /></span>
-                      </button>
-                    </li>
-                  }
-                </ul>
-              } @else {
-                <p class="a-ayuda" style="margin-top:10px">No hay productos en stock que coincidan.</p>
-              }
-            } @else {
-              <p class="a-ayuda" style="margin-top:10px">{{ enStock().length }} productos con stock.</p>
+            @if (mostrarResultados()) {
+              <div id="resultados-producto" class="a-resultados-flotante">
+                @if (resultados().length) {
+                  <ul class="a-resultados" aria-label="Productos encontrados">
+                    <li class="a-resultados__cabeza" aria-hidden="true"><span>Producto</span><span>S/N</span><span>Precio</span><span></span></li>
+                    @for (p of resultados(); track p.id) {
+                      <li>
+                        <button type="button" (click)="agregar(p)" [disabled]="disponible(p) <= 0">
+                          <span>
+                            {{ descripcion(p) }}
+                            <small [class.a-resultados__agotado]="disponible(p) <= 0">
+                              ({{ disponible(p) > 0 ? disponible(p) + ' disponible' + (disponible(p) === 1 ? '' : 's') : 'ya en el carrito' }})
+                            </small>
+                          </span>
+                          <span class="a-serie">{{ p.codigo_serie ?? '—' }}</span>
+                          <span class="a-resultados__precio">{{ p.precio !== null ? dinero(p.precio, p.precio_moneda) : 'Sin precio' }}</span>
+                          <span class="a-resultados__mas" aria-hidden="true"><app-icono nombre="mas" [tam]="14" /></span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="a-ayuda a-resultados-flotante__vacio">No hay productos en stock que coincidan.</p>
+                }
+              </div>
             }
-          </section>
-        </div>
+          </div>
+          <p class="a-ayuda">Nombre, código de serie, color o capacidad · {{ enStock().length }} productos con stock.</p>
+        </section>
 
-        <!-- Columna derecha: la orden -->
-        <div class="a-venta__der">
-          <!-- Fecha -->
-          <section class="a-tarjeta a-venta__bloque">
-            <h2 class="a-venta__titulo"><span><app-icono nombre="calendario" /> Fecha y hora</span></h2>
-            <div class="a-opciones a-opciones--mitad" role="group" aria-label="Fecha">
-              <button type="button" [attr.aria-pressed]="!conFecha()" (click)="conFecha.set(false)">Sin fecha</button>
-              <button type="button" [attr.aria-pressed]="conFecha()" (click)="conFecha.set(true)">Con fecha</button>
-            </div>
-            @if (conFecha()) {
-              <label class="a-campo">
-                Elegí fecha y hora
-                <input class="a-input" type="datetime-local" [value]="fecha()" (input)="fecha.set($any($event.target).value)" />
-              </label>
-            } @else {
-              <p class="a-ayuda">Se registra con la fecha y hora en que la guardes.</p>
-            }
-          </section>
+        <!-- Fecha -->
+        <section class="a-tarjeta a-venta__bloque a-venta__fecha">
+          <h2 class="a-venta__titulo"><span><app-icono nombre="calendario" /> Fecha y hora</span></h2>
+          <div class="a-opciones a-opciones--mitad" role="group" aria-label="Fecha">
+            <button type="button" [attr.aria-pressed]="!conFecha()" (click)="conFecha.set(false)">Sin fecha</button>
+            <button type="button" [attr.aria-pressed]="conFecha()" (click)="conFecha.set(true)">Con fecha</button>
+          </div>
+          @if (conFecha()) {
+            <label class="a-campo">
+              Elegí fecha y hora
+              <input class="a-input" type="datetime-local" [value]="fecha()" (input)="fecha.set($any($event.target).value)" />
+            </label>
+          } @else {
+            <p class="a-ayuda">Se registra con la fecha y hora en que la guardes.</p>
+          }
+        </section>
 
-          <!-- Carrito -->
-          <section class="a-tarjeta a-venta__bloque">
-            <h2 class="a-venta__titulo">
-              <span><app-icono nombre="carrito" /> Carrito @for (n of carrito().length ? [carrito().length] : []; track n) { <b class="a-contador">{{ n }}</b> }</span>
-            </h2>
-            @if (!carrito().length) {
-              <p class="a-vacio a-vacio--chico">Aún no hay productos en el carrito.</p>
-            } @else {
+        <!-- Carrito: si crece, scrollea adentro (no empuja ni pisa los bloques de abajo) -->
+        <section class="a-tarjeta a-venta__bloque a-venta__carrito">
+          <h2 class="a-venta__titulo">
+            <span><app-icono nombre="carrito" /> Carrito @for (n of carrito().length ? [carrito().length] : []; track n) { <b class="a-contador">{{ n }}</b> }</span>
+          </h2>
+          @if (!carrito().length) {
+            <p class="a-vacio a-vacio--chico">Aún no hay productos en el carrito.</p>
+          } @else {
+            <div class="a-carrito__scroll">
               <ul class="a-carrito">
                 <li class="a-carrito__cabeza" aria-hidden="true">
                   <span>Producto</span><span>Precio</span><span>Cant.</span><span>Subtotal</span><span></span>
@@ -167,180 +171,189 @@ interface PagoCarga {
                   </li>
                 }
               </ul>
-            }
-          </section>
-
-          <!-- Vendedor -->
-          <section class="a-tarjeta a-venta__bloque">
-            <h2 class="a-venta__titulo"><span><app-icono nombre="staff" /> Vendedor y comisión</span></h2>
-            <div class="a-venta__vendedor">
-              <label class="a-campo">
-                Vendedor
-                <select class="a-input" [value]="vendedorId() ?? ''" (change)="vendedorId.set($any($event.target).value || null)">
-                  <option value="">Sin vendedor</option>
-                  @for (s of staff(); track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
-                </select>
-              </label>
-              <label class="a-campo">
-                Comisión
-                <input class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
-                  [value]="comision() ?? ''" (input)="comision.set(numero($any($event.target).value))" />
-              </label>
-              <label class="a-campo">
-                Moneda
-                <select class="a-input" [value]="comisionMoneda()" (change)="comisionMoneda.set($any($event.target).value)">
-                  <option value="USD">US$</option>
-                  <option value="ARS">$ ARS</option>
-                </select>
-              </label>
             </div>
-            @if (!staff().length) {
-              <p class="a-ayuda">Cargá personas en “Staff” para elegirlas como vendedor.</p>
-            }
-          </section>
+          }
+        </section>
 
-          <!-- Cliente -->
-          <section class="a-tarjeta a-venta__bloque">
-            <div class="a-venta__titulo">
-              <h2><app-icono nombre="persona" /> Cliente</h2>
+        <!-- Vendedor -->
+        <section class="a-tarjeta a-venta__bloque a-venta__vend">
+          <h2 class="a-venta__titulo"><span><app-icono nombre="staff" /> Vendedor y comisión</span></h2>
+          <div class="a-venta__vendedor">
+            <label class="a-campo a-venta__vendedor-nombre">
+              Vendedor
+              <select class="a-input" [value]="vendedorId() ?? ''" (change)="vendedorId.set($any($event.target).value || null)">
+                <option value="">Sin vendedor</option>
+                @for (s of staff(); track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }
+              </select>
+            </label>
+            <label class="a-campo">
+              Comisión
+              <input class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
+                [value]="comision() ?? ''" (input)="comision.set(numero($any($event.target).value))" />
+            </label>
+            <label class="a-campo">
+              Moneda
+              <select class="a-input" [value]="comisionMoneda()" (change)="comisionMoneda.set($any($event.target).value)">
+                <option value="USD">US$</option>
+                <option value="ARS">$ ARS</option>
+              </select>
+            </label>
+          </div>
+          @if (!staff().length) {
+            <p class="a-ayuda">Cargá empleados en “Staff” para elegirlos como vendedor.</p>
+          }
+        </section>
+
+        <!-- Cliente -->
+        <section class="a-tarjeta a-venta__bloque a-venta__cli">
+          <div class="a-venta__titulo">
+            <h2><app-icono nombre="persona" /> Cliente</h2>
+          </div>
+          @if (cliente(); as c) {
+            <div class="a-elegido">
+              <span>{{ c.nombre }} <small class="a-ayuda">· DNI {{ c.dni }}{{ c.celular ? ' · ' + c.celular : '' }}</small></span>
+              <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="clienteId.set(null)">Cambiar</button>
             </div>
-            @if (cliente(); as c) {
-              <div class="a-elegido">
-                <span>{{ c.nombre }} <small class="a-ayuda">· DNI {{ c.dni }}{{ c.celular ? ' · ' + c.celular : '' }}</small></span>
-                <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="clienteId.set(null)">Cambiar</button>
-              </div>
-            } @else {
-              <div class="a-buscador">
-                <input class="a-input" type="search" autocomplete="off" placeholder="Escribí nombre, apellido o DNI…"
-                  aria-label="Buscar cliente" role="combobox" aria-controls="sug-clientes" aria-autocomplete="list"
-                  [attr.aria-expanded]="clienteAbierto() && sugClientes().length > 0"
-                  [value]="busquedaCliente()" (input)="busquedaCliente.set($any($event.target).value); clienteAbierto.set(true)"
-                  (focus)="clienteAbierto.set(true)" (blur)="cerrarClientes()" />
-                @if (clienteAbierto() && sugClientes().length) {
-                  <ul id="sug-clientes" class="a-sugerencias" role="listbox" aria-label="Clientes">
-                    @for (c of sugClientes(); track c.id) {
-                      <li role="option" aria-selected="false" (mousedown)="$event.preventDefault(); elegirCliente(c)">
-                        <span>{{ c.nombre }}</span><small>DNI {{ c.dni }}</small>
-                      </li>
-                    }
-                  </ul>
-                }
-              </div>
-              <!-- Único acceso al alta de cliente (abre el pop up) -->
-              <p class="a-ayuda">
-                @if (busquedaCliente().trim() && !sugClientes().length) { No hay clientes con ese dato. }
-                <button class="a-btn a-btn--texto a-btn--chico" type="button" (click)="abrirNuevoCliente()"><app-icono nombre="mas" [tam]="14" /> Cargar cliente nuevo</button>
-              </p>
-            }
-          </section>
-
-          <!-- Pagos -->
-          <section class="a-tarjeta a-venta__bloque">
-            <h2 class="a-venta__titulo"><span><app-icono nombre="tarjeta" /> Métodos de pago</span></h2>
-            <div class="a-chips a-chips--envolver" role="group" aria-label="Agregar método de pago">
-              @for (m of metodos; track m.metodo) {
-                <button type="button" (click)="agregarPago(m.metodo, m.moneda)">
-                  <app-icono nombre="mas" [tam]="12" /> {{ m.metodo }} <span>{{ m.moneda }}</span>
-                </button>
+          } @else {
+            <div class="a-buscador">
+              <input class="a-input" type="search" autocomplete="off" placeholder="Escribí nombre, apellido o DNI…"
+                aria-label="Buscar cliente" role="combobox" aria-controls="sug-clientes" aria-autocomplete="list"
+                [attr.aria-expanded]="clienteAbierto() && sugClientes().length > 0"
+                [value]="busquedaCliente()" (input)="busquedaCliente.set($any($event.target).value); clienteAbierto.set(true)"
+                (focus)="clienteAbierto.set(true)" (blur)="cerrarClientes()" />
+              @if (clienteAbierto() && sugClientes().length) {
+                <ul id="sug-clientes" class="a-sugerencias" role="listbox" aria-label="Clientes">
+                  @for (c of sugClientes(); track c.id) {
+                    <li role="option" aria-selected="false" (mousedown)="$event.preventDefault(); elegirCliente(c)">
+                      <span>{{ c.nombre }}</span><small>DNI {{ c.dni }}</small>
+                    </li>
+                  }
+                </ul>
               }
             </div>
-            @if (!pagos().length) {
-              <p class="a-vacio a-vacio--chico">Tocá un método para indicar cómo se paga esta venta.</p>
-            } @else {
-              <ul class="a-pagos">
-                @for (p of pagos(); track p.clave; let i = $index) {
-                  <li [class.a-pagos__con-cuenta]="p.metodo === 'Transferencia' || p.metodo === 'Canje'">
-                    <span class="a-pagos__metodo">{{ p.metodo }}</span>
-                    @if (p.metodo === 'Transferencia') {
-                      <select class="a-input a-pagos__cuenta" [attr.aria-label]="'Cuenta de la transferencia'"
-                        [class.a-input--falta]="!p.cuentaId" [value]="p.cuentaId ?? ''"
-                        (change)="cambiarCuenta(i, $any($event.target).value || null)">
-                        <option value="" disabled>Elegí la cuenta…</option>
-                        @for (c of cuentas(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
-                      </select>
-                    }
-                    @if (p.metodo === 'Canje') {
-                      <input class="a-input a-pagos__cuenta" type="text" placeholder="Equipo recibido (ej: iPhone 12 128 GB)"
+            <!-- Único acceso al alta de cliente (abre el pop up) -->
+            <p class="a-ayuda">
+              @if (busquedaCliente().trim() && !sugClientes().length) { No hay clientes con ese dato. }
+              <button class="a-btn a-btn--texto a-btn--chico" type="button" (click)="abrirNuevoCliente()"><app-icono nombre="mas" [tam]="14" /> Cargar cliente nuevo</button>
+            </p>
+          }
+        </section>
+
+        <!-- Pagos -->
+        <section class="a-tarjeta a-venta__bloque a-venta__pagos">
+          <h2 class="a-venta__titulo"><span><app-icono nombre="tarjeta" /> Métodos de pago</span></h2>
+          <div class="a-chips a-chips--envolver" role="group" aria-label="Agregar método de pago">
+            @for (m of metodos; track m.metodo) {
+              <button type="button" (click)="agregarPago(m.metodo, m.moneda)">
+                <app-icono nombre="mas" [tam]="12" /> {{ m.metodo }} <span>{{ m.moneda }}</span>
+              </button>
+            }
+          </div>
+          @if (!pagos().length) {
+            <p class="a-vacio a-vacio--chico">Tocá un método para indicar cómo se paga esta venta.</p>
+          } @else {
+            <ul class="a-pagos">
+              @for (p of pagos(); track p.clave; let i = $index) {
+                <li [class.a-pagos__con-cuenta]="p.metodo === 'Transferencia' || p.metodo === 'Canje'">
+                  <span class="a-pagos__metodo">{{ p.metodo }}</span>
+                  @if (p.metodo === 'Transferencia') {
+                    <select class="a-input a-pagos__cuenta" [attr.aria-label]="'Cuenta de la transferencia'"
+                      [class.a-input--falta]="!p.cuentaId" [value]="p.cuentaId ?? ''"
+                      (change)="cambiarCuenta(i, $any($event.target).value || null)">
+                      <option value="" disabled>Elegí la cuenta…</option>
+                      @for (c of cuentas(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
+                    </select>
+                  }
+                  @if (p.metodo === 'Canje') {
+                    <div class="a-pagos__cuenta a-pagos__canje">
+                      <input class="a-input" type="text" placeholder="Equipo recibido (ej: iPhone 12 128 GB)"
                         aria-label="Equipo recibido en canje" [class.a-input--falta]="!p.detalle.trim()" [value]="p.detalle"
                         (input)="cambiarDetalle(i, $any($event.target).value)" />
-                    }
-                    <label class="a-pagos__monto">
-                      <span>{{ p.moneda === 'ARS' ? '$' : p.moneda }}</span>
-                      <input class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
-                        [attr.aria-label]="'Monto en ' + p.metodo" [value]="p.monto ?? ''"
-                        (input)="cambiarPago(i, numero($any($event.target).value))" />
-                    </label>
-                    <button type="button" class="a-btn a-btn--texto a-btn--chico" (click)="quitarPago(i)"
-                      [attr.aria-label]="'Quitar pago ' + p.metodo"><app-icono nombre="borrar" [tam]="14" /></button>
-                  </li>
-                }
-              </ul>
-            }
-            <p class="a-ayuda">Si los pagos no cubren el total (o lo superan), la diferencia queda indicada en la venta.</p>
-          </section>
-
-          <!-- Notas -->
-          <section class="a-tarjeta a-venta__bloque">
-            <h2 class="a-venta__titulo"><span><app-icono nombre="editar" /> Notas</span></h2>
-            <label class="a-campo">
-              Observaciones (cliente / general)
-              <textarea class="a-input" placeholder="Notas generales de la orden…" [value]="observaciones()"
-                (input)="observaciones.set($any($event.target).value)"></textarea>
-            </label>
-            <label class="a-campo">
-              Instrucciones de retiro
-              <textarea class="a-input" placeholder="Ej: retira por mostrador, preguntar por Lucas…" [value]="pickup()"
-                (input)="pickup.set($any($event.target).value)"></textarea>
-            </label>
-            <label class="a-campo">
-              Notas internas (staff)
-              <textarea class="a-input" placeholder="Solo para el equipo…" [value]="notasInternas()"
-                (input)="notasInternas.set($any($event.target).value)"></textarea>
-            </label>
-          </section>
-
-          <!-- Total y acciones -->
-          <div class="a-venta__total">
-            <div class="a-venta__cifras">
-              <span class="a-venta__rotulo">Total</span>
-              <strong>{{ dinero(totalUsd(), 'USD') }}</strong>
-              <span class="a-ayuda">
-                @if (tc()) { ≈ {{ dinero(totalUsd() * tc()!, 'ARS') }} } @else { Sin tipo de cambio }
-              </span>
-            </div>
-            <span class="a-pastilla a-venta__estado-pago" [class.a-pastilla--off]="estadoPago().alerta">{{ estadoPago().texto }}</span>
-
-            @if (id()) {
-              <label class="a-campo a-venta__motivo">
-                Motivo de la corrección (opcional, queda en el historial)
-                <input class="a-input" type="text" placeholder="Ej: precio mal cargado" [value]="motivo()"
-                  (input)="motivo.set($any($event.target).value)" />
-              </label>
-            }
-
-            @if (error()) {
-              <p class="a-error a-venta__error" role="alert">{{ error() }}</p>
-            }
-
-            <div class="a-venta__botones">
-              @if (id() && estadoOriginal() === 'publicada') {
-                <a class="a-btn a-btn--sec" routerLink="/admin/ventas">Cancelar</a>
-                <button class="a-btn" type="button" (click)="guardar('publicada')" [disabled]="guardando()">
-                  {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
-                </button>
-              } @else {
-                <button class="a-btn a-btn--sec" type="button" (click)="guardar('borrador')" [disabled]="guardando()">
-                  {{ id() ? 'Guardar como borrador' : 'Guardar borrador' }}
-                </button>
-                <button class="a-btn" type="button" (click)="guardar('publicada')" [disabled]="guardando()">
-                  {{ guardando() ? 'Guardando…' : 'Registrar venta' }}
-                </button>
+                      <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="abrirCanje(p.clave)"
+                        title="Cargar el equipo recibido al stock"><app-icono nombre="mas" [tam]="14" /> Cargar al stock</button>
+                    </div>
+                  }
+                  <label class="a-pagos__monto">
+                    <span>{{ p.moneda === 'ARS' ? '$' : p.moneda }}</span>
+                    <input class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
+                      [attr.aria-label]="'Monto en ' + p.metodo" [value]="p.monto ?? ''"
+                      (input)="cambiarPago(i, numero($any($event.target).value))" />
+                  </label>
+                  <button type="button" class="a-btn a-btn--texto a-btn--chico" (click)="quitarPago(i)"
+                    [attr.aria-label]="'Quitar pago ' + p.metodo"><app-icono nombre="borrar" [tam]="14" /></button>
+                </li>
               }
-            </div>
+            </ul>
+          }
+          <p class="a-ayuda">Si los pagos no cubren el total (o lo superan), la diferencia queda indicada en la venta.</p>
+        </section>
+
+        <!-- Notas: solo internas (las ve el equipo, no el cliente) -->
+        <section class="a-tarjeta a-venta__bloque a-venta__notas">
+          <h2 class="a-venta__titulo"><span><app-icono nombre="editar" /> Notas internas</span></h2>
+          <label class="a-campo">
+            <span class="a-oculto">Notas internas (solo staff)</span>
+            <textarea class="a-input" placeholder="Solo para el equipo…" [value]="notasInternas()"
+              (input)="notasInternas.set($any($event.target).value)"></textarea>
+          </label>
+        </section>
+
+        <!-- Total y acciones -->
+        <div class="a-venta__total">
+          <div class="a-venta__cifras">
+            <span class="a-venta__rotulo">Total</span>
+            <strong>{{ dinero(totalUsd(), 'USD') }}</strong>
+            <span class="a-ayuda">
+              @if (tc()) { ≈ {{ dinero(totalUsd() * tc()!, 'ARS') }} } @else { Sin tipo de cambio }
+            </span>
+          </div>
+          <span class="a-pastilla a-venta__estado-pago" [class.a-pastilla--off]="estadoPago().alerta">{{ estadoPago().texto }}</span>
+
+          @if (id()) {
+            <label class="a-campo a-venta__motivo">
+              Motivo de la corrección (opcional, queda en el historial)
+              <input class="a-input" type="text" placeholder="Ej: precio mal cargado" [value]="motivo()"
+                (input)="motivo.set($any($event.target).value)" />
+            </label>
+          }
+
+          @if (error()) {
+            <p class="a-error a-venta__error" role="alert">{{ error() }}</p>
+          }
+          @if (aviso()) {
+            <p class="a-venta__aviso" role="status">{{ aviso() }}</p>
+          }
+
+          <div class="a-venta__botones">
+            @if (id() && estadoOriginal() === 'publicada') {
+              <a class="a-btn a-btn--sec" routerLink="/admin/ventas">Cancelar</a>
+              <button class="a-btn" type="button" (click)="guardar('publicada')" [disabled]="guardando()">
+                {{ guardando() ? 'Guardando…' : 'Guardar cambios' }}
+              </button>
+            } @else {
+              <button class="a-btn a-btn--sec" type="button" (click)="guardar('borrador')" [disabled]="guardando()">
+                {{ id() ? 'Guardar como borrador' : 'Guardar borrador' }}
+              </button>
+              <button class="a-btn" type="button" (click)="guardar('publicada')" [disabled]="guardando()">
+                {{ guardando() ? 'Guardando…' : 'Registrar venta' }}
+              </button>
+            }
           </div>
         </div>
       </form>
     }
+
+    <!-- Canje: pop up para cargar al stock el equipo recibido (fuera del <form> de la venta) -->
+    <dialog #dialogoCanje class="a-dialogo a-dialogo--form a-dialogo--producto" aria-labelledby="canje-titulo" (close)="canjeClave.set(null)">
+      <div class="a-dialogo__cabeza">
+        <h2 id="canje-titulo">Equipo recibido en canje</h2>
+        <button class="a-icono-btn" type="button" aria-label="Cerrar" (click)="dialogoCanje.close()"><app-icono nombre="cerrar" /></button>
+      </div>
+      @if (canjeClave() !== null) {
+        <p class="a-ayuda" style="margin-bottom:12px">Cargalo como producto nuevo del stock. El costo que pongas se usa como valor del canje.</p>
+        <app-admin-producto-form [enDialogo]="true" condicionInicial="Usado" (guardado)="canjeCargado($event)" (cancelar)="dialogoCanje.close()" />
+      }
+    </dialog>
 
     <!-- Cliente nuevo: pop up (fuera del <form> de la venta: el de cliente tiene su propio <form>) -->
     <dialog #dialogoCliente class="a-dialogo a-dialogo--form" aria-labelledby="nuevo-cliente-titulo" (close)="nuevoCliente.set(false)">
@@ -358,6 +371,10 @@ interface PagoCarga {
 export class VentaForm implements OnInit {
   /** Con id: edita esa venta (ruta ventas/:id/editar) */
   readonly id = input<string>();
+  /** Dentro del panel de Ventas: sin cabecera propia; al registrar se limpia y avisa en vez de navegar */
+  readonly embebido = input(false);
+  /** Embebido: se guardó una venta (registrada o borrador) */
+  readonly registrada = output<void>();
 
   private readonly datos = inject(AdminDatos);
   private readonly gestion = inject(GestionDatos);
@@ -366,6 +383,9 @@ export class VentaForm implements OnInit {
   private readonly perfil = inject(PerfilService);
   private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
   private readonly dialogoCliente = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoCliente');
+  private readonly dialogoCanje = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoCanje');
+  /** Pago de canje para el que se está cargando el equipo (null = pop up cerrado) */
+  protected readonly canjeClave = signal<number | null>(null);
 
   protected readonly metodos = METODOS_PAGO;
   protected readonly dinero = dinero;
@@ -373,6 +393,9 @@ export class VentaForm implements OnInit {
   protected readonly cargando = signal(true);
   protected readonly guardando = signal(false);
   protected readonly error = signal('');
+  /** Embebido: confirmación después de guardar */
+  protected readonly aviso = signal('');
+  private timerAviso: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly productos = signal<ProductoConModelo[]>([]);
   protected readonly staff = signal<Staff[]>([]);
@@ -382,6 +405,8 @@ export class VentaForm implements OnInit {
   // Buscador
   protected readonly busqueda = signal('');
   protected readonly autoAgregar = signal(false);
+  protected readonly resultadosAbiertos = signal(false);
+  protected readonly mostrarResultados = computed(() => this.resultadosAbiertos() && !!this.busqueda().trim());
 
   // Orden
   protected readonly conFecha = signal(true);
@@ -485,13 +510,14 @@ export class VentaForm implements OnInit {
       ]);
       this.cuentas.set(cuentas);
       this.productos.set(productos);
-      this.staff.set(staff.filter((s) => s.activo));
+      // vendedores: solo empleados activos (los dueños no cobran comisión por venta)
+      this.staff.set(staff.filter((s) => s.activo && s.rol === 'Empleado'));
       this.clientes.set(clientes);
       if (venta) {
         this.cargarVenta(venta, staff);
       } else {
         // si el admin tiene ficha en Staff, queda como vendedor
-        const yo = staff.find((s) => s.activo && s.user_id && s.user_id === this.perfil.userId());
+        const yo = staff.find((s) => s.activo && s.rol === 'Empleado' && s.user_id && s.user_id === this.perfil.userId());
         if (yo) this.vendedorId.set(yo.id);
       }
     } catch (e) {
@@ -537,9 +563,9 @@ export class VentaForm implements OnInit {
     );
     this.conFecha.set(!!v.fecha);
     if (v.fecha) this.fecha.set(aLocalInput(new Date(v.fecha)));
-    // un vendedor dado de baja sigue apareciendo en su venta
+    // un vendedor dado de baja (o una venta vieja con un dueño como vendedor) sigue apareciendo en su venta
     const vend = v.vendedor_id ? staff.find((s) => s.id === v.vendedor_id) : null;
-    if (vend && !vend.activo) this.staff.update((l) => [...l, vend]);
+    if (vend && !this.staff().some((s) => s.id === vend.id)) this.staff.update((l) => [...l, vend]);
     this.vendedorId.set(v.vendedor_id);
     this.comision.set(Number(v.comision) || null);
     this.comisionMoneda.set(v.comision_moneda);
@@ -576,6 +602,22 @@ export class VentaForm implements OnInit {
 
   protected buscar(valor: string): void {
     this.busqueda.set(valor);
+    this.resultadosAbiertos.set(true);
+  }
+
+  /** Cierra el desplegable de resultados cuando el foco sale del buscador (y de la lista) */
+  protected cerrarResultados(e: FocusEvent): void {
+    const destino = e.relatedTarget as Node | null;
+    if (destino && (e.currentTarget as HTMLElement).contains(destino)) return;
+    this.resultadosAbiertos.set(false);
+  }
+
+  /** Lleva el foco al buscador de productos (accesos rápidos del panel) */
+  enfocar(): void {
+    const el = this.buscador()?.nativeElement;
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.focus({ preventScroll: true });
   }
 
   protected agregarPrimero(): void {
@@ -681,7 +723,38 @@ export class VentaForm implements OnInit {
     const tc = this.tc();
     let monto: number | null = null;
     if (falta > 0) monto = moneda === 'ARS' ? (tc ? Math.round(falta * tc) : null) : Math.round(falta * 100) / 100;
-    this.pagos.update((l) => [...l, { clave: ++this.clavePago, metodo, moneda, monto, cuentaId: null, detalle: '' }]);
+    const clave = ++this.clavePago;
+    this.pagos.update((l) => [...l, { clave, metodo, moneda, monto, cuentaId: null, detalle: '' }]);
+    // Canje: el equipo que entra se carga al stock en el momento
+    if (metodo === 'Canje') this.abrirCanje(clave);
+  }
+
+  protected abrirCanje(clave: number): void {
+    this.canjeClave.set(clave);
+    this.dialogoCanje().nativeElement.showModal();
+  }
+
+  /** Equipo del canje cargado: queda como detalle del pago y su costo como monto (si todavía no tenía) */
+  protected async canjeCargado(p: ProductoGuardado): Promise<void> {
+    const clave = this.canjeClave();
+    const tc = this.tc();
+    this.pagos.update((l) =>
+      l.map((x) => {
+        if (x.clave !== clave) return x;
+        let monto = x.monto;
+        if (p.costo) {
+          if (x.moneda === 'ARS') monto = p.costoMoneda === 'ARS' ? p.costo : tc ? Math.round(p.costo * tc) : monto;
+          else monto = p.costoMoneda === 'ARS' ? (tc ? Math.round((p.costo / tc) * 100) / 100 : monto) : p.costo;
+        }
+        return { ...x, detalle: p.descripcion, monto };
+      }),
+    );
+    this.dialogoCanje().nativeElement.close();
+    try {
+      this.productos.set(await this.datos.productos()); // el equipo recibido ya es stock vendible
+    } catch {
+      // no es grave: aparece al recargar
+    }
   }
 
   protected cambiarPago(i: number, monto: number | null): void {
@@ -698,6 +771,34 @@ export class VentaForm implements OnInit {
 
   protected quitarPago(i: number): void {
     this.pagos.update((l) => l.filter((_, j) => j !== i));
+  }
+
+  /** Deja el formulario listo para la próxima venta (y trae el stock actualizado) */
+  private async reiniciar(): Promise<void> {
+    this.carrito.set([]);
+    this.pagos.set([]);
+    this.clienteId.set(null);
+    this.busquedaCliente.set('');
+    this.busqueda.set('');
+    this.comision.set(null);
+    this.comisionMoneda.set('USD');
+    this.observaciones.set('');
+    this.pickup.set('');
+    this.notasInternas.set('');
+    this.conFecha.set(true);
+    this.fecha.set(aLocalInput(new Date()));
+    this.error.set('');
+    try {
+      this.productos.set(await this.datos.productos());
+    } catch {
+      // si falla, queda el stock anterior: al registrar, la base igual valida el stock real
+    }
+  }
+
+  private avisar(texto: string): void {
+    this.aviso.set(texto);
+    if (this.timerAviso) clearTimeout(this.timerAviso);
+    this.timerAviso = setTimeout(() => this.aviso.set(''), 4000);
   }
 
   private validar(estado: 'publicada' | 'borrador'): string | null {
@@ -770,7 +871,13 @@ export class VentaForm implements OnInit {
       const id = this.id();
       if (id) await this.gestion.editarVenta(id, cabecera, items, pagos);
       else await this.gestion.registrarVenta(cabecera, items, pagos);
-      this.router.navigateByUrl('/admin/ventas');
+      if (this.embebido() && !id) {
+        await this.reiniciar();
+        this.avisar(estado === 'publicada' ? 'Venta registrada.' : 'Borrador guardado.');
+        this.registrada.emit();
+      } else {
+        this.router.navigateByUrl('/admin/ventas');
+      }
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

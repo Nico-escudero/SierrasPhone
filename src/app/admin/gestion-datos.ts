@@ -59,6 +59,54 @@ export interface PagoNuevo {
   detalle: string | null;
 }
 
+/** Filtros del historial de ventas: se aplican en la base (la lista se pide de a páginas) */
+export interface FiltroVentas {
+  /** [desde, hasta) sobre la fecha de la venta (o la de creación si no tiene) */
+  rango: [Date, Date] | null;
+  estado: 'todas' | EstadoVenta;
+  vendedorId: string;
+  /** '' = todos · 'sin' = sin pagos · 'cuenta:<id>' = transferencia a esa cuenta · si no, el método */
+  metodo: string;
+  busqueda: string;
+  /** Orden por N° de venta; null = las más nuevas primero */
+  ordenNumero: 'asc' | 'desc' | null;
+}
+
+export interface PaginaVentas {
+  ventas: VentaCompleta[];
+  /** Total de ventas que cumplen los filtros (no solo las de esta página) */
+  total: number;
+}
+
+/** Lo mínimo de cada venta que necesitan las estadísticas */
+export interface VentaParaStats extends Pick<Venta, 'estado' | 'total_usd' | 'tc_dolar' | 'comision' | 'comision_moneda'> {
+  venta_items: Pick<VentaItem, 'categoria' | 'descripcion' | 'cantidad' | 'costo' | 'costo_moneda'>[];
+  venta_pagos: Pick<VentaPago, 'metodo' | 'monto' | 'moneda'>[];
+}
+
+const SELECT_VENTA =
+  '*, clientes(id, nombre, dni, celular), staff(id, nombre), venta_items(*), venta_pagos(*, cuentas_cobro(nombre)), venta_historial(*)';
+
+/** Condición PostgREST: la fecha de la venta (o la de creación si no tiene) cae en [desde, hasta) */
+function condicionRango([desde, hasta]: [Date, Date]): string {
+  const d = `"${desde.toISOString()}"`;
+  const h = `"${hasta.toISOString()}"`;
+  return `and(fecha.gte.${d},fecha.lt.${h}),and(fecha.is.null,creado_en.gte.${d},creado_en.lt.${h})`;
+}
+
+/** Saca lo que rompe la sintaxis de los filtros de PostgREST (comas, paréntesis, comodines, comillas) */
+function limpiarTermino(t: string): string {
+  return t.replace(/[,()*%"\\:]/g, ' ').trim();
+}
+
+function ordenarVenta(v: VentaCompleta): VentaCompleta {
+  return {
+    ...v,
+    venta_items: [...v.venta_items].sort((a, b) => a.orden - b.orden),
+    venta_historial: [...(v.venta_historial ?? [])].sort((a, b) => a.creado_en.localeCompare(b.creado_en)),
+  };
+}
+
 /** URL pública de una foto del bucket "staff" */
 export function urlStaff(path: string | null | undefined, version?: string | null): string | null {
   if (!path) return null;
@@ -176,11 +224,84 @@ export class GestionDatos {
       .order('creado_en', { ascending: false })
       .limit(1000);
     if (error) throw traducir(error);
-    return (data as VentaCompleta[]).map((v) => ({
-      ...v,
-      venta_items: [...v.venta_items].sort((a, b) => a.orden - b.orden),
-      venta_historial: [...(v.venta_historial ?? [])].sort((a, b) => a.creado_en.localeCompare(b.creado_en)),
-    }));
+    return (data as VentaCompleta[]).map(ordenarVenta);
+  }
+
+  /**
+   * Una página del historial (por defecto 15 ventas), con los filtros aplicados en la base.
+   * Devuelve también cuántas ventas cumplen los filtros en total, para saber si quedan más.
+   */
+  async ventasPagina(f: FiltroVentas, desde: number, cantidad = 15): Promise<PaginaVentas> {
+    const busqueda = await this.condicionBusqueda(f.busqueda);
+    if (busqueda === null) return { ventas: [], total: 0 };
+
+    // "pf" = pagos solo para filtrar: así venta_pagos sigue trayendo todos los pagos de la venta
+    let embebidoFiltro = '';
+    if (f.metodo === 'sin') embebidoFiltro = ', pf:venta_pagos(id)';
+    else if (f.metodo.startsWith('cuenta:')) embebidoFiltro = ', pf:venta_pagos!inner(cuenta_id)';
+    else if (f.metodo) embebidoFiltro = ', pf:venta_pagos!inner(metodo)';
+
+    // período y búsqueda van en un solo parámetro "or" (dos "or" sueltos se pisarían)
+    const condiciones = [...(f.rango ? [`or(${condicionRango(f.rango)})`] : []), ...busqueda];
+
+    let q = this.db.from('ventas').select(SELECT_VENTA + embebidoFiltro, { count: 'exact' });
+    if (condiciones.length) q = q.or(`and(${condiciones.join(',')})`);
+    if (f.estado !== 'todas') q = q.eq('estado', f.estado);
+    if (f.vendedorId) q = q.eq('vendedor_id', f.vendedorId);
+    if (f.metodo === 'sin') q = q.is('pf', null);
+    else if (f.metodo.startsWith('cuenta:')) q = q.eq('pf.cuenta_id', f.metodo.slice(7));
+    else if (f.metodo) q = q.eq('pf.metodo', f.metodo);
+    q = f.ordenNumero
+      ? q.order('numero', { ascending: f.ordenNumero === 'asc' })
+      : q.order('creado_en', { ascending: false });
+
+    const { data, error, count } = await q.range(desde, desde + cantidad - 1);
+    if (error) throw traducir(error);
+    const ventas = (data as unknown as (VentaCompleta & { pf?: unknown })[]).map(({ pf: _pf, ...v }) => ordenarVenta(v));
+    return { ventas, total: count ?? ventas.length };
+  }
+
+  /**
+   * Búsqueda del historial → condición PostgREST para ventas.
+   * Cada palabra tiene que aparecer en el N°, el cliente (nombre o DNI), el vendedor o algún producto (descripción o S/N).
+   * Devuelve una condición "or(...)" por palabra ([] = sin búsqueda) o null si ninguna venta puede coincidir.
+   */
+  private async condicionBusqueda(texto: string): Promise<string[] | null> {
+    const terminos = texto.replace(/#/g, ' ').split(/\s+/).map(limpiarTermino).filter(Boolean).slice(0, 4);
+    if (!terminos.length) return [];
+    const partes = await Promise.all(
+      terminos.map(async (t) => {
+        const like = `*${t}*`;
+        const [items, clientes, staff] = await Promise.all([
+          this.db.from('venta_items').select('venta_id').or(`descripcion.ilike.${like},codigo_serie.ilike.${like}`).limit(300),
+          this.db.from('clientes').select('id').or(`nombre.ilike.${like},dni.ilike.${like}`).limit(200),
+          this.db.from('staff').select('id').ilike('nombre', `%${t}%`).limit(50),
+        ]);
+        for (const r of [items, clientes, staff]) if (r.error) throw traducir(r.error);
+        const condiciones: string[] = [];
+        if (/^\d+$/.test(t) && t.length < 10) condiciones.push(`numero.eq.${t}`);
+        const ventaIds = [...new Set((items.data ?? []).map((x) => x.venta_id as string))];
+        if (ventaIds.length) condiciones.push(`id.in.(${ventaIds.join(',')})`);
+        const clienteIds = (clientes.data ?? []).map((x) => x.id as string);
+        if (clienteIds.length) condiciones.push(`cliente_id.in.(${clienteIds.join(',')})`);
+        const staffIds = (staff.data ?? []).map((x) => x.id as string);
+        if (staffIds.length) condiciones.push(`vendedor_id.in.(${staffIds.join(',')})`);
+        return condiciones.length ? `or(${condiciones.join(',')})` : null;
+      }),
+    );
+    return partes.every((p) => p !== null) ? (partes as string[]) : null;
+  }
+
+  /** Ventas registradas del período, solo con lo que usan las estadísticas (consulta liviana) */
+  async ventasEstadisticas(rango: [Date, Date] | null): Promise<VentaParaStats[]> {
+    let q = this.db
+      .from('ventas')
+      .select('estado, total_usd, tc_dolar, comision, comision_moneda, venta_items(categoria, descripcion, cantidad, costo, costo_moneda), venta_pagos(metodo, monto, moneda)')
+      .eq('estado', 'publicada');
+    if (rango) q = q.or(condicionRango(rango));
+    const { data, error } = await q.limit(5000);
+    if (error) throw traducir(error);
+    return data as unknown as VentaParaStats[];
   }
 
   async venta(id: string): Promise<VentaCompleta> {

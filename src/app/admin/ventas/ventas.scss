@@ -3,15 +3,47 @@
 @use '../admin-tokens' as *;
 
 // ---------- Nueva venta ----------
+// Bloques: [buscador | fecha | carrito] · [vendedor | cliente | pagos] · [notas | total]
 .a-venta {
     display: grid;
     gap: 16px;
-    align-items: start;
-    @media (min-width: 1180px) { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+    align-items: stretch; // todos los bloques de una fila con la misma altura
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'buscar' 'fecha' 'carrito' 'vend' 'cli' 'pagos' 'notas' 'total';
+    @media (min-width: 760px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: 'buscar fecha' 'carrito carrito' 'vend cli' 'pagos pagos' 'notas total';
+    }
+    @media (min-width: 1280px) {
+        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.7fr) minmax(0, 1.5fr);
+        grid-template-areas: 'buscar fecha carrito' 'vend cli pagos' 'notas notas total';
+    }
 }
-.a-venta__izq { @media (min-width: 1180px) { position: sticky; top: 20px; } }
-.a-venta__der { display: grid; gap: 16px; }
-.a-venta__bloque { display: grid; gap: 12px; & + & { margin-top: 0; } }
+.a-venta__buscar { grid-area: buscar; position: relative; z-index: 4; } // el desplegable queda por encima de los bloques vecinos
+.a-venta__fecha { grid-area: fecha; }
+.a-venta__carrito {
+    grid-area: carrito;
+    min-width: 0;
+    // Escritorio: el carrito no define la altura de la fila (contain: size) → la fila queda fija
+    // y la lista scrollea adentro del bloque, sin estirar el buscador ni la fecha
+    @media (min-width: 1280px) {
+        contain: size;
+        min-height: 210px; // ≈ alto natural de "Fecha y hora": la fila no deja huecos en el buscador ni la fecha
+        grid-template-rows: auto minmax(0, 1fr);
+        .a-carrito__scroll { max-height: none; height: 100%; }
+    }
+}
+.a-venta__vend { grid-area: vend; }
+.a-venta__cli { grid-area: cli; }
+.a-venta__pagos { grid-area: pagos; }
+.a-venta__notas {
+    grid-area: notas;
+    grid-template-rows: auto 1fr;
+    .a-campo { height: 100%; }
+    textarea { min-height: 96px; height: 100%; resize: none; }
+}
+// el contenido arranca arriba aunque el bloque se estire a la altura de la fila
+.a-venta__bloque { display: grid; gap: 12px; align-content: start; & + & { margin-top: 0; } }
 .a-venta__titulo {
     display: flex;
     align-items: center;
@@ -38,6 +70,24 @@ h2.a-venta__titulo > span { display: inline-flex; align-items: center; gap: 8px;
 .a-chips--envolver { flex-wrap: wrap; overflow: visible; }
 .a-chips--envolver button span { margin-left: 2px; font-size: 11px; opacity: 0.6; }
 .a-chips--envolver button { display: inline-flex; align-items: center; gap: 6px; }
+
+// Buscador de productos: los resultados flotan sobre el resto del formulario
+.a-venta__buscador { position: relative; }
+.a-resultados-flotante {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    padding: 6px;
+    background: var(--sp-papel);
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 14px;
+    box-shadow: var(--sp-sombra);
+    @media (min-width: 760px) { width: max(100%, min(640px, calc(100vw - 80px))); }
+    .a-resultados { margin: 0; max-height: min(55vh, 440px); }
+}
+.a-resultados-flotante__vacio { margin: 0; padding: 12px 8px; }
 
 // Resultados del buscador de productos
 .a-resultados {
@@ -66,103 +116,6 @@ h2.a-venta__titulo > span { display: inline-flex; align-items: center; gap: 8px;
 .a-resultados__cabeza { font-size: 11px !important; color: var(--a-suave); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--sp-linea); }
 .a-resultados__agotado { color: var(--a-suave) !important; }
 .a-resultados__mas { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--sp-arena); }
-
-// Carrito
-.a-carrito {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    li {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas: 'prod quitar' 'precio cant' 'sub sub';
-        gap: 8px 12px;
-        align-items: center;
-        padding: 12px 0;
-        & + li { border-top: 1px solid var(--sp-linea); }
-        @media (min-width: 700px) {
-            grid-template-columns: minmax(0, 1.6fr) 170px 76px 110px 40px;
-            grid-template-areas: none;
-        }
-    }
-}
-.a-carrito__cabeza {
-    display: none !important;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--a-suave);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    @media (min-width: 700px) { display: grid !important; padding-top: 0 !important; }
-}
-.a-carrito__prod { grid-area: prod; display: grid; gap: 2px; min-width: 0; strong { font-size: 14px; overflow-wrap: anywhere; } @media (min-width: 700px) { grid-area: auto; } }
-.a-carrito__precio { grid-area: precio; display: flex; gap: 6px; .a-input { min-width: 0; } @media (min-width: 700px) { grid-area: auto; } }
-.a-carrito__cant { grid-area: cant; width: 76px; @media (min-width: 700px) { grid-area: auto; } }
-.a-carrito__sub { grid-area: sub; font-weight: 700; font-variant-numeric: tabular-nums; @media (min-width: 700px) { grid-area: auto; } }
-.a-carrito li > button { grid-area: quitar; @media (min-width: 700px) { grid-area: auto; } }
-.a-moneda {
-    flex-shrink: 0;
-    min-width: 52px;
-    border: 1px solid var(--sp-linea-2);
-    border-radius: 10px;
-    background: var(--sp-arena);
-    font: 700 12px 'Archivo', sans-serif;
-    cursor: pointer;
-}
-
-.a-venta__vendedor { display: grid; gap: 12px; grid-template-columns: 1fr; @media (min-width: 600px) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 110px; } }
-
-// Pagos
-.a-pagos {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 8px;
-    li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 180px) 40px; gap: 10px; align-items: center; }
-}
-.a-pagos__metodo { font-weight: 600; font-size: 14px; }
-// Transferencia: la cuenta ocupa una fila propia debajo del método
-.a-pagos li.a-pagos__con-cuenta { grid-template-areas: 'metodo monto quitar' 'cuenta cuenta cuenta'; }
-.a-pagos__con-cuenta {
-    .a-pagos__metodo { grid-area: metodo; }
-    .a-pagos__monto { grid-area: monto; }
-    > button { grid-area: quitar; }
-    .a-pagos__cuenta { grid-area: cuenta; min-height: 40px; }
-}
-.a-input--falta { border-color: var(--sp-error); }
-.a-pagos__monto { display: flex; align-items: center; gap: 6px; span { font-size: 12px; font-weight: 700; color: var(--a-suave); min-width: 34px; text-align: right; } }
-
-// Barra de total
-.a-venta__total {
-    position: sticky;
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    z-index: 15;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px 14px;
-    align-items: center;
-    padding: 16px 18px;
-    border: 1px solid var(--sp-linea-2);
-    border-radius: 18px;
-    background: var(--sp-papel);
-    box-shadow: var(--sp-sombra);
-    @media (min-width: $mobile) { bottom: 12px; }
-}
-.a-venta__cifras {
-    display: grid;
-    strong { font: 800 1.9rem/1.05 'Roboto Serif', Georgia, serif; font-stretch: 80%; font-variant-numeric: tabular-nums; }
-}
-.a-venta__rotulo { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-suave); }
-.a-venta__estado-pago { justify-self: end; align-self: start; }
-.a-venta__error { grid-column: 1 / -1; }
-.a-venta__botones {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    .a-btn { min-height: 48px; min-width: 0; padding-inline: 10px; white-space: normal; text-align: center; line-height: 1.15; }
-}
 
 // ---------- Lista de ventas ----------
 .a-filtros-venta { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 4px; }

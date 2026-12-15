@@ -54,9 +54,9 @@ const routes: Routes = [
             loadComponent: () => import('./admin/ventas/ventas-lista').then((m) => m.VentasLista),
           },
           {
+            // la nueva venta se carga directo en el panel de Ventas
             path: 'ventas/nueva',
-            title: 'Nueva venta · Panel',
-            loadComponent: () => import('./admin/ventas/venta-form').then((m) => m.VentaForm),
+            redirectTo: 'ventas',
           },
           {
             path: 'ventas/:id/editar',

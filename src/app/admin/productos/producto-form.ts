@@ -1,4 +1,4 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AdminDatos } from '../admin-datos';
 import { Condicion, ESTADOS_ESTETICOS, EstadoEstetico, ModeloConColores } from '../../core/tipos';
@@ -6,14 +6,23 @@ import { urlImagen } from '../../core/imagenes';
 import { normalizar } from '../../core/texto';
 import { AYUDA_SERIE, limpiarSerie, requiereSerie } from '../serie';
 
+export interface ProductoGuardado {
+  /** "iPhone 12 128 GB · Negro (Usado) · S/N 3567…" */
+  descripcion: string;
+  costo: number | null;
+  costoMoneda: 'USD' | 'ARS';
+}
+
 @Component({
   selector: 'app-admin-producto-form',
   imports: [RouterLink],
   template: `
-    <div class="a-cabecera">
-      <h1>{{ id() ? 'Editar producto' : 'Nuevo producto' }}</h1>
-      <a class="a-btn a-btn--sec" routerLink="/admin/productos">Volver</a>
-    </div>
+    @if (!enDialogo()) {
+      <div class="a-cabecera">
+        <h1>{{ id() ? 'Editar producto' : 'Nuevo producto' }}</h1>
+        <a class="a-btn a-btn--sec" routerLink="/admin/productos">Volver</a>
+      </div>
+    }
 
     @if (cargando()) {
       <p class="a-vacio">Cargando…</p>
@@ -201,9 +210,13 @@ import { AYUDA_SERIE, limpiarSerie, requiereSerie } from '../serie';
         }
 
         <div class="a-acciones-form">
-          <a class="a-btn a-btn--sec" routerLink="/admin/productos">Cancelar</a>
+          @if (enDialogo()) {
+            <button class="a-btn a-btn--sec" type="button" (click)="cancelar.emit()">Cancelar</button>
+          } @else {
+            <a class="a-btn a-btn--sec" routerLink="/admin/productos">Cancelar</a>
+          }
           <button class="a-btn" type="submit" [disabled]="guardando() || !modelo()">
-            {{ guardando() ? 'Guardando…' : id() ? 'Guardar cambios' : 'Publicar' }}
+            {{ guardando() ? 'Guardando…' : id() ? 'Guardar cambios' : enDialogo() ? 'Cargar al stock' : 'Publicar' }}
           </button>
         </div>
       </form>
@@ -217,6 +230,13 @@ export class ProductoForm {
 
   /** Viene de la ruta /admin/productos/:id (vacío en "nuevo") */
   readonly id = input<string>();
+  /** Dentro de un pop up (ej: equipo recibido en canje): sin cabecera ni navegación; avisa con "guardado" */
+  readonly enDialogo = input(false);
+  /** Condición con la que arranca un producto nuevo */
+  readonly condicionInicial = input<Condicion>('Nuevo');
+  /** En pop up: producto cargado (descripción lista para mostrar, y su costo) */
+  readonly guardado = output<ProductoGuardado>();
+  readonly cancelar = output<void>();
 
   protected readonly condiciones: Condicion[] = ['Nuevo', 'Usado'];
   protected readonly estados = ESTADOS_ESTETICOS;
@@ -295,6 +315,7 @@ export class ProductoForm {
     try {
       this.modelos.set(await this.datos.modelos());
       const id = this.id();
+      if (!id) this.condicion.set(this.condicionInicial());
       if (id) {
         const p = await this.datos.producto(id);
         this.serie.set(p.codigo_serie ?? '');
@@ -436,7 +457,18 @@ export class ProductoForm {
         visible: this.visible(),
         destacado: this.destacado(),
       });
-      this.router.navigateByUrl('/admin/productos');
+      if (this.enDialogo()) {
+        const color = m.modelo_colores.find((c) => c.id === this.colorId());
+        const serie = limpiarSerie(this.serie());
+        const nombre = [m.nombre, m.capacidades.length ? this.capacidad() : null].filter(Boolean).join(' ');
+        this.guardado.emit({
+          descripcion: `${nombre}${color ? ' · ' + color.nombre : ''}${usado ? ' (Usado)' : ''}${serie ? ' · S/N ' + serie : ''}`,
+          costo: this.costo(),
+          costoMoneda: this.costoMoneda(),
+        });
+      } else {
+        this.router.navigateByUrl('/admin/productos');
+      }
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

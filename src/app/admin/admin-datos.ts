@@ -151,7 +151,7 @@ export class AdminDatos {
     const [{ data, error }, privados] = await Promise.all([
       this.db
         .from('productos')
-        .select(`${COLUMNAS_PRODUCTO}, modelos(marca, nombre, categoria, activo, specs), modelo_colores(nombre, hex, imagen_path, imagen_actualizada)`)
+        .select(`${COLUMNAS_PRODUCTO}, modelos(marca, nombre, categoria, activo, specs), modelo_colores(nombre, hex, imagen_path, imagen_actualizada, orden, variante)`)
         .order('creado_en', { ascending: false }),
       this.privados(),
     ]);

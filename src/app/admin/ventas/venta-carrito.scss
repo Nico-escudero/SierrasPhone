@@ -1,0 +1,109 @@
+// Nueva venta: carrito, pagos y barra de total (el resto del formulario está en ventas.scss). Sin encapsular (ver admin-shell).
+
+@use '../admin-tokens' as *;
+
+// Carrito: scroll propio cuando se llena (no empuja ni pisa los bloques de abajo)
+.a-carrito__scroll {
+    container: carrito / inline-size;
+    max-height: 340px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline: -4px;
+    padding-inline: 4px;
+}
+.a-carrito__cabeza { position: sticky; top: 0; z-index: 1; background: var(--sp-papel); }
+.a-carrito {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: 'prod quitar' 'precio cant' 'sub sub';
+        gap: 8px 12px;
+        align-items: center;
+        padding: 12px 0;
+        & + li { border-top: 1px solid var(--sp-linea); }
+        @container carrito (min-width: 560px) {
+            grid-template-columns: minmax(0, 1.6fr) 150px 70px 110px 36px;
+            grid-template-areas: none;
+        }
+    }
+}
+.a-carrito__cabeza {
+    display: none !important;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--a-suave);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    @container carrito (min-width: 560px) { display: grid !important; padding-top: 0 !important; }
+}
+.a-carrito__prod { grid-area: prod; display: grid; gap: 2px; min-width: 0; strong { font-size: 14px; overflow-wrap: anywhere; } @container carrito (min-width: 560px) { grid-area: auto; } }
+.a-carrito__precio { grid-area: precio; display: flex; gap: 6px; .a-input { min-width: 0; } @container carrito (min-width: 560px) { grid-area: auto; } }
+.a-carrito__cant { grid-area: cant; width: 76px; @container carrito (min-width: 560px) { width: auto; } @container carrito (min-width: 560px) { grid-area: auto; } }
+.a-carrito__sub { grid-area: sub; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; @container carrito (min-width: 560px) { grid-area: auto; } }
+.a-carrito li > button { grid-area: quitar; @container carrito (min-width: 560px) { grid-area: auto; } }
+.a-moneda {
+    flex-shrink: 0;
+    min-width: 52px;
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 10px;
+    background: var(--sp-arena);
+    font: 700 12px 'Archivo', sans-serif;
+    cursor: pointer;
+}
+
+.a-venta__vendedor { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) 96px; }
+.a-venta__vendedor-nombre { grid-column: 1 / -1; }
+
+// Pagos
+.a-pagos {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+    li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 180px) 40px; gap: 10px; align-items: center; }
+}
+.a-pagos__metodo { font-weight: 600; font-size: 14px; }
+// Transferencia: la cuenta ocupa una fila propia debajo del método
+.a-pagos li.a-pagos__con-cuenta { grid-template-areas: 'metodo monto quitar' 'cuenta cuenta cuenta'; }
+.a-pagos__con-cuenta {
+    .a-pagos__metodo { grid-area: metodo; }
+    .a-pagos__monto { grid-area: monto; }
+    > button { grid-area: quitar; }
+    .a-pagos__cuenta { grid-area: cuenta; min-height: 40px; }
+}
+.a-pagos__canje { display: flex; gap: 8px; .a-input { flex: 1; min-width: 0; } .a-btn { flex-shrink: 0; } }
+.a-input--falta { border-color: var(--sp-error); }
+.a-pagos__monto { display: flex; align-items: center; gap: 6px; span { font-size: 12px; font-weight: 700; color: var(--a-suave); min-width: 34px; text-align: right; } }
+
+// Barra de total
+.a-venta__total {
+    grid-area: total;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+    align-items: center;
+    padding: 16px 18px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 18px;
+    background: var(--sp-papel);
+    align-content: space-between;
+}
+.a-venta__cifras {
+    display: grid;
+    strong { font: 800 1.9rem/1.05 'Roboto Serif', Georgia, serif; font-stretch: 80%; font-variant-numeric: tabular-nums; }
+}
+.a-venta__rotulo { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-suave); }
+.a-venta__estado-pago { justify-self: end; align-self: start; }
+.a-venta__error { grid-column: 1 / -1; }
+.a-venta__aviso { grid-column: 1 / -1; margin: 0; font-size: 14px; font-weight: 600; color: var(--a-ok-texto); }
+.a-venta__botones {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    .a-btn { min-height: 48px; min-width: 0; padding-inline: 10px; white-space: normal; text-align: center; line-height: 1.15; }
+}
