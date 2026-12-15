@@ -6,13 +6,14 @@ import { DolarService } from '../dolar';
 import { FiltroVentas, GestionDatos, VentaCompleta, VentaParaStats } from '../gestion-datos';
 import { Icono } from '../icono';
 import { OrdenCol, OrdenTabla } from '../orden-tabla';
+import { POR_PAGINA, Paginador } from '../paginacion';
 import { Egresos } from './egresos';
 import { Reservas } from './reservas';
 import { VentaDetalle, fechaVenta } from './venta-detalle';
 import { VentaForm } from './venta-form';
 import { VentasEstadisticas } from './ventas-estadisticas';
 import { calcularEstadisticas } from './ventas-stats';
-import { aLocalDia, dinero } from './ventas-util';
+import { aLocalDia, dinero, etiquetaPagoLista, iconoPago } from './ventas-util';
 
 type Periodo = 'hoy' | '7d' | 'mes' | 'todo' | 'rango';
 const PERIODOS: { valor: Periodo; texto: string }[] = [
@@ -25,7 +26,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
 
 @Component({
   selector: 'app-admin-ventas',
-  imports: [RouterLink, Icono, DatePipe, VentasEstadisticas, Reservas, Egresos, VentaDetalle, OrdenCol, VentaForm],
+  imports: [RouterLink, Icono, DatePipe, VentasEstadisticas, Reservas, Egresos, VentaDetalle, OrdenCol, VentaForm, Paginador],
   template: `
     <div class="a-encabezado">
       <div>
@@ -59,8 +60,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
       <div class="a-historial__cabeza">
         <h2 id="historial-titulo">Historial de ventas</h2>
         @if (!cargando()) {
-          <span class="a-ayuda">{{ total() }} venta{{ total() === 1 ? '' : 's' }}
-            @if (total() > ventas().length) { · mostrando {{ ventas().length }} }</span>
+          <span class="a-ayuda">{{ total() }} venta{{ total() === 1 ? '' : 's' }}</span>
         }
       </div>
       <div class="a-filtros-venta">
@@ -120,7 +120,7 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
         @else { Todavía no hay ventas. Registrá la primera desde “Nueva venta”, arriba. }
       </p>
     } @else {
-      <ul class="a-tabla a-tabla--ventas">
+      <ul class="a-tabla a-tabla--ventas" [class.a-tabla--cargando]="cargandoPagina()">
         <li class="a-fila-t a-tabla__cabeza">
           <app-orden-col [orden]="orden" clave="numero" etiqueta="N° / Fecha" /><span>Cliente</span><span>Productos</span><span class="c-vend">Vendedor</span><span>Pago</span>
           <span>Total</span><span>Estado</span><span></span>
@@ -141,7 +141,11 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
               }
             </div>
             <div class="c-vend c-texto">{{ v.staff?.nombre ?? '—' }}</div>
-            <div class="c-pago c-texto" [title]="resumenPagos(v)">{{ resumenPagos(v) }}</div>
+            <div class="c-pago" [title]="resumenPagos(v)">
+              @for (p of pagosCortos(v); track p.texto) {
+                <span class="a-pago-mini"><app-icono [nombre]="p.icono" [tam]="13" />{{ p.texto }}</span>
+              } @empty { <span class="a-sub">Sin pagos</span> }
+            </div>
             <div class="c-total">
               <strong>{{ dinero(v.total_usd, 'USD') }}</strong>
               @if (v.total_ars) { <span class="a-sub">{{ dinero(v.total_ars, 'ARS') }}</span> }
@@ -157,13 +161,8 @@ const PERIODOS: { valor: Periodo; texto: string }[] = [
           </li>
         }
       </ul>
-      @if (total() > ventas().length) {
-        <div class="a-historial__mas">
-          <button class="a-btn a-btn--sec" type="button" (click)="cargarMas()" [disabled]="cargandoMas()">
-            {{ cargandoMas() ? 'Cargando…' : 'Ver ' + Math.min(porPagina, total() - ventas().length) + ' ventas más' }}
-          </button>
-        </div>
-      }
+      <app-paginador que="ventas" [pagina]="pagina()" [total]="total()" [porPagina]="porPagina"
+        [deshabilitado]="cargandoPagina()" (cambio)="irAPagina($event)" />
     }
 
     </section>
@@ -202,11 +201,12 @@ export class VentasLista {
   protected readonly metodos = METODOS_PAGO;
   protected readonly dinero = dinero;
   protected readonly fecha = fechaVenta;
-  protected readonly Math = Math;
   /** Ventas por página del historial */
-  protected readonly porPagina = 15;
+  protected readonly porPagina = POR_PAGINA;
+  /** Página del historial que se está viendo (desde 1) */
+  protected readonly pagina = signal(1);
 
-  /** Ventas cargadas del historial (página 1 + las que se fueron pidiendo con "Ver más") */
+  /** Ventas de la página actual del historial */
   protected readonly ventas = signal<VentaCompleta[]>([]);
   /** Cuántas ventas cumplen los filtros en la base */
   protected readonly total = signal(0);
@@ -217,7 +217,8 @@ export class VentasLista {
   /** user_id → nombre del staff vinculado (para "Creada por" y el historial) */
   protected readonly nombres = computed(() => new Map(this.staff().filter((s) => s.user_id).map((s) => [s.user_id!, s.nombre])));
   protected readonly cargando = signal(true);
-  protected readonly cargandoMas = signal(false);
+  /** Cambiando de página: se sigue viendo la anterior hasta que llega la nueva */
+  protected readonly cargandoPagina = signal(false);
   protected readonly cargandoStats = signal(true);
   protected readonly statsCargadas = signal(false);
   protected readonly error = signal('');
@@ -359,7 +360,7 @@ export class VentasLista {
     // historial: cada cambio de filtros vuelve a la primera página
     effect(() => {
       const f = this.filtro();
-      untracked(() => this.cargarHistorial(f, false));
+      untracked(() => this.cargarHistorial(f, 1));
     });
     // estadísticas: solo dependen del período
     effect(() => {
@@ -386,29 +387,29 @@ export class VentasLista {
     }
   }
 
-  /** Primera página (mas = false) o las 15 siguientes (mas = true) */
-  private async cargarHistorial(f: FiltroVentas, mas: boolean): Promise<void> {
+  /** Trae una página del historial. La página 1 (cambio de filtros) muestra "Cargando…"; las demás mantienen la lista a la vista. */
+  private async cargarHistorial(f: FiltroVentas, numero: number): Promise<void> {
     const pedido = ++this.pedidoHistorial;
-    if (mas) this.cargandoMas.set(true);
-    else this.cargando.set(true);
+    if (numero === 1) this.cargando.set(true);
+    else this.cargandoPagina.set(true);
     try {
-      const desde = mas ? this.ventas().length : 0;
-      const pagina = await this.datos.ventasPagina(f, desde, this.porPagina);
+      const pagina = await this.datos.ventasPagina(f, (numero - 1) * this.porPagina, this.porPagina);
       if (pedido !== this.pedidoHistorial) return;
-      if (mas) {
-        const ids = new Set(this.ventas().map((v) => v.id));
-        this.ventas.update((l) => [...l, ...pagina.ventas.filter((v) => !ids.has(v.id))]);
-      } else {
-        this.ventas.set(pagina.ventas);
+      // la página pedida quedó vacía (por ejemplo, se borró la última venta): se va a la última que exista
+      if (!pagina.ventas.length && pagina.total && numero > 1) {
+        this.cargarHistorial(f, Math.ceil(pagina.total / this.porPagina));
+        return;
       }
+      this.ventas.set(pagina.ventas);
       this.total.set(pagina.total);
+      this.pagina.set(numero);
       this.error.set('');
     } catch (e) {
       if (pedido === this.pedidoHistorial) this.error.set((e as Error).message);
     } finally {
       if (pedido === this.pedidoHistorial) {
         this.cargando.set(false);
-        this.cargandoMas.set(false);
+        this.cargandoPagina.set(false);
       }
     }
   }
@@ -428,8 +429,8 @@ export class VentasLista {
     }
   }
 
-  protected cargarMas(): void {
-    this.cargarHistorial(this.filtro(), true);
+  protected irAPagina(numero: number): void {
+    this.cargarHistorial(this.filtro(), numero);
   }
 
   /** Busca con una pausa corta para no consultar la base en cada tecla */
@@ -441,7 +442,7 @@ export class VentasLista {
 
   /** Se guardó una venta desde el formulario de arriba: se refrescan historial y estadísticas */
   protected ventaRegistrada(): void {
-    this.cargarHistorial(this.filtro(), false);
+    this.cargarHistorial(this.filtro(), 1);
     this.cargarStats(this.rango());
   }
 
@@ -456,6 +457,16 @@ export class VentasLista {
   protected resumenPagos(v: VentaCompleta): string {
     if (!v.venta_pagos.length) return 'Sin pagos';
     return [...new Set(v.venta_pagos.map((p) => (p.cuentas_cobro ? `Transf. ${p.cuentas_cobro.nombre}` : p.metodo)))].join(' + ');
+  }
+
+  /** Un chip (ícono + texto corto) por método distinto, para la columna "Pago" */
+  protected pagosCortos(v: VentaCompleta): { icono: string; texto: string }[] {
+    const vistos = new Map<string, { icono: string; texto: string }>();
+    for (const p of v.venta_pagos) {
+      const texto = etiquetaPagoLista(p.metodo, p.cuentas_cobro?.nombre);
+      if (!vistos.has(texto)) vistos.set(texto, { icono: iconoPago(p.metodo), texto });
+    }
+    return [...vistos.values()];
   }
 
   protected ver(v: VentaCompleta): void {
@@ -489,6 +500,8 @@ export class VentasLista {
       this.ventas.update((l) => l.filter((x) => x.id !== v.id));
       this.total.update((t) => Math.max(0, t - 1));
       this.dialogo().nativeElement.close();
+      // se vuelve a pedir la página para completarla con la venta que sigue
+      this.cargarHistorial(this.filtro(), this.pagina());
     } catch (e) {
       this.errorDetalle.set((e as Error).message);
     } finally {

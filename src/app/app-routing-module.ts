@@ -64,6 +64,12 @@ const routes: Routes = [
             loadComponent: () => import('./admin/ventas/venta-form').then((m) => m.VentaForm),
           },
           {
+            path: 'tecnico',
+            title: 'Servicio técnico · Panel',
+            // En construcción: la lista ya está en tecnico-lista.ts (TecnicoLista); cambiar acá al habilitarla
+            loadComponent: () => import('./admin/tecnico/tecnico-proceso').then((m) => m.TecnicoProceso),
+          },
+          {
             path: 'clientes',
             title: 'Clientes · Panel',
             loadComponent: () => import('./admin/clientes/clientes-lista').then((m) => m.ClientesLista),

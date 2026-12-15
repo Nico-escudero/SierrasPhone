@@ -26,3 +26,8 @@ export function valorCapacidad(cap: string | null): number {
 export function ordenarCapacidades(caps: Iterable<string>): string[] {
   return [...caps].sort((a, b) => valorCapacidad(a) - valorCapacidad(b));
 }
+
+/** Primera letra de cada palabra en mayúscula y el resto en minúscula: "nICOLAS escudero" → "Nicolas Escudero" (también después de "-" y "'") */
+export function capitalizarPalabras(texto: string): string {
+  return texto.toLocaleLowerCase('es').replace(/(^|[\s\-'’])(\p{L})/gu, (_, sep: string, letra: string) => sep + letra.toLocaleUpperCase('es'));
+}

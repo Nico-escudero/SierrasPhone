@@ -7,10 +7,11 @@ import { normalizar } from '../../core/texto';
 import { procesarImagen } from '../procesar-imagen';
 import { CATEGORIAS } from '../../core/tipos';
 import { Icono } from '../icono';
+import { Paginacion, Paginador } from '../paginacion';
 
 @Component({
   selector: 'app-admin-modelos',
-  imports: [RouterLink, Icono],
+  imports: [RouterLink, Icono, Paginador],
   template: `
     <div class="a-encabezado">
       <div>
@@ -81,7 +82,7 @@ import { Icono } from '../icono';
         <li class="a-fila-t a-tabla__cabeza" aria-hidden="true">
           <span>Modelo</span><span>Categoría</span><span>Colores</span><span>Capacidades</span><span>Activo</span><span></span>
         </li>
-        @for (m of filtrados(); track m.id) {
+        @for (m of pag.visibles(); track m.id) {
           <li class="a-fila-t a-fila-modelo" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="!m.activo">
             <div class="c-prod">
               @if (foto(m); as src) {
@@ -121,6 +122,7 @@ import { Icono } from '../icono';
           </li>
         }
       </ul>
+      <app-paginador que="plantillas" [pagina]="pag.actual()" [total]="pag.total()" (cambio)="pag.pagina.set($event)" />
     }
 
     <a class="a-fab" routerLink="nuevo"><app-icono nombre="mas" /> Nuevo</a>
@@ -190,6 +192,8 @@ export class ModelosLista {
       (m) => (cat === 'Todas' || m.categoria === cat) && (!q || normalizar(`${m.marca} ${m.nombre} ${m.categoria}`).includes(q)),
     );
   });
+  /** De a 15 por página; vuelve a la 1 al cambiar búsqueda o categoría */
+  protected readonly pag = new Paginacion(this.filtrados, () => [this.busqueda(), this.categoria()]);
 
   constructor() {
     this.cargar();

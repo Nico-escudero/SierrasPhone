@@ -4,6 +4,9 @@ export const CATEGORIAS = ['iPhone', 'Mac', 'iPad', 'Audio', 'Accesorios'] as co
 export const ESTADOS_ESTETICOS = ['Excelente', 'Muy bueno', 'Bueno', 'Con detalles'] as const;
 
 export type Condicion = 'Nuevo' | 'Usado';
+
+/** Nombre automático de un color que se cargó sin nombre (solo foto). No se menciona en los mensajes de WhatsApp. */
+export const COLOR_UNICO = 'Único';
 export type EstadoEstetico = (typeof ESTADOS_ESTETICOS)[number];
 
 export interface Modelo {
@@ -45,6 +48,10 @@ export interface Producto {
   destacado: boolean;
   visible: boolean;
   notas: string | null;
+  /** La unidad está en el servicio técnico (el motivo va en las notas) */
+  en_tecnico: boolean;
+  /** Desde cuándo está en el técnico (lo pone la base) */
+  tecnico_desde: string | null;
   creado_en: string;
   actualizado_en: string;
 }

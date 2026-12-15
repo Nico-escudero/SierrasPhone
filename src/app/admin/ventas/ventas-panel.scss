@@ -2,8 +2,6 @@
 
 @use '../admin-tokens' as *;
 
-.a-filtros-venta--periodo { margin-bottom: 14px; }
-
 // ---------- Estadísticas ----------
 .a-stats {
     display: grid;
@@ -299,7 +297,14 @@
     &--vivo { background: #2f9e55; }
 }
 
-.a-reserva-form { display: grid; gap: 14px; }
+.a-reserva-form {
+    display: grid;
+    gap: 14px;
+    // cada campo con su alto natural: la ayuda de la fecha no estira al de cliente
+    .a-fila { align-items: start; }
+    .a-campo { align-content: start; }
+    .a-ayuda .a-btn--texto { padding-inline: 0; }
+}
 
 // ---------- Historial ----------
 .a-historial__cabeza {
@@ -317,5 +322,4 @@
 // ---------- Orden del panel: nueva venta → reservas → historial → estadísticas ----------
 .a-panel-venta { margin-bottom: 28px; }
 .a-panel-venta__titulo { margin: 0 0 12px; font-size: 1.15rem; }
-.a-historial__mas { display: flex; justify-content: center; margin-top: 16px; }
 .a-panel-stats { margin-top: 32px; }

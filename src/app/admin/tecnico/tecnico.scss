@@ -1,0 +1,20 @@
+// Servicio técnico (tecnico-lista.ts)
+
+@use '../admin-tokens' as *;
+
+.a-fila-tecnico .c-notas { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 14px; }
+.a-fila-tecnico .c-acc { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+@media (max-width: ($mobile - 1px)) {
+    .a-fila-t.a-fila-tecnico {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+            'prod  fecha'
+            'notas notas'
+            'dias  acc';
+        .c-prod { grid-area: prod; }
+        .c-fecha { grid-area: fecha; }
+        .c-notas { grid-area: notas; }
+        .c-dias { grid-area: dias; }
+        .c-acc { grid-area: acc; }
+    }
+}

@@ -1,5 +1,8 @@
 @use 'styles/breakpoints' as *;
 
+// Bootstrap (solo las partes que se usan) primero, para que los estilos propios le ganen
+@import 'styles/bootstrap';
+
 * {
     margin: 0;
     padding: 0;

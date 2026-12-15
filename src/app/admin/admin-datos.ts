@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { PostgrestError } from '@supabase/supabase-js';
 import { SupabaseService } from '../core/supabase';
 import { Modelo, ModeloColor, ModeloConColores, Producto } from '../core/tipos';
@@ -13,26 +13,28 @@ export interface DatosPrivados {
   /** Costo de compra (para calcular la ganancia) */
   costo: number | null;
   costo_moneda: 'USD' | 'ARS';
+  /** Precio final con descuento, en la moneda del precio (null = sin descuento) */
+  precio_descuento: number | null;
 }
 
 /** Producto con su código de serie y precio */
 export interface ProductoAdmin extends Producto, DatosPrivados {}
 
-const SIN_PRIVADOS: DatosPrivados = { codigo_serie: null, precio: null, precio_moneda: 'USD', costo: null, costo_moneda: 'USD' };
+const SIN_PRIVADOS: DatosPrivados = { codigo_serie: null, precio: null, precio_moneda: 'USD', costo: null, costo_moneda: 'USD', precio_descuento: null };
 
 export interface ProductoConModelo extends ProductoAdmin {
   modelos: Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'activo' | 'specs'>;
   modelo_colores: Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada'>;
 }
 
-export type ProductoNuevo = Omit<ProductoAdmin, 'id' | 'creado_en' | 'actualizado_en'>;
+export type ProductoNuevo = Omit<ProductoAdmin, 'id' | 'creado_en' | 'actualizado_en' | 'tecnico_desde'>;
 
 /**
  * Columnas de productos que se pueden leer directo. codigo_serie, precio y precio_moneda NO están:
  * authenticated no tiene permiso sobre esas columnas y se leen con admin_datos_privados_productos().
  */
 const COLUMNAS_PRODUCTO =
-  'id, modelo_id, color_id, capacidad, condicion, bateria, estado_estetico, cantidad, destacado, visible, notas, creado_en, actualizado_en';
+  'id, modelo_id, color_id, capacidad, condicion, bateria, estado_estetico, cantidad, destacado, visible, notas, en_tecnico, tecnico_desde, creado_en, actualizado_en';
 export type ModeloEditable = Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'capacidades' | 'specs' | 'activo'>;
 export type ColorEditable = Pick<ModeloColor, 'nombre' | 'hex' | 'imagen_path' | 'imagen_actualizada' | 'orden' | 'variante'> & { id?: string };
 
@@ -47,6 +49,17 @@ export class AdminDatos {
 
   private get db() {
     return this.sb.cliente;
+  }
+
+  /** Productos con stock que no aparecen en la tienda (apagados o de un modelo inactivo). Contador del menú lateral. */
+  readonly ocultos = signal(0);
+
+  /** Recalcula `ocultos` (no corta nada si falla: el contador es solo informativo) */
+  async contarOcultos(): Promise<void> {
+    const { data, error } = await this.db.from('productos').select('visible, modelos(activo)').gt('cantidad', 0);
+    if (error) return;
+    const filas = data as unknown as { visible: boolean; modelos: { activo: boolean } | null }[];
+    this.ocultos.set(filas.filter((p) => !p.visible || !p.modelos?.activo).length);
   }
 
   // ---------- Modelos ----------
@@ -84,6 +97,7 @@ export class AdminDatos {
   async activarModelo(id: string, activo: boolean): Promise<void> {
     const { error } = await this.db.from('modelos').update({ activo }).eq('id', id);
     if (error) throw traducir(error);
+    this.contarOcultos();
   }
 
   /**
@@ -156,7 +170,31 @@ export class AdminDatos {
       this.privados(),
     ]);
     if (error) throw traducir(error);
-    return (data as unknown as Omit<ProductoConModelo, keyof DatosPrivados>[]).map((p) => ({ ...p, ...(privados.get(p.id) ?? SIN_PRIVADOS) }));
+    const productos = (data as unknown as Omit<ProductoConModelo, keyof DatosPrivados>[]).map((p) => ({ ...p, ...(privados.get(p.id) ?? SIN_PRIVADOS) }));
+    this.ocultos.set(productos.filter((p) => p.cantidad > 0 && (!p.visible || !p.modelos.activo)).length);
+    return productos;
+  }
+
+  /**
+   * Unidades vendidas por producto (producto_id → unidades), contando solo ventas registradas:
+   * los borradores no mueven stock. Se pide de a 1000 filas (límite de la API).
+   */
+  async vendidosPorProducto(): Promise<Map<string, number>> {
+    const vendidos = new Map<string, number>();
+    const TANDA = 1000;
+    for (let desde = 0; ; desde += TANDA) {
+      const { data, error } = await this.db
+        .from('venta_items')
+        .select('producto_id, cantidad, ventas!inner(estado)')
+        .eq('ventas.estado', 'publicada')
+        .not('producto_id', 'is', null)
+        .order('id')
+        .range(desde, desde + TANDA - 1);
+      if (error) throw traducir(error);
+      const filas = data as unknown as { producto_id: string; cantidad: number }[];
+      for (const f of filas) vendidos.set(f.producto_id, (vendidos.get(f.producto_id) ?? 0) + f.cantidad);
+      if (filas.length < TANDA) return vendidos;
+    }
   }
 
   async producto(id: string): Promise<ProductoAdmin> {
@@ -181,6 +219,7 @@ export class AdminDatos {
           precio_moneda: f.precio_moneda,
           costo: f.costo === null ? null : Number(f.costo),
           costo_moneda: f.costo_moneda,
+          precio_descuento: f.precio_descuento === null ? null : Number(f.precio_descuento),
         },
       ]),
     );
@@ -191,16 +230,19 @@ export class AdminDatos {
       ? await this.db.from('productos').update(datos).eq('id', id)
       : await this.db.from('productos').insert(datos);
     if (error) throw traducir(error);
+    this.contarOcultos();
   }
 
-  async cambiarProducto(id: string, cambios: Partial<Pick<Producto, 'visible' | 'destacado'>>): Promise<void> {
+  async cambiarProducto(id: string, cambios: Partial<Pick<Producto, 'visible' | 'destacado' | 'en_tecnico'>>): Promise<void> {
     const { error } = await this.db.from('productos').update(cambios).eq('id', id);
     if (error) throw traducir(error);
+    if ('visible' in cambios) this.contarOcultos();
   }
 
   async borrarProducto(id: string): Promise<void> {
     const { error } = await this.db.from('productos').delete().eq('id', id);
     if (error) throw traducir(error);
+    this.contarOcultos();
   }
 }
 

@@ -9,15 +9,18 @@ import { Icono } from '../icono';
 import { dinero } from '../ventas/ventas-util';
 import { DolarService } from '../dolar';
 import { OrdenCol, OrdenTabla } from '../orden-tabla';
+import { Paginacion, Paginador } from '../paginacion';
+import { ListaWhatsapp, TipoLista } from './lista-whatsapp';
 import { CatalogoDetalle } from '../../catalogo/catalogo-detalle';
 import { Tarjeta, agrupar } from '../../catalogo/catalogo-logica';
 
 const USADOS = 'Usados';
+const NUEVOS = 'Nuevos';
 const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 150px';
 
 @Component({
   selector: 'app-admin-productos',
-  imports: [RouterLink, Icono, OrdenCol, DatePipe, CatalogoDetalle],
+  imports: [RouterLink, Icono, OrdenCol, DatePipe, CatalogoDetalle, Paginador, ListaWhatsapp],
   template: `
     <div class="a-encabezado">
       <div>
@@ -42,9 +45,18 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
         <div><dt>Destacados en la tienda</dt><dd>{{ numeros().destacados }}</dd></div>
       </dl>
 
-      <div class="a-opciones a-opciones--stock" role="group" aria-label="Qué productos mostrar">
-        <button type="button" [attr.aria-pressed]="vista() === 'stock'" (click)="vista.set('stock')">En stock <span>{{ numeros().enStock }}</span></button>
-        <button type="button" [attr.aria-pressed]="vista() === 'sin'" (click)="vista.set('sin')">Vendidos / sin stock <span>{{ numeros().sinStock }}</span></button>
+      <div class="a-inv-barra">
+        <div class="a-opciones a-opciones--stock" role="group" aria-label="Qué productos mostrar">
+          <button type="button" [attr.aria-pressed]="vista() === 'stock'" (click)="vista.set('stock')">En stock <span>{{ numeros().enStock }}</span></button>
+          <button type="button" [attr.aria-pressed]="vista() === 'sin'" (click)="vista.set('sin')">Vendidos / sin stock <span>{{ numeros().vendidosOSin }}</span></button>
+        </div>
+        <!-- Listas de precios para copiar y mandar (WhatsApp, Instagram…): lista-whatsapp.ts -->
+        <div class="a-inv-listas">
+          <button class="a-btn" type="button" (click)="lista.set('Nuevo')"
+            title="Armar la lista de precios de los nuevos para copiar y mandar"><app-icono nombre="copiar" /> Lista Nuevos</button>
+          <button class="a-btn" type="button" (click)="lista.set('Usado')"
+            title="Armar la lista de precios de los usados para copiar y mandar"><app-icono nombre="copiar" /> Lista Usados</button>
+        </div>
       </div>
 
       <div class="a-chips" role="group" aria-label="Filtrar por categoría">
@@ -73,7 +85,7 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
     } @else if (filtrados().length === 0) {
       <p class="a-vacio">
         @if (productos().length === 0) { Todavía no hay productos. Cargá el primero con “Nuevo producto”. }
-        @else if (vista() === 'sin' && !numeros().sinStock) { No hay productos vendidos ni sin stock. }
+        @else if (vista() === 'sin' && !numeros().vendidosOSin) { No hay productos vendidos ni sin stock. }
         @else { No hay productos con ese filtro. }
       </p>
     } @else {
@@ -82,7 +94,7 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
           <app-orden-col [orden]="orden" clave="fecha" etiqueta="Cargado" /><app-orden-col [orden]="orden" clave="producto" etiqueta="Producto" /><span>Categoría</span><app-orden-col [orden]="orden" clave="condicion" etiqueta="Condición" /><span>Variante</span>
           <app-orden-col [orden]="orden" clave="precio" etiqueta="Precio" /><span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
         </li>
-        @for (p of ordenados(); track p.id) {
+        @for (p of pag.visibles(); track p.id) {
           <li class="a-fila-t a-fila-prod" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="p.cantidad === 0 || !p.modelos.activo">
             <div class="c-fecha"><strong>{{ p.creado_en | date: 'dd/MM/yy' }}</strong></div>
             <div class="c-prod">
@@ -95,6 +107,7 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
                 <a class="a-nombre" [routerLink]="p.id">{{ p.modelos.nombre }}{{ p.capacidad ? ' ' + p.capacidad : '' }}</a>
                 <span class="a-sub">{{ sub(p) }}</span>
                 @if (p.codigo_serie) { <span class="a-serie">S/N {{ p.codigo_serie }}</span> }
+                @if (p.en_tecnico) { <a class="a-pastilla a-pastilla--tecnico" routerLink="/admin/tecnico">En el técnico</a> }
               </div>
             </div>
             <div class="c-cat c-texto">{{ p.modelos.categoria }}</div>
@@ -109,17 +122,21 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
               }
             </div>
             <div class="c-precio c-texto">
-              @if (p.precio !== null) { <strong>{{ dinero(p.precio, p.precio_moneda) }}</strong> }
+              @if (p.precio !== null && p.precio_descuento !== null) {
+                <strong>{{ dinero(p.precio_descuento, p.precio_moneda) }}</strong>
+                <s class="a-sub">{{ dinero(p.precio, p.precio_moneda) }}</s>
+              } @else if (p.precio !== null) { <strong>{{ dinero(p.precio, p.precio_moneda) }}</strong> }
               @else { <span class="a-pastilla a-pastilla--off">Sin precio</span> }
             </div>
             <div class="c-stock c-texto">
               @if (p.cantidad > 0) { {{ p.cantidad }} u. } @else { <span class="a-pastilla a-pastilla--off">Sin stock</span> }
+              @if (vendidos(p)) { <span class="a-sub">{{ vendidos(p) }} vendido{{ vendidos(p) === 1 ? '' : 's' }}</span> }
             </div>
             <div class="c-vis c-switch">
               <label>
                 <input class="a-switch" type="checkbox" role="switch" [checked]="p.visible"
                   (change)="cambiar(p, 'visible', $any($event.target).checked)" />
-                {{ p.visible ? 'Visible' : 'Oculto' }}
+                {{ p.en_tecnico && p.visible ? 'Oculto (técnico)' : p.visible ? 'Visible' : 'Oculto' }}
               </label>
             </div>
             <div class="c-dest">
@@ -139,11 +156,16 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
           </li>
         }
       </ul>
+      <app-paginador que="productos" [pagina]="pag.actual()" [total]="pag.total()" (cambio)="pag.pagina.set($event)" />
     }
 
     <!-- Vista previa: el mismo pop up de detalle que ve el cliente en la tienda -->
     @if (vistaPrevia(); as t) {
       <app-catalogo-detalle [tarjeta]="t" (cerrado)="vistaPrevia.set(null)" />
+    }
+
+    @if (lista(); as tipo) {
+      <app-lista-whatsapp [tipo]="tipo" [productos]="productos()" (cerrado)="lista.set(null)" />
     }
 
     <a class="a-fab" routerLink="nuevo"><app-icono nombre="mas" /> Nuevo</a>
@@ -161,6 +183,11 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
       </div>
     </dialog>
   `,
+  styles: `
+    .a-inv-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .a-inv-barra .a-opciones--stock { margin-bottom: 0; }
+    .a-inv-listas { display: flex; flex-wrap: wrap; gap: 8px; }
+  `,
 })
 export class ProductosLista {
   private readonly datos = inject(AdminDatos);
@@ -169,6 +196,8 @@ export class ProductosLista {
   protected readonly columnas = COLUMNAS;
   protected readonly dinero = dinero;
   protected readonly productos = signal<ProductoConModelo[]>([]);
+  /** Unidades vendidas por producto (ventas registradas) */
+  private readonly vendidosMapa = signal<Map<string, number>>(new Map());
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
   protected readonly busqueda = signal('');
@@ -183,6 +212,7 @@ export class ProductosLista {
       total: l.length,
       enStock: l.filter((p) => p.cantidad > 0).length,
       sinStock: l.filter((p) => p.cantidad === 0).length,
+      vendidosOSin: l.filter((p) => this.enVendidos(p)).length,
       destacados: l.filter((p) => p.destacado && p.visible && p.cantidad > 0 && p.modelos.activo).length,
     };
   });
@@ -191,7 +221,8 @@ export class ProductosLista {
   private readonly buscados = computed(() => {
     const terminos = normalizar(this.busqueda()).split(/\s+/).filter(Boolean);
     const vista = this.vista();
-    const deLaVista = this.productos().filter((p) => (vista === 'stock' ? p.cantidad > 0 : p.cantidad === 0));
+    // "Vendidos / sin stock": lo que tiene alguna venta registrada (aunque le quede stock) o se quedó en 0
+    const deLaVista = this.productos().filter((p) => (vista === 'stock' ? p.cantidad > 0 : this.enVendidos(p)));
     if (!terminos.length) return deLaVista;
     return deLaVista.filter((p) => {
       const texto = normalizar(
@@ -211,9 +242,14 @@ export class ProductosLista {
     const chips = [{ valor: 'Todas', cantidad: l.length }];
     orden.forEach((c, i) => {
       chips.push({ valor: c, cantidad: l.filter((p) => p.modelos.categoria === c).length });
-      // "Usados" va después de la primera categoría (iPhone), como en la tienda
-      if (i === 0 && this.productos().some((p) => p.condicion === 'Usado')) {
-        chips.push({ valor: USADOS, cantidad: l.filter((p) => p.condicion === 'Usado').length });
+      // "Nuevos" y "Usados" van después de la primera categoría (iPhone), como en la tienda
+      if (i === 0) {
+        if (this.productos().some((p) => p.condicion !== 'Usado')) {
+          chips.push({ valor: NUEVOS, cantidad: l.filter((p) => p.condicion !== 'Usado').length });
+        }
+        if (this.productos().some((p) => p.condicion === 'Usado')) {
+          chips.push({ valor: USADOS, cantidad: l.filter((p) => p.condicion === 'Usado').length });
+        }
       }
     });
     return chips;
@@ -222,7 +258,7 @@ export class ProductosLista {
   protected readonly filtrados = computed(() => {
     const cat = this.categoria();
     return this.buscados().filter((p) =>
-      cat === 'Todas' ? true : cat === USADOS ? p.condicion === 'Usado' : p.modelos.categoria === cat,
+      cat === 'Todas' ? true : cat === USADOS ? p.condicion === 'Usado' : cat === NUEVOS ? p.condicion !== 'Usado' : p.modelos.categoria === cat,
     );
   });
 
@@ -236,9 +272,23 @@ export class ProductosLista {
     precio: (p) => (p.precio === null ? null : p.precio_moneda === 'ARS' ? p.precio / (this.dolar.tc() ?? 1) : p.precio),
   });
   protected readonly ordenados = computed(() => this.orden.aplicar(this.filtrados()));
+  /** De a 15 por página; vuelve a la 1 al cambiar búsqueda, vista, categoría u orden */
+  protected readonly pag = new Paginacion(this.ordenados, () => [
+    this.busqueda(), this.vista(), this.categoria(), this.orden.clave(), this.orden.direccion(),
+  ]);
+
+  protected vendidos(p: ProductoConModelo): number {
+    return this.vendidosMapa().get(p.id) ?? 0;
+  }
+
+  private enVendidos(p: ProductoConModelo): boolean {
+    return p.cantidad === 0 || this.vendidos(p) > 0;
+  }
 
   /** Producto que se está viendo como en la tienda (null = pop up cerrado) */
   protected readonly vistaPrevia = signal<Tarjeta | null>(null);
+  /** Lista de precios para copiar y mandar que se está armando (null = pop up cerrado) */
+  protected readonly lista = signal<TipoLista | null>(null);
 
   constructor() {
     this.cargar();
@@ -287,7 +337,13 @@ export class ProductosLista {
   private async cargar(): Promise<void> {
     this.cargando.set(true);
     try {
-      this.productos.set(await this.datos.productos());
+      const [productos, vendidos] = await Promise.all([
+        this.datos.productos(),
+        // si falla, la lista igual se muestra (sin el dato de vendidos)
+        this.datos.vendidosPorProducto().catch(() => new Map<string, number>()),
+      ]);
+      this.productos.set(productos);
+      this.vendidosMapa.set(vendidos);
       this.error.set('');
     } catch (e) {
       this.error.set((e as Error).message);

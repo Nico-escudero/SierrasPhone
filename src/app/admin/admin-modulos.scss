@@ -164,6 +164,30 @@
     font-weight: 700;
 }
 
+// Cliente elegido (venta y reserva): nombre y datos arriba, "Cambiar" abajo a todo el ancho
+.a-cliente-elegido {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 14px;
+    background: var(--sp-arena);
+}
+.a-cliente-elegido__datos {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    strong { font-size: 15px; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+    span { font-size: 13px; color: var(--a-medio); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+}
+.a-cliente-elegido__cambiar {
+    width: 100%;
+    justify-content: center;
+    background: var(--sp-papel);
+    color: var(--sp-tinta);
+    border-color: var(--sp-tinta);
+}
+
 .a-colores {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
@@ -303,6 +327,7 @@
     align-items: center;
     gap: 12px 20px;
     label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    label.a-interruptor--off { opacity: 0.5; cursor: not-allowed; }
 }
 
 // Botón cuadrado con ícono (ver tienda, salir)

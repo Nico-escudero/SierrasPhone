@@ -6,20 +6,12 @@ import { VentaCompleta } from '../gestion-datos';
 import { Icono } from '../icono';
 import { htmlComprobante } from './comprobante';
 import { aUsd } from './ventas-stats';
-import { dinero } from './ventas-util';
+import { dinero, iconoPago } from './ventas-util';
 
 /** Fecha de la venta (si se cargó "sin fecha", la de registro) */
 export function fechaVenta(v: VentaCompleta): Date {
   return new Date(v.fecha ?? v.creado_en);
 }
-
-const ICONO_PAGO: Record<string, string> = {
-  Efectivo: 'egreso',
-  'Efectivo USD': 'egreso',
-  Transferencia: 'tarjeta',
-  USDT: 'tarjeta',
-  Canje: 'canje',
-};
 
 @Component({
   selector: 'app-venta-detalle',
@@ -235,9 +227,7 @@ export class VentaDetalle {
     return this.nombres().get(userId) ?? 'Admin';
   }
 
-  protected iconoPago(metodo: string): string {
-    return ICONO_PAGO[metodo] ?? 'tarjeta';
-  }
+  protected readonly iconoPago = iconoPago;
 
   /** Comprobante para el cliente, en una ventana lista para imprimir o guardar en PDF */
   protected imprimir(): void {

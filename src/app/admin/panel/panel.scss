@@ -30,7 +30,6 @@
 }
 
 .a-logo { display: flex; justify-content: center; padding: 0 10px; img { display: block; height: 34px; width: auto; } }
-.a-lateral__sub { margin: 6px 10px 26px; font-size: 13px; color: var(--a-suave); }
 
 .a-menu {
     display: grid;
@@ -50,6 +49,23 @@
         &:hover { background: var(--a-hover); }
         &.activo { background: var(--sp-tinta); color: var(--sp-papel); }
     }
+}
+
+// Productos con stock que no se ven en la tienda (junto a "Inventario")
+.a-menu__contador {
+    margin-left: auto;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    display: inline-grid;
+    place-items: center;
+    background: var(--sp-error);
+    color: var(--sp-papel);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
 }
 
 .a-lateral__pie { margin-top: auto; display: grid; gap: 2px; }

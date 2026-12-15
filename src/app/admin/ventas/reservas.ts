@@ -3,28 +3,30 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Cliente, Moneda, Reserva } from '../../core/tipos';
 import { normalizar } from '../../core/texto';
 import { GestionDatos, ReservaEditable } from '../gestion-datos';
+import { ClienteForm } from '../clientes/cliente-form';
+import { filtrarClientes } from '../clientes/clientes-lista';
 import { Icono } from '../icono';
-import { aLocalInput, dinero } from './ventas-util';
+import { aLocalDia, aLocalInput, dinero } from './ventas-util';
 
 const CLAVE_OCULTA = 'sp-reservas-oculta';
 const DIA = 86400000;
 
-/** "En 71 horas y 26 minutos" / "Hace 2 días" */
+/** Días enteros (calendario local) entre hoy y la fecha: 0 = hoy, 1 = mañana, -1 = ayer */
+function diasHasta(fecha: Date, ahora: number): number {
+  const a = new Date(fecha);
+  a.setHours(0, 0, 0, 0);
+  const b = new Date(ahora);
+  b.setHours(0, 0, 0, 0);
+  return Math.round((a.getTime() - b.getTime()) / DIA);
+}
+
+/** Cuenta regresiva por días (las reservas no tienen hora): "Hoy" / "Mañana" / "En 3 días" / "Hace 2 días" */
 export function cuentaRegresiva(fecha: Date, ahora: number): string {
-  const ms = fecha.getTime() - ahora;
-  const abs = Math.abs(ms);
-  const min = Math.floor(abs / 60000);
-  const horas = Math.floor(min / 60);
-  const resto = min % 60;
-  let texto: string;
-  if (min < 1) texto = 'menos de un minuto';
-  else if (horas === 0) texto = `${min} minuto${min === 1 ? '' : 's'}`;
-  else if (horas < 72) texto = `${horas} hora${horas === 1 ? '' : 's'}${resto ? ` y ${resto} minuto${resto === 1 ? '' : 's'}` : ''}`;
-  else {
-    const dias = Math.round(horas / 24);
-    texto = `${dias} días`;
-  }
-  return ms >= 0 ? `En ${texto}` : `Hace ${texto}`;
+  const dias = diasHasta(fecha, ahora);
+  if (dias === 0) return 'Hoy';
+  if (dias === 1) return 'Mañana';
+  if (dias === -1) return 'Ayer';
+  return dias > 0 ? `En ${dias} días` : `Hace ${-dias} días`;
 }
 
 function csv(valor: unknown): string {
@@ -34,7 +36,7 @@ function csv(valor: unknown): string {
 
 @Component({
   selector: 'app-reservas',
-  imports: [Icono, NgTemplateOutlet],
+  imports: [Icono, NgTemplateOutlet, ClienteForm],
   template: `
     <section class="a-tarjeta a-reservas" aria-labelledby="reservas-titulo">
       <div class="a-reservas__cabeza">
@@ -120,7 +122,7 @@ function csv(valor: unknown): string {
       <li class="a-reserva" [class.a-reserva--pasada]="pasada" [class.a-reserva--cumplida]="r.estado === 'cumplida'"
         [class.a-reserva--borrador]="r.borrador">
         <div class="a-reserva__arriba">
-          <time class="a-reserva__hora" [attr.datetime]="r.fecha">{{ hora(r) }}</time>
+          <time class="a-reserva__hora" [attr.datetime]="r.fecha" [title]="'Llega el ' + llegadaLarga(r)">{{ llegada(r) }}</time>
           @if (r.borrador) { <span class="a-reservas__chip">Borrador</span> }
           @if (r.estado === 'cumplida') { <span class="a-pastilla a-pastilla--usado">Cumplida</span> }
         </div>
@@ -173,16 +175,46 @@ function csv(valor: unknown): string {
         </label>
         <div class="a-fila">
           <label class="a-campo">
-            Fecha y hora *
-            <input class="a-input" type="datetime-local" [value]="fecha()" (input)="fecha.set($any($event.target).value)" required />
+            Fecha de llegada *
+            <input class="a-input" type="date" aria-describedby="reserva-llegada-ayuda" [value]="fecha()"
+              (input)="fecha.set($any($event.target).value)" required />
+            <span id="reserva-llegada-ayuda" class="a-ayuda">Día en que llega el producto reservado.</span>
           </label>
-          <label class="a-campo">
-            Cliente
-            <select class="a-input" [value]="clienteId() ?? ''" (change)="clienteId.set($any($event.target).value || null)">
-              <option value="">Sin cliente</option>
-              @for (c of clientes(); track c.id) { <option [value]="c.id">{{ c.nombre }} · {{ c.dni }}</option> }
-            </select>
-          </label>
+          <div class="a-campo">
+            <span id="reserva-cliente-titulo">Cliente</span>
+            @if (cliente(); as c) {
+              <div class="a-cliente-elegido">
+                <div class="a-cliente-elegido__datos">
+                  <strong>{{ c.nombre }}</strong>
+                  <span>DNI {{ c.dni }}{{ c.celular ? ' · ' + c.celular : '' }}</span>
+                </div>
+                <button class="a-btn a-btn--chico a-cliente-elegido__cambiar" type="button" (click)="clienteId.set(null)"
+                  [attr.aria-label]="'Cambiar cliente (' + c.nombre + ')'">Cambiar</button>
+              </div>
+            } @else {
+              <div class="a-buscador">
+                <input class="a-input" type="search" autocomplete="off" placeholder="Buscar por nombre o DNI…"
+                  aria-labelledby="reserva-cliente-titulo" role="combobox" aria-controls="sug-clientes-reserva" aria-autocomplete="list"
+                  [attr.aria-expanded]="clienteAbierto() && sugClientes().length > 0"
+                  [value]="busquedaCliente()" (input)="busquedaCliente.set($any($event.target).value); clienteAbierto.set(true)"
+                  (keydown.enter)="$event.preventDefault(); sugClientes()[0] && elegirCliente(sugClientes()[0])"
+                  (focus)="clienteAbierto.set(true)" (blur)="cerrarClientes()" />
+                @if (clienteAbierto() && sugClientes().length) {
+                  <ul id="sug-clientes-reserva" class="a-sugerencias" role="listbox" aria-label="Clientes">
+                    @for (c of sugClientes(); track c.id) {
+                      <li role="option" aria-selected="false" (mousedown)="$event.preventDefault(); elegirCliente(c)">
+                        <span>{{ c.nombre }}</span><small>DNI {{ c.dni }}</small>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+              <span class="a-ayuda">
+                @if (busquedaCliente().trim() && !sugClientes().length) { No hay clientes con ese dato. }
+                <button class="a-btn a-btn--texto a-btn--chico" type="button" (click)="abrirNuevoCliente()"><app-icono nombre="mas" [tam]="14" /> Cargar cliente nuevo</button>
+              </span>
+            }
+          </div>
         </div>
         <label class="a-campo">
           Detalle
@@ -218,11 +250,23 @@ function csv(valor: unknown): string {
         </div>
       </form>
     </dialog>
+
+    <!-- Cliente nuevo: pop up encima de la reserva (fuera de su <form>: el de cliente tiene el suyo) -->
+    <dialog #dialogoCliente class="a-dialogo a-dialogo--form" aria-labelledby="reserva-nuevo-cliente" (close)="nuevoCliente.set(false)">
+      <div class="a-dialogo__cabeza">
+        <h2 id="reserva-nuevo-cliente">Nuevo cliente</h2>
+        <button class="a-icono-btn" type="button" aria-label="Cerrar" (click)="dialogoCliente.close()"><app-icono nombre="cerrar" /></button>
+      </div>
+      @if (nuevoCliente()) {
+        <app-cliente-form [sugerido]="busquedaCliente()" (guardado)="clienteCreado($event)" (cancelar)="dialogoCliente.close()" />
+      }
+    </dialog>
   `,
 })
 export class Reservas {
   private readonly datos = inject(GestionDatos);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  private readonly dialogoCliente = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoCliente');
 
   protected readonly dinero = dinero;
   protected readonly reservas = signal<Reserva[]>([]);
@@ -242,6 +286,10 @@ export class Reservas {
   protected readonly titulo = signal('');
   protected readonly fecha = signal('');
   protected readonly clienteId = signal<string | null>(null);
+  /** Buscador de cliente: los resultados aparecen recién al escribir */
+  protected readonly busquedaCliente = signal('');
+  protected readonly clienteAbierto = signal(false);
+  protected readonly nuevoCliente = signal(false);
   protected readonly descripcion = signal('');
   protected readonly etiqueta = signal('');
   protected readonly sena = signal<number | null>(null);
@@ -251,6 +299,10 @@ export class Reservas {
   protected readonly errorForm = signal('');
 
   private readonly clientesPorId = computed(() => new Map(this.clientes().map((c) => [c.id, c])));
+  protected readonly cliente = computed(() => (this.clienteId() ? (this.clientesPorId().get(this.clienteId()!) ?? null) : null));
+  protected readonly sugClientes = computed(() =>
+    this.busquedaCliente().trim() ? filtrarClientes(this.clientes(), this.busquedaCliente()).slice(0, 8) : [],
+  );
 
   private readonly filtradas = computed(() => {
     const terminos = normalizar(this.busqueda()).split(/\s+/).filter(Boolean);
@@ -326,15 +378,21 @@ export class Reservas {
     }
   }
 
-  /** Pasada = cumplida, o pendiente cuyo horario ya pasó hace más de una hora */
+  /** Pasada = cumplida, o pendiente cuyo día de llegada ya pasó (el día de llegada sigue siendo próxima) */
   protected esPasada(r: Reserva): boolean {
-    return r.estado === 'cumplida' || new Date(r.fecha).getTime() < this.ahora() - 3600000;
+    return r.estado === 'cumplida' || diasHasta(new Date(r.fecha), this.ahora()) < 0;
   }
 
-  protected hora(r: Reserva): string {
+  /** Fecha de llegada del producto para la tarjeta: "Llega mié 16/12" */
+  protected llegada(r: Reserva): string {
     const d = new Date(r.fecha);
-    const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
-    return this.esPasada(r) ? `${d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })} · ${hora}` : hora;
+    const dia = d.toLocaleDateString('es-AR', { weekday: 'short' }).replace('.', '');
+    const fecha = d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' });
+    return `Llega ${dia} ${fecha}`;
+  }
+
+  protected llegadaLarga(r: Reserva): string {
+    return new Date(r.fecha).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
   }
 
   protected regresiva(r: Reserva): string {
@@ -359,10 +417,11 @@ export class Reservas {
     this.conSena.set(conSena);
     this.editando.set(r ?? {});
     const manana = new Date(Date.now() + DIA);
-    manana.setMinutes(0, 0, 0);
     this.titulo.set(r?.titulo ?? '');
-    this.fecha.set(aLocalInput(r ? new Date(r.fecha) : manana));
+    this.fecha.set(aLocalDia(r ? new Date(r.fecha) : manana));
     this.clienteId.set(r?.cliente_id ?? null);
+    this.busquedaCliente.set('');
+    this.clienteAbierto.set(false);
     this.descripcion.set(r?.descripcion ?? '');
     this.etiqueta.set(r?.etiqueta ?? (conSena ? 'seña' : ''));
     this.sena.set(r?.sena === null || r?.sena === undefined ? null : Number(r.sena));
@@ -372,11 +431,35 @@ export class Reservas {
     this.dialogo().nativeElement.showModal();
   }
 
+  protected elegirCliente(c: Cliente): void {
+    this.clienteId.set(c.id);
+    this.busquedaCliente.set('');
+    this.clienteAbierto.set(false);
+  }
+
+  protected cerrarClientes(): void {
+    setTimeout(() => this.clienteAbierto.set(false), 120);
+  }
+
+  /** Abre el pop up de cliente nuevo (precarga lo que se buscó: DNI o nombre) */
+  protected abrirNuevoCliente(): void {
+    this.clienteAbierto.set(false);
+    this.nuevoCliente.set(true);
+    this.dialogoCliente().nativeElement.showModal();
+  }
+
+  protected clienteCreado(c: Cliente): void {
+    this.clientes.update((l) => [...l, c]);
+    this.elegirCliente(c);
+    this.dialogoCliente().nativeElement.close();
+  }
+
   protected async guardar(): Promise<void> {
     const titulo = this.titulo().trim();
     if (!titulo) return this.errorForm.set('Poné un título (cliente o equipo).');
-    const fecha = new Date(this.fecha());
-    if (!this.fecha() || Number.isNaN(fecha.getTime())) return this.errorForm.set('Elegí fecha y hora.');
+    // solo día: se guarda al mediodía local para que ningún huso horario lo corra de fecha
+    const fecha = new Date(`${this.fecha()}T12:00`);
+    if (!this.fecha() || Number.isNaN(fecha.getTime())) return this.errorForm.set('Elegí la fecha de llegada del producto.');
     if (this.conSena() && !this.sena()) return this.errorForm.set('Cargá el monto del pago adelantado.');
     const datos: ReservaEditable = {
       titulo,
@@ -420,11 +503,11 @@ export class Reservas {
     this.cambiar(r, { estado: hecho ? 'cumplida' : 'pendiente' });
   }
 
-  /** Pasa la reserva a mañana (si ya pasó) o un día más adelante, a la misma hora */
+  /** Pasa la reserva a mañana (si ya pasó) o un día más adelante */
   protected posponer(r: Reserva): void {
     const d = new Date(r.fecha);
     const base = new Date(Math.max(d.getTime(), this.ahora()));
-    base.setHours(d.getHours(), d.getMinutes(), 0, 0);
+    base.setHours(12, 0, 0, 0);
     this.cambiar(r, { fecha: new Date(base.getTime() + DIA).toISOString(), estado: 'pendiente' });
   }
 
@@ -442,13 +525,12 @@ export class Reservas {
   /** CSV para Excel (separado por ; y con BOM para que respete los acentos) */
   protected exportar(): void {
     const filas = [
-      ['Fecha', 'Hora', 'Título', 'Cliente', 'DNI', 'Detalle', 'Etiqueta', 'Seña', 'Moneda', 'Estado', 'Borrador'],
+      ['Llega el', 'Título', 'Cliente', 'DNI', 'Detalle', 'Etiqueta', 'Seña', 'Moneda', 'Estado', 'Borrador'],
       ...this.filtradas().map((r) => {
         const d = new Date(r.fecha);
         const c = r.cliente_id ? this.clientesPorId().get(r.cliente_id) : null;
         return [
           d.toLocaleDateString('es-AR'),
-          d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }),
           r.titulo,
           c?.nombre ?? '',
           c?.dni ?? '',

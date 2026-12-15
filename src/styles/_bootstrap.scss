@@ -1,0 +1,28 @@
+// Bootstrap recortado: solo lo que usa el sitio (antes se cargaba bootstrap.min.css completo por CDN).
+// - Base: variables CSS (:root), reboot y tipografía, que dan los estilos de base de todo el sitio y el admin.
+// - Menú: navbar, nav, offcanvas, transitions y container-fluid (header de app.html).
+// - .btn: lo usa plan-canje.html (encima de sus propios estilos).
+// - Utilidades: d-*, mb-*, px-*, visible, fixed-top y visually-hidden.
+// Si se agrega una clase de Bootstrap nueva en un template, sumar acá el módulo o la utilidad que la genera.
+
+@import "bootstrap/scss/functions";
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+
+@import "bootstrap/scss/root";
+@import "bootstrap/scss/reboot";
+@import "bootstrap/scss/type";
+@import "bootstrap/scss/containers";
+@import "bootstrap/scss/buttons";
+@import "bootstrap/scss/transitions";
+@import "bootstrap/scss/nav";
+@import "bootstrap/scss/navbar";
+@import "bootstrap/scss/offcanvas";
+@import "bootstrap/scss/helpers/position";
+@import "bootstrap/scss/helpers/visually-hidden";
+
+$utilities: map-get-multiple($utilities, ("display", "margin-bottom", "padding-x", "visibility"));
+@import "bootstrap/scss/utilities/api";

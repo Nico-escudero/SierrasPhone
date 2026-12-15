@@ -30,6 +30,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     // Ventas: lo mismo con las acciones rápidas (position: fixed, escondidas a la derecha): durante la entrada
     // quedaban relativas a la página y, al estar corridas fuera de pantalla, generaban un scroll horizontal.
     .a-main > router-outlet + app-admin-analiticas,
+    .a-main > router-outlet + app-admin-tecnico-proceso,
     .a-main > router-outlet + app-admin-ventas { animation-name: a-aparecer; }
     .a-proceso-mate { animation: a-subir 420ms $sale 160ms backwards; }
 

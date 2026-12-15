@@ -45,7 +45,7 @@ const POR_TANDA = 12;
   selector: 'app-catalogo',
   standalone: false,
   templateUrl: './catalogo.html',
-  styleUrls: ['./catalogo.scss', './catalogo-estados.scss', './catalogo-mobile.scss', './catalogo-animaciones.scss'],
+  styleUrls: ['./catalogo.scss', './catalogo-panel.scss', './catalogo-estados.scss', './catalogo-mobile.scss', './catalogo-animaciones.scss'],
 })
 export class Catalogo {
   private readonly esNavegador = isPlatformBrowser(inject(PLATFORM_ID));
@@ -301,8 +301,8 @@ export class Catalogo {
     const q = this.filtros().q.trim();
     return linkWhatsapp(
       q
-        ? `Hola SierrasPhone! Estoy buscando ${q}. ¿Lo tienen o lo pueden conseguir?`
-        : 'Hola SierrasPhone! Quiero consultar por un equipo que no encontré en el catálogo.',
+        ? `Hola SierrasPhone! Vengo desde la página web y estoy buscando ${q}. ¿Lo tienen o lo pueden conseguir?`
+        : 'Hola SierrasPhone! Vengo desde la página web y quiero consultar por un equipo que no encontré en el catálogo.',
     );
   });
 }

@@ -4,7 +4,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
 import { SECCIONES, SeccionActiva } from './seccion-activa';
-import { WHATSAPP_URL } from './horario';
+import { WHATSAPP_WEB_URL } from './horario';
 
 /** Debajo de esta altura el nav siempre se ve (arriba de la página / hero) */
 const ZONA_SIEMPRE_VISIBLE = 120;
@@ -23,7 +23,7 @@ export class App {
   protected readonly secciones = SECCIONES;
   private readonly seccionActiva = inject(SeccionActiva);
   protected readonly seccion = this.seccionActiva.id;
-  protected readonly whatsapp = WHATSAPP_URL;
+  protected readonly whatsapp = WHATSAPP_WEB_URL;
 
   /** En /admin no se muestran el loader, la barra de navegación ni el footer de la tienda */
   protected readonly enAdmin = toSignal(

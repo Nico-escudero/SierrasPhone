@@ -1,6 +1,6 @@
 // Lógica pura del catálogo: agrupar filas de productos_tienda en tarjetas, filtrar y ordenar.
 
-import { CATEGORIAS, Condicion, ProductoTienda } from '../core/tipos';
+import { CATEGORIAS, COLOR_UNICO, Condicion, ProductoTienda } from '../core/tipos';
 import { normalizar, ordenarCapacidades } from '../core/texto';
 import { WHATSAPP_URL } from '../horario';
 
@@ -218,6 +218,6 @@ export function mensajeConsulta(nombre: string, capacidad: string | null, color:
     producto += ' usado';
     if (usado.bateria != null) producto += `, batería ${usado.bateria} %`;
   }
-  if (color) producto += `, color ${color}`;
-  return `Hola SierrasPhone! Quiero consultar por ${producto}. ¿Me pasan precio y disponibilidad?`;
+  if (color && color !== COLOR_UNICO) producto += `, color ${color}`;
+  return `Hola SierrasPhone! Vengo desde la página web y quiero consultar por ${producto}. ¿Me pasan precio y disponibilidad?`;
 }

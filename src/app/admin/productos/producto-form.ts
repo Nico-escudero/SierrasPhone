@@ -193,14 +193,31 @@ export interface ProductoGuardado {
               </label>
               <label class="a-campo">
                 <span>Notas internas <small class="a-ayuda">(no se muestran en la tienda)</small></span>
-                <textarea class="a-input" rows="2" [value]="notas()" (input)="notas.set($any($event.target).value)"></textarea>
+                <textarea class="a-input" rows="2" [value]="notas()" (input)="notas.set($any($event.target).value)"
+                  [attr.placeholder]="enTecnico() ? 'Qué tiene y qué hay que hacerle (se ve en Servicio técnico)' : null"></textarea>
               </label>
+              @if (enDescuento()) {
+                <div class="a-campo a-campo--descuento a-revelar">
+                  <label for="precio-descuento">Precio con descuento <small class="a-ayuda">(precio final, en {{ precioMoneda() === 'USD' ? 'US$' : '$ ARS' }})</small></label>
+                  <input id="precio-descuento" class="a-input" type="number" inputmode="decimal" min="0" step="0.01"
+                    [attr.placeholder]="precio() !== null ? 'Menos de ' + precio() : '0,00'"
+                    [value]="precioDescuento() ?? ''" (input)="precioDescuento.set(decimal($any($event.target).value))" />
+                </div>
+              }
               <div class="a-interruptores">
                 <label><input class="a-switch" type="checkbox" role="switch" [checked]="visible()"
                   (change)="visible.set($any($event.target).checked)" /> Visible en la tienda</label>
                 <label><input class="a-switch" type="checkbox" role="switch" [checked]="destacado()"
                   (change)="destacado.set($any($event.target).checked)" /> Destacado</label>
+                <label><input class="a-switch" type="checkbox" role="switch" [checked]="enDescuento()"
+                  (change)="enDescuento.set($any($event.target).checked)" /> En descuento</label>
+                <!-- Deshabilitado mientras el módulo Servicio técnico está en construcción -->
+                <label class="a-interruptor--off" title="Disponible cuando esté listo el módulo Servicio técnico">
+                  <input class="a-switch" type="checkbox" role="switch" disabled [checked]="enTecnico()" /> Va al técnico <small class="a-ayuda">(próximamente)</small></label>
               </div>
+              @if (enTecnico()) {
+                <p class="a-ayuda">Va a aparecer en “Servicio técnico” con lo que escribas en las notas internas. Mientras esté en el técnico no se muestra en la tienda.</p>
+              }
             </div>
           </section>
         </div>
@@ -272,6 +289,9 @@ export class ProductoForm {
   protected readonly notas = signal('');
   protected readonly visible = signal(true);
   protected readonly destacado = signal(false);
+  protected readonly enDescuento = signal(false);
+  protected readonly precioDescuento = signal<number | null>(null);
+  protected readonly enTecnico = signal(false);
 
   protected readonly modelo = computed(() => this.modelos().find((m) => m.id === this.modeloId()) ?? null);
 
@@ -334,6 +354,9 @@ export class ProductoForm {
         this.notas.set(p.notas ?? '');
         this.visible.set(p.visible);
         this.destacado.set(p.destacado);
+        this.precioDescuento.set(p.precio_descuento);
+        this.enDescuento.set(p.precio_descuento !== null);
+        this.enTecnico.set(p.en_tecnico);
       }
     } catch (e) {
       this.error.set((e as Error).message);
@@ -426,6 +449,13 @@ export class ProductoForm {
     if (precio !== null && precio < 0) return 'El precio no puede ser negativo.';
     const costo = this.costo();
     if (costo !== null && costo < 0) return 'El costo no puede ser negativo.';
+    if (this.enDescuento()) {
+      const d = this.precioDescuento();
+      if (precio === null) return 'Cargá el precio antes de ponerle descuento.';
+      if (d === null) return 'Cargá el precio con descuento.';
+      if (d < 0 || d >= precio) return 'El precio con descuento tiene que ser menor que el precio.';
+    }
+    if (this.enTecnico() && !this.notas().trim()) return 'Contá en las notas internas qué hay que hacerle en el técnico.';
     return null;
   }
 
@@ -456,6 +486,8 @@ export class ProductoForm {
         notas: this.notas().trim() || null,
         visible: this.visible(),
         destacado: this.destacado(),
+        precio_descuento: this.enDescuento() ? this.precioDescuento() : null,
+        en_tecnico: this.enTecnico(),
       });
       if (this.enDialogo()) {
         const color = m.modelo_colores.find((c) => c.id === this.colorId());

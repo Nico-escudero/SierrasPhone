@@ -32,18 +32,6 @@
 .a-cliente-form { display: grid; gap: 14px; }
 .a-cliente-form__acciones { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
 
-// Avatar con inicial (clientes)
-.a-avatar {
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--sp-arena);
-    font-weight: 700;
-}
-
 // Etiqueta que solo se ve en mobile (en desktop la da la cabecera de la tabla)
 .a-etiqueta-m { font-size: 12px; color: var(--a-suave); @media (min-width: $mobile) { display: none; } }
 
@@ -252,7 +240,8 @@
     span { display: none; }
     &:hover { transform: translateX(0) scale(1.06); }
 }
-.a-wa:hover .a-wa__btn, .a-wa__btn:focus-visible {
+// abierto: por el mouse en el borde (panel.ts, zona segura), hover directo o foco de teclado
+.a-wa--abierto .a-wa__btn, .a-wa:hover .a-wa__btn, .a-wa__btn:focus-visible {
     transform: translateX(0);
     transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -301,11 +290,31 @@
 .c-vend-sub { margin-top: 2px; }
 @media (min-width: 1440px) { .c-vend-sub { display: none; } }
 .c-cli { min-width: 0; overflow-wrap: anywhere; }
-.c-pago { // métodos largos ("Transf. MercadoPago · …"): máx. 2 líneas, el resto en el title
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
+.c-pago { // un chip ícono + texto corto por método; el detalle completo va en el title
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
     min-width: 0;
 }
+.a-pago-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--a-hover);
+    color: var(--a-medio);
+    font-size: 12px;
+    line-height: 1.4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .c-estado { min-width: 0; }
+
+// Inventario: marca de equipo en el técnico (lleva al módulo)
+.a-pastilla--tecnico { display: inline-block; margin-top: 4px; background: #f2c94c; color: #3d2e00; text-decoration: none; }
+// Formulario de producto: precio con descuento
+.a-campo--descuento { max-width: 260px; }

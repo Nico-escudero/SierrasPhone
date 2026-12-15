@@ -28,3 +28,36 @@ export function descripcionProducto(p: ProductoConModelo): string {
   const nombre = [p.modelos.nombre, p.capacidad].filter(Boolean).join(' ');
   return `${nombre} · ${p.modelo_colores.nombre}${p.condicion === 'Usado' ? ' (Usado)' : ''}`;
 }
+
+/** Ícono de cada método de pago (nombres de <app-icono>) */
+export const ICONO_PAGO: Record<string, string> = {
+  Efectivo: 'egreso',
+  'Efectivo USD': 'egreso',
+  Transferencia: 'tarjeta',
+  USDT: 'moneda',
+  Canje: 'canje',
+};
+
+/** Texto corto que acompaña al ícono en los botones de método de pago */
+const CORTO_PAGO: Record<string, string> = {
+  Efectivo: 'Pesos',
+  'Efectivo USD': 'Dólares',
+  Transferencia: 'Transf.',
+  USDT: 'USDT',
+  Canje: 'Canje',
+};
+
+export function iconoPago(metodo: string): string {
+  return ICONO_PAGO[metodo] ?? 'tarjeta';
+}
+
+export function cortoPago(metodo: string): string {
+  return CORTO_PAGO[metodo] ?? metodo;
+}
+
+/** Texto corto para el historial de ventas: la transferencia muestra la cuenta */
+const LISTA_PAGO: Record<string, string> = { Efectivo: 'Pesos', 'Efectivo USD': 'USD', Transferencia: 'Transf.' };
+
+export function etiquetaPagoLista(metodo: string, cuenta?: string | null): string {
+  return cuenta ?? LISTA_PAGO[metodo] ?? metodo;
+}

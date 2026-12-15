@@ -11,7 +11,7 @@ import { ClienteForm } from '../clientes/cliente-form';
 import { ProductoForm, ProductoGuardado } from '../productos/producto-form';
 import { filtrarClientes } from '../clientes/clientes-lista';
 import { limpiarSerie } from '../serie';
-import { aLocalInput, descripcionProducto, dinero } from './ventas-util';
+import { aLocalInput, cortoPago, descripcionProducto, dinero, iconoPago } from './ventas-util';
 
 interface ItemCarrito {
   /** Clave estable para la lista */
@@ -210,9 +210,13 @@ interface PagoCarga {
             <h2><app-icono nombre="persona" /> Cliente</h2>
           </div>
           @if (cliente(); as c) {
-            <div class="a-elegido">
-              <span>{{ c.nombre }} <small class="a-ayuda">· DNI {{ c.dni }}{{ c.celular ? ' · ' + c.celular : '' }}</small></span>
-              <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="clienteId.set(null)">Cambiar</button>
+            <div class="a-cliente-elegido">
+              <div class="a-cliente-elegido__datos">
+                <strong>{{ c.nombre }}</strong>
+                <span>DNI {{ c.dni }}{{ c.celular ? ' · ' + c.celular : '' }}</span>
+              </div>
+              <button class="a-btn a-btn--chico a-cliente-elegido__cambiar" type="button" (click)="clienteId.set(null)"
+                [attr.aria-label]="'Cambiar cliente (' + c.nombre + ')'">Cambiar</button>
             </div>
           } @else {
             <div class="a-buscador">
@@ -244,8 +248,9 @@ interface PagoCarga {
           <h2 class="a-venta__titulo"><span><app-icono nombre="tarjeta" /> Métodos de pago</span></h2>
           <div class="a-chips a-chips--envolver" role="group" aria-label="Agregar método de pago">
             @for (m of metodos; track m.metodo) {
-              <button type="button" (click)="agregarPago(m.metodo, m.moneda)">
-                <app-icono nombre="mas" [tam]="12" /> {{ m.metodo }} <span>{{ m.moneda }}</span>
+              <button type="button" (click)="agregarPago(m.metodo, m.moneda)"
+                [title]="'Agregar ' + m.metodo + ' (' + m.moneda + ')'" [attr.aria-label]="'Agregar ' + m.metodo + ' en ' + m.moneda">
+                <app-icono [nombre]="iconoPago(m.metodo)" [tam]="14" /> {{ cortoPago(m.metodo) }}
               </button>
             }
           </div>
@@ -388,6 +393,8 @@ export class VentaForm implements OnInit {
   protected readonly canjeClave = signal<number | null>(null);
 
   protected readonly metodos = METODOS_PAGO;
+  protected readonly iconoPago = iconoPago;
+  protected readonly cortoPago = cortoPago;
   protected readonly dinero = dinero;
 
   protected readonly cargando = signal(true);

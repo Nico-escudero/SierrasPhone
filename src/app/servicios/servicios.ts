@@ -10,5 +10,5 @@ import { WHATSAPP_URL } from '../horario';
 export class Servicios {
   // Abre WhatsApp con el mensaje ya escrito
   protected readonly consultar =
-    WHATSAPP_URL + '?text=' + encodeURIComponent('Hola! Quiero consultar por el servicio técnico.');
+    WHATSAPP_URL + '?text=' + encodeURIComponent('Hola SierrasPhone! Vengo desde la página web y quiero consultar por el servicio técnico.');
 }

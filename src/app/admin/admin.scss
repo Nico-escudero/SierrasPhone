@@ -209,7 +209,6 @@ textarea.a-input { min-height: 80px; resize: vertical; }
 }
 
 // ---------- Listas ----------
-.a-filtros { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; .a-input { flex: 1 1 240px; width: auto; } }
 
 .a-chips {
     display: flex;
@@ -253,3 +252,36 @@ textarea.a-input { min-height: 80px; resize: vertical; }
 }
 
 .a-vacio { padding: 40px 20px; text-align: center; color: var(--a-suave); }
+
+// ---------- Paginación de listas (paginacion.ts) ----------
+.a-paginador {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-top: 16px;
+}
+.a-paginador__info { font-size: 13px; color: var(--a-suave); font-variant-numeric: tabular-nums; }
+.a-paginador__botones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.a-paginador__btn {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0 10px;
+    border: 1px solid var(--sp-linea-2);
+    border-radius: 999px;
+    background: var(--sp-papel);
+    color: var(--sp-tinta);
+    font: 600 14px 'Archivo', sans-serif;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+    &[aria-current='page'] { @include presionado; }
+    &:disabled { opacity: 0.4; cursor: default; }
+    &[aria-current='page']:disabled { opacity: 1; }
+    @media (hover: hover) and (pointer: fine) {
+        &:not(:disabled):not([aria-current='page']):hover { border-color: var(--sp-tinta); }
+    }
+}
+.a-paginador__salto { padding: 0 2px; color: var(--a-suave); }
+.a-tabla--cargando { opacity: 0.55; transition: opacity 150ms ease; }

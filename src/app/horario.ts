@@ -37,5 +37,8 @@ export function calcularEstado(ahora = new Date()): EstadoLocal {
 
 // Datos de contacto compartidos
 export const WHATSAPP_URL = 'https://wa.me/5492262322272';
+/** Botones genéricos: avisan que la consulta viene desde la web */
+export const WHATSAPP_WEB_URL =
+  WHATSAPP_URL + '?text=' + encodeURIComponent('Hola SierrasPhone! Vengo desde la página web y quiero hacer una consulta.');
 export const MAPS_URL = 'https://maps.app.goo.gl/L9KCo5FgrWXsVFeM8';
 export const INSTAGRAM_URL = 'https://www.instagram.com/sierrasphone/';

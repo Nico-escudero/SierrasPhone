@@ -2,7 +2,7 @@ import { Component, DestroyRef, computed, inject, input, signal } from '@angular
 import { Router, RouterLink } from '@angular/router';
 import { AdminDatos, ColorEditable, MAX_ENTRADA, TIPOS_IMAGEN } from '../admin-datos';
 import { procesarImagen } from '../procesar-imagen';
-import { CATEGORIAS } from '../../core/tipos';
+import { CATEGORIAS, COLOR_UNICO } from '../../core/tipos';
 import { urlImagen } from '../../core/imagenes';
 import { ordenarCapacidades } from '../../core/texto';
 
@@ -120,12 +120,12 @@ let siguienteClave = 1;
                     <div class="a-paso" style="gap:8px">
                       <div class="a-fila">
                         <label class="a-campo">
-                          Nombre del color
-                          <input class="a-input" type="text" placeholder="Plata" [value]="c.nombre"
+                          Nombre del color <small class="a-ayuda">(opcional)</small>
+                          <input class="a-input" type="text" [placeholder]="'Plata · si queda vacío: ' + nombreFinal(i)" [value]="c.nombre"
                             (input)="editarColor(i, { nombre: $any($event.target).value })" />
                         </label>
                         <label class="a-campo">
-                          Color
+                          Color <small class="a-ayuda">(opcional)</small>
                           <span style="display:flex;gap:6px;align-items:center">
                             <input type="color" [value]="c.hex ?? '#cccccc'" aria-label="Elegir color"
                               (input)="editarColor(i, { hex: $any($event.target).value.toUpperCase() })" />
@@ -342,8 +342,8 @@ export class ModeloForm {
     if (!archivo) return;
 
     const c = this.colores()[i];
-    if (!this.marca().trim() || !this.nombre().trim() || !c.nombre.trim()) {
-      this.editarColor(i, { errorFoto: 'Completá marca, nombre del modelo y nombre del color antes de subir la foto.' });
+    if (!this.marca().trim() || !this.nombre().trim()) {
+      this.editarColor(i, { errorFoto: 'Completá marca y nombre del modelo antes de subir la foto.' });
       return;
     }
     if (!TIPOS_IMAGEN.includes(archivo.type)) {
@@ -361,7 +361,7 @@ export class ModeloForm {
       // Recorta, centra en 1200×1200 y convierte a WebP; la vista previa muestra el resultado final
       const { blob } = await procesarImagen(archivo);
       this.colores.update((l) => l.map((x) => (x.clave === c.clave ? { ...x, previa: URL.createObjectURL(blob) } : x)));
-      const path = await this.datos.subirImagen(this.marca(), this.nombre(), c.nombre, blob, this.porVariante() ? c.variante : null);
+      const path = await this.datos.subirImagen(this.marca(), this.nombre(), this.nombreFinal(i), blob, this.porVariante() ? c.variante : null);
       if (c.imagen_path && c.imagen_path !== path) this.fotosViejas.push(c.imagen_path);
       // el color pudo moverse de índice mientras subía: se busca por clave
       this.colores.update((l) => l.map((x) => (x.clave === c.clave ? { ...x, imagen_path: path, imagen_actualizada: new Date().toISOString(), subiendo: false } : x)));
@@ -372,18 +372,30 @@ export class ModeloForm {
     }
   }
 
+  /**
+   * Nombre con el que se guarda el color: el escrito o, si quedó vacío, uno automático
+   * ("Único" si es el único color de su grupo; si no, "Opción N" según su posición en el grupo).
+   */
+  protected nombreFinal(i: number): string {
+    const colores = this.colores();
+    const c = colores[i];
+    if (!c) return '';
+    if (c.nombre.trim()) return c.nombre.trim();
+    const grupo = colores.filter((x) => !this.porVariante() || x.variante === c.variante);
+    return grupo.length === 1 ? COLOR_UNICO : `Opción ${grupo.indexOf(c) + 1}`;
+  }
+
   // ---------- Guardar ----------
   private validar(): string | null {
     if (!this.marca().trim()) return 'Completá la marca.';
     if (!this.nombre().trim()) return 'Completá el nombre del modelo.';
     if (!this.categoria().trim()) return 'Completá la categoría.';
     const colores = this.colores();
-    if (colores.some((c) => !c.nombre.trim())) return 'Hay un color sin nombre.';
     if (this.porVariante()) {
       if (!this.capacidades().length) return 'Agregá al menos un modelo compatible.';
       if (colores.some((c) => !c.variante || !this.capacidades().includes(c.variante))) return 'Hay colores sin modelo asignado.';
     }
-    const claves = colores.map((c) => `${this.porVariante() ? c.variante : ''}|${c.nombre.trim().toLowerCase()}`);
+    const claves = colores.map((c, i) => `${this.porVariante() ? c.variante : ''}|${this.nombreFinal(i).toLowerCase()}`);
     if (new Set(claves).size !== claves.length) {
       return this.porVariante() ? 'Hay dos colores con el mismo nombre en un mismo modelo.' : 'Hay dos colores con el mismo nombre.';
     }
@@ -411,7 +423,7 @@ export class ModeloForm {
         modeloId,
         this.colores().map((c, i) => ({
           id: c.id,
-          nombre: c.nombre.trim(),
+          nombre: this.nombreFinal(i),
           hex: c.hex,
           imagen_path: c.imagen_path,
           imagen_actualizada: c.imagen_actualizada,

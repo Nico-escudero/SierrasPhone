@@ -1,5 +1,9 @@
-import { Component, ElementRef, ViewEncapsulation, effect, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, ElementRef, ViewEncapsulation, afterNextRender, effect, inject, signal, viewChild } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { AdminDatos } from '../admin-datos';
 import { AuthService } from '../../core/auth';
 import { Icono } from '../icono';
 import { Dolar } from '../dolar';
@@ -11,6 +15,7 @@ const MODULOS = [
   { ruta: 'productos', texto: 'Inventario', icono: 'productos' },
   { ruta: 'modelos', texto: 'Plantillas', icono: 'modelos' },
   { ruta: 'ventas', texto: 'Ventas', icono: 'ventas' },
+  { ruta: 'tecnico', texto: 'Técnico', icono: 'tecnico' },
   { ruta: 'clientes', texto: 'Clientes', icono: 'clientes' },
   { ruta: 'staff', texto: 'Staff', icono: 'staff' },
   { ruta: 'analiticas', texto: 'Analíticas', icono: 'grafico' },
@@ -31,7 +36,11 @@ const MODULOS = [
 
         <nav class="a-menu" aria-label="Secciones del panel">
           @for (m of modulos; track m.ruta) {
-            <a [routerLink]="m.ruta" routerLinkActive="activo"><app-icono [nombre]="m.icono" /> {{ m.texto }}</a>
+            <a [routerLink]="m.ruta" routerLinkActive="activo"><app-icono [nombre]="m.icono" /> {{ m.texto }}
+              @if (m.ruta === 'productos' && datos.ocultos()) {
+                <span class="a-menu__contador" [title]="ocultosTexto()"><span aria-hidden="true">{{ datos.ocultos() }}</span><span class="a-oculto">({{ ocultosTexto() }})</span></span>
+              }
+            </a>
           }
         </nav>
 
@@ -81,8 +90,8 @@ const MODULOS = [
       <app-calculadora [abierta]="calcAbierta()" (cerrar)="cerrarCalc()" />
 
       <!-- WhatsApp: aparece al pasar el mouse por el borde derecho (en pantallas táctiles queda visible, chico) -->
-      <div class="a-wa">
-        <a class="a-wa__btn" [href]="whatsapp" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp al 249 400-1424">
+      <div class="a-wa" [class.a-wa--abierto]="waAbierto()">
+        <a #waBtn class="a-wa__btn" [href]="whatsapp" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp al 249 400-1424">
           <app-icono nombre="whatsapp" [tam]="28" /><span>WhatsApp</span>
         </a>
       </div>
@@ -102,13 +111,59 @@ export class Panel {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   protected readonly perfil = inject(PerfilService);
+  protected readonly datos = inject(AdminDatos);
   protected readonly modulos = MODULOS;
   protected readonly calcAbierta = signal(false);
   private readonly btnCalc = viewChild<ElementRef<HTMLButtonElement>>('btnCalc');
   protected readonly whatsapp = 'https://wa.me/5492494001424?text=Hola%20Nico%2C%20%C2%BFc%C3%B3mo%20est%C3%A1s%3F%20Tenemos%20un%20problema%20con%20la%20p%C3%A1gina.';
 
+  // ---------- Globo de WhatsApp: se abre al llegar al borde derecho ----------
+  private readonly documento = inject(DOCUMENT);
+  private readonly waBtn = viewChild<ElementRef<HTMLElement>>('waBtn');
+  protected readonly waAbierto = signal(false);
+  private timerWa: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * Con mouse: se abre al llegar al borde derecho (cualquier altura) y se queda abierto mientras el puntero
+   * esté en la "zona segura" (del globo hasta la esquina, con margen). Al salir espera un poco antes de
+   * esconderse, así se puede ir en diagonal desde el borde hasta el globo sin que se escape.
+   * (Mismo criterio que las acciones rápidas de Ventas.)
+   */
+  private seguirMouseWa = (e: PointerEvent): void => {
+    if (e.pointerType !== 'mouse') return;
+    const ancho = this.documento.documentElement.clientWidth;
+    const enBorde = e.clientX >= ancho - 28;
+    let enZona = false;
+    const btn = this.waBtn()?.nativeElement;
+    if (this.waAbierto() && btn) {
+      const z = btn.getBoundingClientRect();
+      const margen = 48;
+      enZona = e.clientX >= z.left - margen && e.clientY >= z.top - margen;
+    }
+    if (enBorde || enZona) {
+      if (this.timerWa) clearTimeout(this.timerWa);
+      this.timerWa = null;
+      this.waAbierto.set(true);
+    } else if (this.waAbierto() && !this.timerWa) {
+      this.timerWa = setTimeout(() => {
+        this.timerWa = null;
+        this.waAbierto.set(false);
+      }, 350);
+    }
+  };
+
   constructor() {
+    afterNextRender(() => this.documento.addEventListener('pointermove', this.seguirMouseWa, { passive: true }));
+    inject(DestroyRef).onDestroy(() => {
+      this.documento.removeEventListener('pointermove', this.seguirMouseWa);
+      if (this.timerWa) clearTimeout(this.timerWa);
+    });
     this.perfil.recargar();
+    // contador de productos ocultos del menú: se actualiza al entrar y en cada cambio de pantalla (las ventas mueven el stock)
+    this.datos.contarOcultos();
+    this.router.events
+      .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
+      .subscribe(() => this.datos.contarOcultos());
     // Si la sesión se cierra (en otra pestaña o porque venció), afuera
     effect(() => {
       if (this.auth.session() === null) {
@@ -117,6 +172,11 @@ export class Panel {
         });
       }
     });
+  }
+
+  protected ocultosTexto(): string {
+    const n = this.datos.ocultos();
+    return n === 1 ? '1 producto con stock no se ve en la tienda' : `${n} productos con stock no se ven en la tienda`;
   }
 
   protected alternarCalc(): void {

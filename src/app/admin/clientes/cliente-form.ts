@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterNextRender, inject, input, output, signal, viewChild } from '@angular/core';
 import { Cliente } from '../../core/tipos';
+import { capitalizarPalabras } from '../../core/texto';
 import { GestionDatos } from '../gestion-datos';
 
 /** Alta / edición de cliente. Se usa en Clientes (diálogo) y dentro de Nueva venta. */
@@ -82,7 +83,7 @@ export class ClienteForm {
 
   protected async guardar(): Promise<void> {
     const dni = this.dni().replace(/\D/g, '');
-    const nombre = this.nombre().trim().replace(/\s+/g, ' ');
+    const nombre = capitalizarPalabras(this.nombre().trim().replace(/\s+/g, ' '));
     const celular = this.celular().trim().replace(/[^\d+]/g, '');
     const instagram = limpiarInstagram(this.instagram());
 

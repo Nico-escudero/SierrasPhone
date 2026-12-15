@@ -1,5 +1,5 @@
 import { Component, DestroyRef, afterNextRender, inject, signal } from '@angular/core';
-import { INSTAGRAM_URL, MAPS_URL, WHATSAPP_URL, calcularEstado } from '../horario';
+import { INSTAGRAM_URL, MAPS_URL, WHATSAPP_WEB_URL, calcularEstado } from '../horario';
 
 @Component({
   selector: 'app-footer',
@@ -8,7 +8,7 @@ import { INSTAGRAM_URL, MAPS_URL, WHATSAPP_URL, calcularEstado } from '../horari
   styleUrl: './footer.scss',
 })
 export class Footer {
-  protected readonly whatsapp = WHATSAPP_URL;
+  protected readonly whatsapp = WHATSAPP_WEB_URL;
   protected readonly instagram = INSTAGRAM_URL;
   protected readonly maps = MAPS_URL;
   protected readonly anio = new Date().getFullYear();
