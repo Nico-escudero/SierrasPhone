@@ -66,8 +66,7 @@ const routes: Routes = [
           {
             path: 'tecnico',
             title: 'Servicio técnico · Panel',
-            // En construcción: la lista ya está en tecnico-lista.ts (TecnicoLista); cambiar acá al habilitarla
-            loadComponent: () => import('./admin/tecnico/tecnico-proceso').then((m) => m.TecnicoProceso),
+            loadComponent: () => import('./admin/tecnico/tecnico-lista').then((m) => m.TecnicoLista),
           },
           {
             path: 'clientes',

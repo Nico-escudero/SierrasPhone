@@ -1,0 +1,346 @@
+// Analíticas, segunda parte: productos más vendidos, podio de vendedores, métodos de pago,
+// categorías y días de la semana. Mismos tokens que analiticas.scss (las animaciones an-* están ahí).
+
+@use '../admin-tokens' as *;
+
+$sale: cubic-bezier(0.22, 1, 0.36, 1);
+
+// ---------- Productos más vendidos: el primero en grande, el resto numerado ----------
+.an-top {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    padding: 20px 20px 18px;
+    border-radius: 16px;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+    overflow: hidden;
+    isolation: isolate;
+    animation: an-subir 480ms $sale 160ms backwards;
+}
+// Número gigante de fondo, cortado por el borde
+.an-top__numero {
+    position: absolute;
+    right: 10px;
+    bottom: -0.22em;
+    z-index: -1;
+    font: 800 10rem/1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    color: rgba(248, 246, 241, 0.09);
+    pointer-events: none;
+}
+.an-top__etiqueta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: fit-content;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(248, 246, 241, 0.12);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+.an-top__nombre {
+    font: 800 1.7rem/1.1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    @media (max-width: 620px) { font-size: 1.4rem; }
+}
+.an-top__datos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 26px;
+    margin: 8px 0 0;
+    div { display: grid; gap: 1px; }
+    dt { font-size: 0.72rem; opacity: 0.65; }
+    dd { margin: 0; font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+}
+
+.an-top__resto {
+    display: grid;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: 34px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 4px;
+        border-bottom: 1px solid var(--sp-linea);
+        &:last-child { border-bottom: 0; padding-bottom: 0; }
+    }
+}
+.an-top__pos {
+    font: 800 1.15rem/1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    color: var(--a-suave);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.an-top__info {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    strong { font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    small { font-size: 0.76rem; color: var(--a-suave); font-variant-numeric: tabular-nums; }
+}
+.an-top__monto { font-variant-numeric: tabular-nums; font-size: 0.92rem; }
+// 2° y 3°: un poco más de presencia
+.an-top__fila--podio {
+    .an-top__pos {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 10px;
+        background: var(--sp-arena);
+        color: var(--sp-tinta);
+        font-size: 1rem;
+    }
+    .an-top__info strong { font-size: 1rem; }
+}
+
+// ---------- Vendedores: podio ----------
+.an-bloque--podio { display: flex; flex-direction: column; }
+
+.an-podio {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+    min-height: 300px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.an-podio__lugar {
+    flex: 1 1 0;
+    max-width: 210px;
+    min-width: 0;
+    display: grid;
+    gap: 10px;
+}
+
+.an-podio__persona {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    text-align: center;
+    min-width: 0;
+    small { font-size: 0.76rem; line-height: 1.35; color: var(--a-suave); font-variant-numeric: tabular-nums; }
+}
+
+.an-podio__foto {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 6px;
+    border-radius: 50%;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+    font: 700 1.3rem 'Archivo', sans-serif;
+    box-shadow: 0 0 0 3px var(--sp-papel), 0 0 0 4px var(--sp-linea-2);
+
+    img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+}
+.an-podio__medalla {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: grid;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 4px;
+    border-radius: 999px;
+    border: 2px solid var(--sp-papel);
+    background: var(--sp-arena);
+    color: var(--sp-tinta);
+    font: 800 0.8rem/1 'Archivo', sans-serif;
+}
+
+.an-podio__nombre {
+    max-width: 100%;
+    font-size: 0.95rem;
+    text-transform: capitalize;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.an-podio__monto {
+    font: 800 1.3rem/1.1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums;
+}
+
+// El escalón: crece desde abajo, más alto el primero
+.an-podio__escalon {
+    display: grid;
+    place-items: start center;
+    padding-top: 12px;
+    height: 70px;
+    border-radius: 14px 14px 4px 4px;
+    background: var(--sp-arena);
+    color: var(--a-medio);
+    font: 800 1.8rem/1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    transform-origin: bottom center;
+    animation: an-alzar 620ms $sale 200ms backwards;
+}
+
+.an-podio__lugar--1 {
+    .an-podio__foto { width: 96px; height: 96px; box-shadow: 0 0 0 3px var(--sp-papel), 0 0 0 5px var(--sp-tinta); }
+    .an-podio__medalla { min-width: 32px; height: 32px; background: var(--sp-tinta); color: var(--sp-papel); font-size: 0.9rem; }
+    .an-podio__monto { font-size: 1.6rem; }
+    .an-podio__escalon { height: 112px; background: var(--sp-tinta); color: var(--sp-papel); }
+}
+.an-podio__lugar--3 .an-podio__escalon { height: 48px; }
+
+.an-podio__pie {
+    margin: 14px 0 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--sp-linea);
+    font-size: 0.8rem;
+    color: var(--a-suave);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 420px) {
+    .an-podio { gap: 8px; min-height: 0; }
+    .an-podio__foto { width: 60px; height: 60px; }
+    .an-podio__lugar--1 .an-podio__foto { width: 76px; height: 76px; }
+}
+
+// ---------- Cómo pagan: fichas con el porcentaje en grande ----------
+.an-fichas {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li:not(.a-ayuda) {
+        display: grid;
+        align-content: start;
+        gap: 2px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--sp-hueso);
+        min-width: 0;
+    }
+    small { font-size: 0.75rem; color: var(--a-suave); font-variant-numeric: tabular-nums; }
+}
+.an-fichas__nombre { font-size: 0.8rem; font-weight: 600; color: var(--a-medio); }
+.an-fichas__pct {
+    font: 800 1.6rem/1.1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums;
+}
+.an-fichas__item--lider {
+    background: var(--sp-tinta) !important;
+    color: var(--sp-papel);
+    .an-fichas__nombre, small { color: inherit; opacity: 0.75; }
+}
+
+// ---------- Partes de un total (categorías): porcentaje grande a la izquierda ----------
+.an-partes {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: 74px minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--sp-linea);
+        &:first-child { padding-top: 0; }
+        &:last-child { border-bottom: 0; padding-bottom: 0; }
+    }
+    &--compacto li { padding: 7px 0; }
+}
+.an-partes__pct {
+    font: 800 1.25rem/1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums;
+}
+.an-partes__nombre {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+    small { font-size: 0.75rem; color: var(--a-suave); font-variant-numeric: tabular-nums; }
+}
+.an-partes__monto { font-size: 0.9rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+// ---------- Días de la semana: columnas (ocupan el alto que deja el bloque de al lado) ----------
+.an-bloque--semana { display: flex; flex-direction: column; }
+.an-semana {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.an-semana__dia {
+    display: grid;
+    grid-template-rows: auto minmax(150px, 1fr) auto;
+    justify-items: center;
+    gap: 6px;
+    border-radius: 10px;
+    cursor: default;
+    outline-offset: 2px;
+    &:focus-visible { outline: 2px solid var(--sp-tinta); }
+}
+// El valor solo se ve en el mejor día, y en los demás al pasar el mouse o enfocar
+.an-semana__valor {
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    opacity: 0;
+    transition: opacity 140ms ease;
+}
+.an-semana__dia--mejor .an-semana__valor,
+.an-semana__dia:hover .an-semana__valor,
+.an-semana__dia:focus-visible .an-semana__valor { opacity: 1; }
+
+.an-semana__pista {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+.an-semana__col {
+    display: block;
+    width: 100%;
+    max-width: 38px;
+    min-height: 3px;
+    border-radius: 4px 4px 0 0;
+    background: var(--sp-linea-2);
+    transform-origin: bottom center;
+    animation: an-alzar 560ms $sale 160ms backwards;
+    transition: background-color 140ms ease;
+    &--cero { background: var(--sp-linea); }
+}
+.an-semana__dia--mejor .an-semana__col,
+.an-semana__dia:hover .an-semana__col { background: var(--sp-tinta); }
+.an-semana__nombre { font-size: 0.75rem; color: var(--a-suave); }
+.an-semana__dia--mejor .an-semana__nombre { color: var(--sp-tinta); font-weight: 700; }

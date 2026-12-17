@@ -1,128 +1,7 @@
-// Estilos del panel, segunda parte: módulos en proceso, selección de modelo y color, login,
+// Estilos del panel, segunda parte: selección de modelo y color, login,
 // diálogos y botones de ícono. Sin encapsular (ver admin-shell).
 
 @use 'admin-tokens' as *;
-
-// ---------- Módulo en proceso de creación ----------
-.a-proceso {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    max-width: 520px;
-    margin: 24px auto 0;
-    padding: 40px 24px;
-    border: 1px dashed var(--sp-linea-2);
-    border-radius: 20px;
-    background: var(--a-campo);
-    text-align: center;
-
-    h2 { margin: 0; font-size: 20px; }
-    p { margin: 0; color: var(--a-suave); max-width: 40ch; }
-
-    &__icono {
-        display: grid;
-        place-items: center;
-        width: 64px;
-        height: 64px;
-        border-radius: 18px;
-        background: var(--sp-tinta);
-        color: var(--sp-papel);
-    }
-
-    &__etiqueta {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 4px 10px;
-        border-radius: 999px;
-        font-size: 12px;
-        font-weight: 600;
-        background: var(--a-hover);
-        color: var(--a-medio);
-    }
-
-    &__lista {
-        display: grid;
-        gap: 8px;
-        margin: 8px 0 0;
-        padding: 0;
-        list-style: none;
-        text-align: left;
-        color: var(--a-medio);
-
-        li { display: flex; align-items: center; gap: 8px; }
-        app-icono { color: var(--a-tenue); }
-    }
-
-    &__barra {
-        width: 100%;
-        max-width: 280px;
-        height: 6px;
-        margin-top: 8px;
-        border-radius: 999px;
-        background: var(--a-hover);
-        overflow: hidden;
-
-        span { display: block; height: 100%; border-radius: inherit; background: var(--sp-tinta); }
-    }
-}
-
-// Tarjeta "en proceso" + imagen al costado con globo de texto (Analíticas)
-.a-proceso-escena {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    margin-top: 24px;
-
-    .a-proceso { margin: 0; width: 100%; max-width: 520px; }
-}
-.a-proceso-mate {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    margin: 0;
-    width: min(260px, 70vw);
-
-    img { display: block; width: 100%; height: auto; }
-
-    // Desktop: fijo en la esquina inferior derecha, "parado" sobre el borde de la pantalla
-    @media (min-width: $mobile) {
-        position: fixed;
-        right: 40px;
-        bottom: 0;
-        z-index: 1;
-        width: clamp(220px, 20vw, 320px);
-        pointer-events: none;
-    }
-}
-// Globo de diálogo arriba de la imagen, con la colita apuntando hacia abajo
-.a-proceso-mate__globo {
-    position: relative;
-    margin-bottom: 10px;
-    padding: 10px 14px;
-    border: 1px solid var(--sp-linea);
-    border-radius: 16px;
-    background: var(--a-campo);
-    box-shadow: var(--sp-sombra);
-    font-size: 14px;
-    color: var(--a-medio);
-    text-align: center;
-    strong { color: var(--sp-tinta); }
-
-    &::after {
-        content: '';
-        position: absolute;
-        left: 50%;
-        bottom: -7px;
-        width: 12px;
-        height: 12px;
-        border-right: 1px solid var(--sp-linea);
-        border-bottom: 1px solid var(--sp-linea);
-        background: inherit;
-        transform: translateX(-50%) rotate(45deg);
-    }
-}
 
 // ---------- Selección de modelo y color ----------
 .a-buscador { position: relative; }
@@ -260,15 +139,7 @@
     @media (max-width: 600px) { width: 72px; height: 72px; }
 }
 
-// ---------- Login ----------
-.a-login {
-    min-height: 100dvh;
-    display: grid;
-    place-items: center;
-    padding: 20px;
-    form { width: min(400px, 100%); display: grid; gap: 16px; }
-    img { height: 36px; justify-self: start; }
-}
+// Login: estilos propios en login/login.scss
 
 // ---------- Diálogo de confirmación ----------
 // margin: auto + inset: 0 lo centra siempre (el reset global "* { margin: 0 }" lo mandaba arriba a la izquierda)
@@ -284,7 +155,7 @@
     border-radius: 20px;
     background: var(--sp-papel);
     color: var(--sp-tinta);
-    // Todos los pop up del panel difuminan el fondo (la calculadora no es un <dialog>, no lo hace)
+    // Todos los pop up del panel difuminan el fondo
     &::backdrop {
         background: var(--sp-overlay);
         -webkit-backdrop-filter: blur(6px);
@@ -327,7 +198,6 @@
     align-items: center;
     gap: 12px 20px;
     label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    label.a-interruptor--off { opacity: 0.5; cursor: not-allowed; }
 }
 
 // Botón cuadrado con ícono (ver tienda, salir)

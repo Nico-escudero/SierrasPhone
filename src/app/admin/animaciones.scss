@@ -22,17 +22,11 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
 .adm {
     // ---------- Entradas ----------
     // Cada pantalla del panel entra con un fundido hacia arriba
-    .a-main > router-outlet + *,
-    .a-login form { display: block; animation: a-subir 340ms $sale backwards; }
-    .a-login form { display: grid; }
-    // Analíticas: solo fundido. Un transform en la página convierte a Frankacho (position: fixed)
-    // en relativo a la página mientras dura la animación, y al terminar "salta" a la esquina.
-    // Ventas: lo mismo con las acciones rápidas (position: fixed, escondidas a la derecha): durante la entrada
-    // quedaban relativas a la página y, al estar corridas fuera de pantalla, generaban un scroll horizontal.
-    .a-main > router-outlet + app-admin-analiticas,
-    .a-main > router-outlet + app-admin-tecnico-proceso,
+    .a-main > router-outlet + * { display: block; animation: a-subir 340ms $sale backwards; }
+    // Ventas: solo fundido. Un transform en la página convierte las acciones rápidas (position: fixed,
+    // escondidas a la derecha) en relativas a la página mientras dura la animación y, al estar corridas
+    // fuera de pantalla, generaban un scroll horizontal.
     .a-main > router-outlet + app-admin-ventas { animation-name: a-aparecer; }
-    .a-proceso-mate { animation: a-subir 420ms $sale 160ms backwards; }
 
     // Números: en cascada
     .a-numeros > div { animation: a-subir 420ms $sale backwards; }
@@ -53,6 +47,10 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     @for $i from 2 through 6 {
         form > .a-tarjeta:nth-child(#{$i}) { animation-delay: #{($i - 1) * 50}ms; }
     }
+    // Nueva venta (panel de Ventas): el bloque entero entra junto, sin cascada por tarjeta
+    // (se anima el formulario y no la sección: el formulario aparece recién cuando termina de cargar)
+    .a-panel-venta .a-venta { animation: a-subir 420ms $sale backwards; }
+    .a-panel-venta form > .a-tarjeta { animation: none; }
 
     // Lo que aparece al elegir algo (datos del usado, sugerencias, mensajes, fila de color nueva)
     .a-revelar,

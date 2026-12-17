@@ -1,0 +1,345 @@
+// Analíticas. Usa los tokens del panel (--sp-*, --a-*) que hereda de .adm.
+// Gráficos en un solo tono (tinta): cada gráfico muestra una sola medida, así que no hace falta paleta de colores.
+
+@use '../admin-tokens' as *;
+
+$sale: cubic-bezier(0.22, 1, 0.36, 1);
+
+app-admin-analiticas { display: block; padding-bottom: 40px; }
+
+// Mientras llega un período nuevo se atenúa lo anterior (no se vacía la pantalla)
+.an-cargando { opacity: 0.55; transition: opacity 200ms ease; pointer-events: none; }
+
+// ---------- Período ----------
+.an-filtros {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 18px;
+    .a-ayuda::first-letter { text-transform: uppercase; }
+}
+.an-filtros__rango { max-width: 440px; }
+
+.a-error { margin-bottom: 14px; }
+
+// ---------- Números del período ----------
+.an-kpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 0;
+    list-style: none;
+    @media (max-width: 1100px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    @media (max-width: 420px) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.an-kpi {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    padding: 16px;
+    background: var(--sp-papel);
+    border: 1px solid var(--sp-linea);
+    border-radius: 16px;
+    animation: an-subir 420ms $sale backwards;
+    @for $i from 2 through 6 {
+        &:nth-child(#{$i}) { animation-delay: #{($i - 1) * 40}ms; }
+    }
+
+    &--esq { min-height: 112px; gap: 14px; align-content: center; }
+}
+
+.an-kpi__rotulo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--a-medio);
+}
+
+.an-kpi__valor {
+    font: 800 1.9rem/1.05 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    @media (max-width: 620px) { font-size: 1.55rem; }
+}
+
+.an-kpi__pie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-size: 0.8rem;
+    color: var(--a-suave);
+    font-variant-numeric: tabular-nums;
+}
+
+// Cambio contra el período anterior: flecha + texto (nunca solo color)
+.an-cambio {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--a-hover);
+    color: var(--a-medio);
+    font-weight: 700;
+    &--sube { background: $ok-fondo; color: $ok; }
+    &--baja { background: var(--sp-error-fondo); color: $rojo; }
+}
+
+.an-neg { color: $rojo; }
+
+// ---------- Bloques ----------
+.an-bloque {
+    min-width: 0;
+    padding: 18px;
+    background: var(--sp-papel);
+    border: 1px solid var(--sp-linea);
+    border-radius: 18px;
+    animation: an-subir 440ms $sale 120ms backwards;
+    @media (max-width: 620px) { padding: 16px 14px; }
+}
+// Separación entre bloques sueltos. Dentro de la grilla no: ahí la da el gap (si no, el segundo de cada
+// fila quedaba 16px más abajo que el primero y se formaban "escalones")
+app-admin-analiticas > .an-bloque + .an-bloque,
+.an-bloque + .an-grilla,
+.an-grilla + .an-bloque { margin-top: 16px; }
+
+.an-bloque__cabeza {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 14px;
+    margin-bottom: 14px;
+    h2 { font-size: 1.1rem; }
+}
+
+.an-sub { margin: 16px 0 8px; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--a-medio); }
+
+.an-grilla {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    @media (max-width: 1000px) { grid-template-columns: minmax(0, 1fr); }
+
+    &--plana { margin-top: 6px; }
+    &--plana .an-sub { margin-top: 8px; }
+}
+
+.an-vacio {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    padding: 40px 20px;
+    border: 1px dashed var(--sp-linea-2);
+    border-radius: 18px;
+    background: var(--sp-papel);
+    color: var(--a-suave);
+    text-align: center;
+    p { margin: 0; }
+    strong { color: var(--sp-tinta); }
+    + .an-bloque { margin-top: 16px; }
+}
+
+// ---------- Rankings con barra ----------
+.an-ranking {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li { display: grid; gap: 5px; min-width: 0; }
+    small { font-size: 0.78rem; color: var(--a-suave); font-variant-numeric: tabular-nums; }
+
+    &--compacto { gap: 10px; }
+}
+
+.an-ranking__fila {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.92rem;
+    strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+}
+
+.an-ranking__nombre {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    b {
+        display: inline-grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        margin-right: 4px;
+        border-radius: 6px;
+        background: var(--sp-arena);
+        font-size: 0.72rem;
+    }
+}
+
+// ---------- Mini números (clientes, inventario) ----------
+.an-mini-nums {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+
+    &--4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        @media (max-width: 900px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    div { display: grid; align-content: start; gap: 2px; padding: 12px; border-radius: 14px; background: var(--sp-hueso); min-width: 0; }
+    dt { font-size: 0.78rem; font-weight: 400; color: var(--a-suave); }
+    dd { margin: 0; font: 800 1.45rem/1.1 'Roboto Serif', Georgia, serif; font-stretch: 80%; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    small { font-size: 0.75rem; color: var(--a-suave); }
+    .an-aviso { color: $rojo; font-weight: 600; }
+}
+
+// ---------- Alertas del inventario ----------
+.an-alertas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 4px;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: var(--sp-error-fondo);
+        color: $rojo;
+        font-size: 0.85rem;
+    }
+    &--ok { background: var(--a-hover) !important; color: var(--a-medio) !important; }
+}
+
+// ---------- Gráfico de barras ----------
+.an-barras { --alto: 220px; padding-left: 64px; @media (max-width: 620px) { --alto: 180px; padding-left: 52px; } }
+
+.an-barras__plano { position: relative; height: var(--alto); }
+
+.an-barras__guia {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed var(--sp-linea);
+    span {
+        position: absolute;
+        right: calc(100% + 8px);
+        top: 0;
+        transform: translateY(-50%);
+        font-size: 0.72rem;
+        color: var(--a-suave);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    &:first-child { border-top-style: solid; border-color: var(--sp-linea-2); }
+}
+
+.an-barras__cols,
+.an-barras__x {
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: clamp(1px, calc(24px / var(--n)), 6px);
+}
+
+.an-barras__cols { position: absolute; inset: 0; }
+
+.an-barras__col {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 100%;
+    border-radius: 6px 6px 0 0;
+    cursor: default;
+    outline-offset: 0;
+    &:focus-visible { outline: 2px solid var(--sp-tinta); }
+}
+
+.an-barras__barra {
+    display: block;
+    width: 100%;
+    max-width: 40px;
+    min-height: 2px;
+    border-radius: 4px 4px 0 0;
+    background: var(--sp-tinta);
+    transform-origin: bottom center;
+    animation: an-alzar 560ms $sale backwards;
+    transition: opacity 160ms ease;
+    &--cero { background: var(--sp-linea-2); }
+}
+// Al recorrer el gráfico, el resto de las barras se apaga un poco
+.an-barras__cols:hover .an-barras__col:not(.an-barras__col--activa) .an-barras__barra,
+.an-barras__cols:focus-within .an-barras__col:not(.an-barras__col--activa) .an-barras__barra { opacity: 0.4; }
+
+.an-barras__x {
+    margin-top: 6px;
+    span {
+        overflow: visible;
+        font-size: 0.7rem;
+        color: var(--a-suave);
+        white-space: nowrap;
+        text-align: center;
+        display: flex;
+        justify-content: center;
+    }
+}
+
+.an-barras__tip {
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    gap: 1px;
+    min-width: 120px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--sp-tinta);
+    color: var(--sp-papel);
+    box-shadow: var(--sp-sombra);
+    transform: translate(-50%, -8px);
+    pointer-events: none;
+    font-size: 0.78rem;
+    animation: an-aparecer 140ms ease;
+    strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+    small { opacity: 0.75; }
+}
+
+// Misma información en tabla (accesible y para copiar)
+.an-tabla-datos {
+    margin-top: 14px;
+    font-size: 0.85rem;
+    summary { cursor: pointer; color: var(--a-medio); font-weight: 600; width: fit-content; }
+    table { width: 100%; max-width: 480px; margin-top: 10px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--sp-linea); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { font-weight: 600; color: var(--a-suave); }
+}
+
+// ---------- Movimiento ----------
+@keyframes an-subir { from { opacity: 0; transform: translateY(8px); } }
+@keyframes an-aparecer { from { opacity: 0; } }
+@keyframes an-crecer { from { transform: scaleX(0); } }
+@keyframes an-alzar { from { transform: scaleY(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .an-kpi, .an-bloque, .an-top, .an-barras__barra, .an-semana__col, .an-podio__escalon { animation: an-aparecer 180ms ease backwards; }
+}

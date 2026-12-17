@@ -36,17 +36,56 @@ const COLUMNAS = '96px minmax(220px, 1.4fr) minmax(240px, 2fr) 90px 210px';
 
     @if (cargando()) {
       <p class="a-vacio" role="status">Cargando…</p>
-    } @else if (filtrados().length === 0) {
-      <p class="a-vacio">
-        @if (enTecnico().length === 0) {
-          No hay equipos en el técnico. Para mandar uno, activá “Va al técnico” al cargarlo o editarlo en Inventario.
-        } @else { Ningún equipo coincide con “{{ busqueda() }}”. }
-      </p>
     } @else {
-      <p class="a-ayuda">{{ enTecnico().length }} {{ enTecnico().length === 1 ? 'equipo' : 'equipos' }} en el técnico</p>
+      <!-- Resumen: siempre visible, aunque no haya equipos -->
+      <dl class="a-numeros">
+        <div><dt>En el técnico</dt><dd>{{ enTecnico().length }}</dd></div>
+        <div><dt>Hace más de {{ diasDemora }} días</dt><dd [class.a-tec-alerta]="demorados() > 0">{{ demorados() }}</dd></div>
+        <div><dt>Promedio en el técnico</dt><dd>{{ enTecnico().length ? duracion(promedio()) : '—' }}</dd></div>
+        <div><dt>El más antiguo se mandó</dt><dd>{{ enTecnico().length ? textoDias(masAntiguo()) : '—' }}</dd></div>
+      </dl>
+    }
+
+    @if (cargando()) {
+      <!-- (el "Cargando…" ya está arriba) -->
+    } @else if (enTecnico().length === 0) {
+      <!-- Vacío: cómo se usa el módulo -->
+      <section class="a-tec-vacio" aria-labelledby="tec-vacio-titulo">
+        <div class="a-tec-vacio__cabeza">
+          <span class="a-tec-vacio__icono"><app-icono nombre="check" [tam]="26" /></span>
+          <div>
+            <h2 id="tec-vacio-titulo">Todo en orden: no hay equipos en el técnico</h2>
+            <p>Cuando mandes uno a reparar, va a aparecer acá con lo que hay que hacerle y hace cuántos días que está.</p>
+          </div>
+          <a class="a-btn" routerLink="/admin/productos"><app-icono nombre="productos" [tam]="16" /> Ir al inventario</a>
+        </div>
+        <ol class="a-tec-pasos">
+          <li>
+            <span class="a-tec-pasos__num">1</span>
+            <app-icono nombre="editar" [tam]="20" />
+            <strong>Mandalo al técnico</strong>
+            <p>En Inventario, editá el equipo y activá <b>“Va al técnico”</b>. Se oculta de la tienda mientras tanto.</p>
+          </li>
+          <li>
+            <span class="a-tec-pasos__num">2</span>
+            <app-icono nombre="tecnico" [tam]="20" />
+            <strong>Anotá qué tiene</strong>
+            <p>En las <b>notas internas</b> poné la falla y qué hay que hacerle. Es lo que se ve en esta lista.</p>
+          </li>
+          <li>
+            <span class="a-tec-pasos__num">3</span>
+            <app-icono nombre="reloj" [tam]="20" />
+            <strong>Seguilo y marcá la vuelta</strong>
+            <p>Acá ves cuántos días lleva. Cuando vuelve, tocá <b>“Volvió del técnico”</b> y queda otra vez a la venta.</p>
+          </li>
+        </ol>
+      </section>
+    } @else if (filtrados().length === 0) {
+      <p class="a-vacio">Ningún equipo coincide con “{{ busqueda() }}”.</p>
+    } @else {
       <ul class="a-tabla" [style.--cols]="columnas">
         <li class="a-fila-t a-tabla__cabeza">
-          <span>Desde</span><span>Equipo</span><span>Notas internas</span><span>Días</span><span></span>
+          <span>Desde</span><span>Equipo</span><span>Notas internas</span><span>Se mandó</span><span></span>
         </li>
         @for (p of pag.visibles(); track p.id) {
           <li class="a-fila-t a-fila-tecnico">
@@ -61,7 +100,7 @@ const COLUMNAS = '96px minmax(220px, 1.4fr) minmax(240px, 2fr) 90px 210px';
               </div>
             </div>
             <div class="c-notas">{{ p.notas || 'Sin notas' }}</div>
-            <div class="c-dias c-texto"><span class="a-etiqueta-m">Hace</span> {{ dias(p) }} {{ dias(p) === 1 ? 'día' : 'días' }}</div>
+            <div class="c-dias c-texto" [class.a-tec-alerta]="dias(p) > diasDemora"><span class="a-etiqueta-m">Se mandó</span> {{ textoDias(dias(p)) }}</div>
             <div class="c-acc">
               <a class="a-btn a-btn--sec a-btn--chico" [routerLink]="['/admin/productos', p.id]" title="Editar notas o datos"
                 [attr.aria-label]="'Editar ' + p.modelos.nombre"><app-icono nombre="editar" [tam]="14" /></a>
@@ -94,6 +133,15 @@ export class TecnicoLista {
       .sort((a, b) => (a.tecnico_desde ?? '').localeCompare(b.tecnico_desde ?? '')),
   );
 
+  /** Desde cuántos días se considera que un equipo está demorado */
+  protected readonly diasDemora = 7;
+  protected readonly demorados = computed(() => this.enTecnico().filter((p) => this.dias(p) > this.diasDemora).length);
+  protected readonly masAntiguo = computed(() => (this.enTecnico()[0] ? this.dias(this.enTecnico()[0]) : 0));
+  protected readonly promedio = computed(() => {
+    const l = this.enTecnico();
+    return l.length ? Math.round(l.reduce((s, p) => s + this.dias(p), 0) / l.length) : 0;
+  });
+
   protected readonly filtrados = computed(() => {
     const terminos = normalizar(this.busqueda()).split(/\s+/).filter(Boolean);
     if (!terminos.length) return this.enTecnico();
@@ -120,9 +168,24 @@ export class TecnicoLista {
     }
   }
 
+  /** Días de calendario desde que se mandó (mandado ayer a la noche = 1 día, aunque no hayan pasado 24 h) */
   protected dias(p: ProductoConModelo): number {
     if (!p.tecnico_desde) return 0;
-    return Math.max(0, Math.floor((Date.now() - new Date(p.tecnico_desde).getTime()) / 86_400_000));
+    const desde = new Date(p.tecnico_desde);
+    desde.setHours(0, 0, 0, 0);
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round((hoy.getTime() - desde.getTime()) / 86_400_000));
+  }
+
+  /** 0 → "Hoy", 1 → "Ayer", n → "Hace n días" */
+  protected textoDias(n: number): string {
+    return n === 0 ? 'Hoy' : n === 1 ? 'Ayer' : `Hace ${n} días`;
+  }
+
+  /** Para el promedio: 0 → "Menos de 1 día", 1 → "1 día", n → "n días" */
+  protected duracion(n: number): string {
+    return n === 0 ? 'Menos de 1 día' : n === 1 ? '1 día' : `${n} días`;
   }
 
   protected async volvio(p: ProductoConModelo): Promise<void> {

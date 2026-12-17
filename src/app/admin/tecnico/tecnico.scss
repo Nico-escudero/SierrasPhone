@@ -18,3 +18,75 @@
         .c-acc { grid-area: acc; }
     }
 }
+
+// Demorado (más de diasDemora): en rojo
+.a-tec-alerta { color: $rojo; font-weight: 700; }
+
+// ---------- Sin equipos: estado vacío con los pasos para usar el módulo ----------
+.a-tec-vacio {
+    margin-top: 18px;
+    padding: 22px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 22px;
+    background: var(--sp-papel);
+    animation: a-subir 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+    @media (max-width: 620px) { padding: 16px; }
+}
+.a-tec-vacio__cabeza {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px;
+    h2 { margin: 0 0 4px; font-size: 1.15rem; }
+    p { margin: 0; color: var(--a-suave); max-width: 60ch; }
+    @media (max-width: 760px) {
+        grid-template-columns: auto minmax(0, 1fr);
+        .a-btn { grid-column: 1 / -1; justify-self: start; }
+    }
+}
+.a-tec-vacio__icono {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: $ok-fondo;
+    color: $ok;
+}
+
+.a-tec-pasos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: none;
+    @media (max-width: 900px) { grid-template-columns: minmax(0, 1fr); }
+
+    li {
+        position: relative;
+        display: grid;
+        align-content: start;
+        gap: 6px;
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--sp-hueso);
+        overflow: hidden;
+        isolation: isolate;
+    }
+    app-icono { color: var(--sp-tinta); }
+    strong { font-size: 0.98rem; }
+    p { margin: 0; font-size: 0.86rem; line-height: 1.45; color: var(--a-medio); }
+    b { color: var(--sp-tinta); }
+}
+// Número grande de fondo, en la esquina
+.a-tec-pasos__num {
+    position: absolute;
+    right: 10px;
+    top: -14px;
+    z-index: -1;
+    font: 800 5.5rem/1 'Roboto Serif', Georgia, serif;
+    font-stretch: 80%;
+    color: var(--sp-arena);
+}

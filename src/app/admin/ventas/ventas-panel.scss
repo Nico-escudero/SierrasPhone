@@ -320,6 +320,16 @@
 .a-venta__motivo { width: 100%; }
 
 // ---------- Orden del panel: nueva venta → reservas → historial → estadísticas ----------
-.a-panel-venta { margin-bottom: 28px; }
-.a-panel-venta__titulo { margin: 0 0 12px; font-size: 1.15rem; }
+// Nueva venta: todos sus bloques (buscador, fecha, carrito, vendedor, cliente, pagos, notas y total)
+// dentro de un mismo contenedor, que entra de una sola vez (ver animaciones.scss)
+.a-panel-venta {
+    margin-bottom: 28px;
+    padding: 22px 18px 18px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 24px;
+    background: var(--sp-arena);
+    @media (max-width: 620px) { padding: 16px 12px 12px; border-radius: 20px; }
+}
+// (con el contenedor adelante: si no, gana ".adm h2 { margin: 0 }" de admin.scss)
+.a-panel-venta .a-panel-venta__titulo { margin: 0 0 20px; padding-left: 4px; font-size: 1.15rem; line-height: 1.2; }
 .a-panel-stats { margin-top: 32px; }

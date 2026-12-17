@@ -1,0 +1,270 @@
+// Login del panel: pantalla partida (marca oscura a la izquierda, formulario a la derecha).
+// En mobile la marca pasa a ser una franja compacta arriba y el formulario ocupa el resto.
+// Reutiliza .a-input, .a-btn, .a-error y .a-clave del panel (vienen globales desde admin-shell).
+
+$sale: cubic-bezier(0.22, 1, 0.36, 1);
+$mobile: 900px;
+
+@keyframes lg-subir { from { opacity: 0; transform: translateY(10px); } }
+@keyframes lg-aparecer { from { opacity: 0; } }
+@keyframes lg-sacudir {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(3px); }
+}
+@keyframes lg-girar { to { transform: rotate(360deg); } }
+@keyframes lg-latido { 0% { transform: scale(1); opacity: 0.6; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
+
+.lg {
+    min-height: 100dvh;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    background: var(--sp-hueso);
+
+    @media (max-width: $mobile) { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+}
+
+// ---------- Panel de marca ----------
+.lg-marca {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 32px;
+    padding: clamp(28px, 4vw, 56px);
+    background: #111 url(/sierrasphone-fondo-hero-desktop.webp) center / cover;
+    color: #f2eee6;
+
+    // Velo oscuro para que el texto se lea sobre cualquier foto
+    &::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+            radial-gradient(120% 80% at 0% 100%, rgba(17, 17, 17, 0.55), transparent 60%),
+            linear-gradient(160deg, rgba(17, 17, 17, 0.78) 0%, rgba(17, 17, 17, 0.9) 100%);
+    }
+
+    @media (max-width: $mobile) {
+        gap: 0;
+        padding: 18px 20px;
+        background-image: url(/sierrasphone-fondo-hero-mobile.webp);
+        flex-direction: row;
+        align-items: center;
+    }
+}
+
+.lg-marca__logo {
+    height: 30px;
+    width: auto;
+    align-self: flex-start;
+    filter: invert(1) brightness(1.1); // el SVG es negro: lo pasamos a claro sobre el fondo oscuro
+    animation: lg-aparecer 500ms ease backwards;
+    @media (max-width: $mobile) { height: 24px; align-self: center; }
+}
+
+.lg-marca__centro {
+    display: grid;
+    gap: 22px;
+    max-width: 30rem;
+    @media (max-width: $mobile) { display: none; }
+}
+
+.lg-marca__eyebrow {
+    margin: 0;
+    font: 600 12px 'Archivo', sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(242, 238, 230, 0.6);
+    animation: lg-subir 600ms $sale 80ms backwards;
+}
+
+.lg-marca__titulo {
+    margin: 0;
+    font: 400 clamp(2.25rem, 4.2vw, 3.5rem) / 1.05 'Roboto Serif', Georgia, serif;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    animation: lg-subir 700ms $sale 140ms backwards;
+    em { font-style: italic; color: rgba(242, 238, 230, 0.72); }
+}
+
+.lg-marca__lista {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border: 1px solid rgba(242, 238, 230, 0.16);
+        border-radius: 999px;
+        background: rgba(242, 238, 230, 0.06);
+        backdrop-filter: blur(6px);
+        font: 500 13px 'Archivo', sans-serif;
+        animation: lg-subir 600ms $sale backwards;
+    }
+    @for $i from 1 through 4 {
+        li:nth-child(#{$i}) { animation-delay: #{200 + $i * 60}ms; }
+    }
+}
+
+.lg-marca__hora {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font: 500 13px 'Archivo', sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: rgba(242, 238, 230, 0.7);
+    animation: lg-aparecer 600ms ease 400ms backwards;
+    @media (max-width: $mobile) { margin-left: auto; font-size: 12px; }
+    @media (max-width: 420px) { display: none; }
+}
+
+// Luz "en línea"
+.lg-marca__punto {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--sp-abierto);
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: inherit;
+        animation: lg-latido 2.2s ease-out infinite;
+    }
+}
+
+// ---------- Formulario ----------
+.lg-lado {
+    display: grid;
+    place-items: center;
+    padding: clamp(24px, 5vw, 64px) 20px;
+}
+
+.lg-form {
+    width: min(400px, 100%);
+    display: grid;
+    gap: 18px;
+    animation: lg-subir 520ms $sale 60ms backwards;
+
+    &--sacudir { animation: lg-sacudir 420ms ease; }
+}
+
+.lg-form__cabecera {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 6px;
+    h1 {
+        margin: 0;
+        font: 400 clamp(2rem, 3vw, 2.5rem) / 1.1 'Roboto Serif', Georgia, serif;
+        letter-spacing: -0.03em;
+    }
+    p { margin: 0; color: var(--a-suave); }
+}
+
+.lg-campo {
+    display: grid;
+    gap: 6px;
+    label { font-weight: 600; font-size: 14px; }
+}
+
+.lg-input {
+    position: relative;
+    .a-input {
+        min-height: 48px;
+        padding-left: 42px;
+        transition: border-color 160ms ease, box-shadow 160ms ease;
+        &::placeholder { color: var(--a-tenue); }
+        &:hover:not(:focus):not(:disabled) { border-color: var(--a-medio); }
+        &:focus { box-shadow: 0 0 0 4px rgba(17, 17, 17, 0.08); }
+    }
+    &.a-clave .a-input { padding-right: 52px; }
+}
+
+.lg-input__icono {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    transform: translateY(-50%);
+    display: grid;
+    color: var(--a-tenue);
+    pointer-events: none;
+    transition: color 160ms ease;
+    .lg-input:focus-within & { color: var(--sp-tinta); }
+}
+
+.lg-aviso {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #8a5a00;
+    animation: lg-subir 200ms $sale backwards;
+}
+
+.lg-recordar {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    justify-self: start;
+    font-size: 14px;
+    color: var(--a-medio);
+    cursor: pointer;
+    user-select: none;
+    input { width: 18px; height: 18px; margin: 0; accent-color: var(--sp-tinta); cursor: pointer; }
+}
+
+.lg-error { animation: lg-subir 240ms $sale backwards; }
+
+.lg-btn {
+    min-height: 50px;
+    width: 100%;
+    font-size: 16px;
+    transition: transform 140ms ease, background-color 160ms ease, opacity 160ms ease;
+    &:active:not(:disabled) { transform: scale(0.98); }
+    &:disabled { opacity: 0.85; cursor: progress; }
+    &:hover:not(:disabled) .lg-btn__flecha { transform: translateX(4px); }
+}
+
+.lg-btn__flecha {
+    display: inline-block;
+    transition: transform 200ms $sale;
+}
+
+.lg-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: lg-girar 700ms linear infinite;
+}
+
+.lg-pie {
+    margin: 4px 0 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--a-tenue);
+}
+
+// ---------- Movimiento reducido: sin desplazamientos ----------
+@media (prefers-reduced-motion: reduce) {
+    .lg-marca__logo, .lg-marca__eyebrow, .lg-marca__titulo, .lg-marca__lista li, .lg-marca__hora,
+    .lg-form, .lg-aviso, .lg-error { animation: lg-aparecer 160ms ease backwards !important; }
+    .lg-form--sacudir { animation: none !important; }
+    .lg-marca__punto::after { animation: none; }
+    .lg-spinner { animation-duration: 1.4s; }
+}

@@ -8,7 +8,6 @@ import { AuthService } from '../../core/auth';
 import { Icono } from '../icono';
 import { Dolar } from '../dolar';
 import { PerfilService } from '../perfil';
-import { Calculadora } from '../calculadora';
 
 /** Módulos del panel (menú lateral y pestañas de mobile) */
 const MODULOS = [
@@ -23,7 +22,7 @@ const MODULOS = [
 
 @Component({
   selector: 'app-admin-panel',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono, Dolar, Calculadora],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Icono, Dolar],
   template: `
     <div class="a-app">
       <!-- Desktop: menú lateral -->
@@ -45,8 +44,6 @@ const MODULOS = [
         </nav>
 
         <div class="a-lateral__pie">
-          <button #btnCalc class="a-menu__extra" type="button" [class.activo]="calcAbierta()" (click)="alternarCalc()"
-            [attr.aria-expanded]="calcAbierta()" aria-controls="a-calc"><app-icono nombre="calculadora" /> Calculadora</button>
           <a class="a-menu__extra" href="/" target="_blank" rel="noopener"><app-icono nombre="tienda" /> Ver la tienda</a>
           <div class="a-usuario">
             <div class="a-usuario__quien">
@@ -86,9 +83,6 @@ const MODULOS = [
         <router-outlet />
       </main>
 
-      <!-- Desktop: calculadora flotante (se abre desde el menú lateral) -->
-      <app-calculadora [abierta]="calcAbierta()" (cerrar)="cerrarCalc()" />
-
       <!-- WhatsApp: aparece al pasar el mouse por el borde derecho (en pantallas táctiles queda visible, chico) -->
       <div class="a-wa" [class.a-wa--abierto]="waAbierto()">
         <a #waBtn class="a-wa__btn" [href]="whatsapp" target="_blank" rel="noopener" aria-label="Escribir por WhatsApp al 249 400-1424">
@@ -104,7 +98,7 @@ const MODULOS = [
       </nav>
     </div>
   `,
-  styleUrls: ['./panel.scss', './panel-calculadora.scss', './panel-listas.scss'],
+  styleUrls: ['./panel.scss', './panel-listas.scss'],
   encapsulation: ViewEncapsulation.None,
 })
 export class Panel {
@@ -113,8 +107,6 @@ export class Panel {
   protected readonly perfil = inject(PerfilService);
   protected readonly datos = inject(AdminDatos);
   protected readonly modulos = MODULOS;
-  protected readonly calcAbierta = signal(false);
-  private readonly btnCalc = viewChild<ElementRef<HTMLButtonElement>>('btnCalc');
   protected readonly whatsapp = 'https://wa.me/5492494001424?text=Hola%20Nico%2C%20%C2%BFc%C3%B3mo%20est%C3%A1s%3F%20Tenemos%20un%20problema%20con%20la%20p%C3%A1gina.';
 
   // ---------- Globo de WhatsApp: se abre al llegar al borde derecho ----------
@@ -177,16 +169,6 @@ export class Panel {
   protected ocultosTexto(): string {
     const n = this.datos.ocultos();
     return n === 1 ? '1 producto con stock no se ve en la tienda' : `${n} productos con stock no se ven en la tienda`;
-  }
-
-  protected alternarCalc(): void {
-    this.calcAbierta.update((v) => !v);
-  }
-
-  /** Al cerrar, el foco vuelve al botón del menú */
-  protected cerrarCalc(): void {
-    this.calcAbierta.set(false);
-    this.btnCalc()?.nativeElement.focus();
   }
 
   protected async salir(): Promise<void> {

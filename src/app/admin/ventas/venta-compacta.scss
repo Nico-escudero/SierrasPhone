@@ -1,0 +1,61 @@
+// Ventas en pantallas bajas (notebooks): la "Nueva venta" entera tiene que entrar en la primera
+// pantalla sin scroll. Solo escritorio (3 columnas, desde 1280px) con poca altura; en monitores
+// grandes no cambia nada. Achica márgenes, títulos y campos; no saca nada que se use.
+// Sin encapsular (ver admin-shell).
+
+@media (min-width: 1280px) and (max-height: 900px) {
+    // Cabecera de la página más baja
+    .a-main:has(> app-admin-ventas) { padding-top: 20px; }
+    app-admin-ventas > .a-encabezado {
+        margin-bottom: 12px;
+        h1 { font-size: 2rem; }
+        p { margin-top: 2px; font-size: 13px; }
+    }
+
+    .a-panel-venta {
+        margin-bottom: 22px;
+        padding: 14px;
+        border-radius: 20px;
+    }
+    .a-panel-venta .a-panel-venta__titulo { margin: 0 0 10px; font-size: 1.05rem; }
+
+    .a-panel-venta {
+        .a-venta { gap: 10px; }
+
+        .a-tarjeta.a-venta__bloque { padding: 14px 16px; border-radius: 16px; }
+        .a-venta__bloque { gap: 8px; }
+        .a-venta__titulo { gap: 8px; }
+        .a-venta__titulo h2,
+        h2.a-venta__titulo { font-size: 1.02rem; }
+        .a-venta__auto { font-size: 12px; gap: 6px; }
+
+        // Campos y botones a 38px (en vez de 44px)
+        .a-input { min-height: 38px; padding-block: 6px; font-size: 15px; }
+        .a-campo { gap: 4px; font-size: 13px; }
+        .a-opciones button { min-height: 36px; padding: 0 10px; white-space: nowrap; }
+        .a-chips button { min-height: 32px; padding: 0 11px; font-size: 13px; }
+        .a-ayuda { font-size: 12px; line-height: 1.35; }
+        .a-vacio--chico { padding: 6px 8px; font-size: 13px; }
+
+        // Vendedor: menos espacio entre campos, y sin el rótulo "Vendedor" (el título del bloque ya lo dice;
+        // queda para lectores de pantalla)
+        .a-venta__vendedor { gap: 8px; }
+        .a-venta__rotulo-vendedor {
+            position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+            clip-path: inset(50%); white-space: nowrap;
+        }
+
+        // Pagos: los cinco métodos en una sola fila, y la aclaración de la diferencia recién cuando hay pagos
+        .a-venta__pagos .a-chips button { padding: 0 9px; gap: 5px; }
+        .a-venta__pagos .a-vacio--chico + .a-ayuda { display: none; }
+
+        // Carrito: la fila de arriba ya no necesita 210px
+        .a-venta__carrito { min-height: 150px; }
+
+        // Notas y total: la fila de abajo, baja
+        .a-venta__notas textarea { min-height: 56px; }
+        .a-venta__total { padding: 12px 16px; gap: 6px 12px; border-radius: 16px; }
+        .a-venta__cifras strong { font-size: 1.55rem; }
+        .a-venta__botones .a-btn { min-height: 42px; }
+    }
+}

@@ -180,7 +180,7 @@ interface PagoCarga {
           <h2 class="a-venta__titulo"><span><app-icono nombre="staff" /> Vendedor y comisión</span></h2>
           <div class="a-venta__vendedor">
             <label class="a-campo a-venta__vendedor-nombre">
-              Vendedor
+              <span class="a-venta__rotulo-vendedor">Vendedor</span>
               <select class="a-input" [value]="vendedorId() ?? ''" (change)="vendedorId.set($any($event.target).value || null)">
                 <option value="">Sin vendedor</option>
                 @for (s of staff(); track s.id) { <option [value]="s.id">{{ s.nombre }}</option> }

@@ -211,9 +211,8 @@ export interface ProductoGuardado {
                   (change)="destacado.set($any($event.target).checked)" /> Destacado</label>
                 <label><input class="a-switch" type="checkbox" role="switch" [checked]="enDescuento()"
                   (change)="enDescuento.set($any($event.target).checked)" /> En descuento</label>
-                <!-- Deshabilitado mientras el módulo Servicio técnico está en construcción -->
-                <label class="a-interruptor--off" title="Disponible cuando esté listo el módulo Servicio técnico">
-                  <input class="a-switch" type="checkbox" role="switch" disabled [checked]="enTecnico()" /> Va al técnico <small class="a-ayuda">(próximamente)</small></label>
+                <label><input class="a-switch" type="checkbox" role="switch" [checked]="enTecnico()"
+                  (change)="enTecnico.set($any($event.target).checked)" /> Va al técnico</label>
               </div>
               @if (enTecnico()) {
                 <p class="a-ayuda">Va a aparecer en “Servicio técnico” con lo que escribas en las notas internas. Mientras esté en el técnico no se muestra en la tienda.</p>

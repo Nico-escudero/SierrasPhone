@@ -15,7 +15,7 @@
         grid-template-areas: 'buscar fecha' 'carrito carrito' 'vend cli' 'pagos pagos' 'notas total';
     }
     @media (min-width: 1280px) {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.7fr) minmax(0, 1.5fr);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.45fr);
         grid-template-areas: 'buscar fecha carrito' 'vend cli pagos' 'notas notas total';
     }
 }

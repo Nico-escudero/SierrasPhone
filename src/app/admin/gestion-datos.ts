@@ -84,6 +84,14 @@ export interface VentaParaStats extends Pick<Venta, 'estado' | 'total_usd' | 'tc
   venta_pagos: Pick<VentaPago, 'metodo' | 'monto' | 'moneda'>[];
 }
 
+/** Venta registrada con lo que necesita Analíticas (sirve también para calcularEstadisticas) */
+export interface VentaAnalitica
+  extends VentaParaStats, Pick<Venta, 'id' | 'fecha' | 'creado_en' | 'vendedor_id' | 'cliente_id'> {
+  staff: Pick<Staff, 'nombre'> | null;
+  clientes: Pick<Cliente, 'nombre'> | null;
+  venta_items: Pick<VentaItem, 'categoria' | 'descripcion' | 'cantidad' | 'precio' | 'moneda' | 'costo' | 'costo_moneda'>[];
+}
+
 const SELECT_VENTA =
   '*, clientes(id, nombre, dni, celular), staff(id, nombre), venta_items(*), venta_pagos(*, cuentas_cobro(nombre)), venta_historial(*)';
 
@@ -302,6 +310,29 @@ export class GestionDatos {
     const { data, error } = await q.limit(5000);
     if (error) throw traducir(error);
     return data as unknown as VentaParaStats[];
+  }
+
+  /**
+   * Ventas registradas del período con lo que usa Analíticas (fechas, vendedor, cliente, productos y pagos).
+   * Se pide de a 1000 filas (límite de la API), así no se corta en períodos largos.
+   */
+  async ventasAnaliticas(rango: [Date, Date] | null): Promise<VentaAnalitica[]> {
+    const todas: VentaAnalitica[] = [];
+    const TANDA = 1000;
+    for (let desde = 0; ; desde += TANDA) {
+      let q = this.db
+        .from('ventas')
+        .select(
+          'id, estado, fecha, creado_en, total_usd, tc_dolar, comision, comision_moneda, vendedor_id, cliente_id, staff(nombre), clientes(nombre), venta_items(descripcion, categoria, cantidad, precio, moneda, costo, costo_moneda), venta_pagos(metodo, monto, moneda)',
+        )
+        .eq('estado', 'publicada');
+      if (rango) q = q.or(condicionRango(rango));
+      const { data, error } = await q.order('id').range(desde, desde + TANDA - 1);
+      if (error) throw traducir(error);
+      const filas = data as unknown as VentaAnalitica[];
+      todas.push(...filas);
+      if (filas.length < TANDA) return todas;
+    }
   }
 
   async venta(id: string): Promise<VentaCompleta> {
