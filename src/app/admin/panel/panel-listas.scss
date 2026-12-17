@@ -195,7 +195,7 @@
 .a-variante { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
 .a-variante small { width: 100%; color: var(--a-suave); font-size: 12px; }
 
-.c-switch label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.c-switch label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .c-acc { display: flex; justify-content: flex-end; gap: 6px; }
 
 // Botón estrella de "Destacado"

@@ -3,7 +3,7 @@ import { CATEGORIAS, COLOR_UNICO } from '../../core/tipos';
 import { ProductoConModelo } from '../admin-datos';
 import { Icono } from '../icono';
 
-export type TipoLista = 'Nuevo' | 'Usado';
+export type TipoLista = 'Nuevo' | 'Usado' | 'Gremio';
 
 const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
 
@@ -68,6 +68,50 @@ function lineaUsado(p: ProductoConModelo): string {
   return `· ${partes.join(' ')} · ${precioTexto(p, 'usd')}`;
 }
 
+/** Gremio: usados con precio gremio, con stock, modelo activo y no en el técnico (no importa si se ven en la tienda) */
+function paraGremio(p: ProductoConModelo): boolean {
+  return p.condicion === 'Usado' && p.precio_gremio !== null && p.cantidad > 0 && p.modelos.activo && !p.en_tecnico;
+}
+
+/** "· 14 pro 128gb negro · bat 87% · muy bueno · $480usd" */
+function lineaGremio(p: ProductoConModelo): string {
+  const nombre = p.modelos.categoria === 'iPhone' ? p.modelos.nombre.replace(/^iPhone\s+/i, '').toLowerCase() : p.modelos.nombre;
+  const partes = [nombre];
+  if (p.capacidad) partes.push(p.capacidad.replace(/\s+/g, '').toLowerCase());
+  if (p.modelo_colores.nombre && p.modelo_colores.nombre !== COLOR_UNICO) partes.push(p.modelo_colores.nombre.toLowerCase());
+  const detalle = [partes.join(' ')];
+  if (p.bateria !== null) detalle.push(`bat ${p.bateria}%`);
+  if (p.estado_estetico) detalle.push(p.estado_estetico.toLowerCase());
+  if (p.cantidad > 1) detalle.push(`x${p.cantidad}`);
+  const n = NUMERO.format(p.precio_gremio!);
+  detalle.push(p.precio_moneda === 'USD' ? `*$${n}usd*` : `*$${n}*`);
+  return `· ${detalle.join(' · ')}`;
+}
+
+/** Lista para el gremio (precios mayoristas, uso interno: no sale de la tienda) */
+function generarGremio(productos: ProductoConModelo[]): string {
+  const lista = productos
+    .filter(paraGremio)
+    // como comparar(), pero sin el precio de venta (puede no tener) y ordenando por precio gremio
+    .sort(
+      (a, b) =>
+        ordenCategoria(a.modelos.categoria) - ordenCategoria(b.modelos.categoria) ||
+        a.modelos.categoria.localeCompare(b.modelos.categoria) ||
+        a.modelos.nombre.localeCompare(b.modelos.nombre, 'es', { numeric: true }) ||
+        (a.capacidad ?? '').localeCompare(b.capacidad ?? '', 'es', { numeric: true }) ||
+        a.precio_gremio! - b.precio_gremio!,
+    );
+  const salida = ['🤝 *LISTA GREMIO · USADOS*', '💵 *PRECIOS AL CONTADO*'];
+  let anterior = '';
+  for (const p of lista) {
+    if (p.modelo_id !== anterior) salida.push('');
+    anterior = p.modelo_id;
+    salida.push(lineaGremio(p));
+  }
+  if (!lista.length) salida.push('', '(No hay equipos marcados para el gremio)');
+  return salida.join('\n');
+}
+
 /** Nuevos: las unidades iguales (modelo, capacidad y precio) van en una sola línea */
 function sinRepetidas(lineas: string[]): string[] {
   return [...new Set(lineas)];
@@ -75,6 +119,7 @@ function sinRepetidas(lineas: string[]): string[] {
 
 /** Arma el mensaje de WhatsApp con la lista de precios de nuevos o usados */
 export function generarLista(productos: ProductoConModelo[], tipo: TipoLista, hoy = new Date()): string {
+  if (tipo === 'Gremio') return generarGremio(productos);
   const usados = tipo === 'Usado';
   const lista = productos.filter((p) => ofrecible(p) && (usados ? p.condicion === 'Usado' : p.condicion !== 'Usado')).sort(comparar);
   const normales = lista.filter((p) => p.precio_descuento === null);
@@ -122,11 +167,16 @@ export function generarLista(productos: ProductoConModelo[], tipo: TipoLista, ho
   template: `
     <dialog #dialogo class="a-dialogo a-dialogo--form a-lista-wa" aria-labelledby="lista-wa-titulo" (close)="cerrado.emit()">
       <div class="a-dialogo__cabeza">
-        <h2 id="lista-wa-titulo">Lista de {{ tipo() === 'Usado' ? 'usados' : 'nuevos' }}</h2>
+        <h2 id="lista-wa-titulo">{{ tipo() === 'Gremio' ? 'Lista para el gremio' : 'Lista de ' + (tipo() === 'Usado' ? 'usados' : 'nuevos') }}</h2>
         <button class="a-icono-btn" type="button" aria-label="Cerrar" (click)="dialogo.close()"><app-icono nombre="cerrar" /></button>
       </div>
-      <p class="a-ayuda">Equipos con stock, precio, visibles y que no están en el técnico. Las ofertas van al final con su precio final.
-        Podés retocar el texto antes de copiarlo para WhatsApp, Instagram o donde lo mandes.</p>
+      @if (tipo() === 'Gremio') {
+        <p class="a-ayuda">Usados con la opción “Gremio” activada, con stock y que no están en el técnico, con su precio gremio.
+          Podés retocar el texto antes de copiarlo.</p>
+      } @else {
+        <p class="a-ayuda">Equipos con stock, precio, visibles y que no están en el técnico. Las ofertas van al final con su precio final.
+          Podés retocar el texto antes de copiarlo para WhatsApp, Instagram o donde lo mandes.</p>
+      }
       <textarea class="a-input a-lista-wa__texto" rows="16" spellcheck="false" aria-label="Mensaje para copiar"
         [value]="texto()" (input)="texto.set($any($event.target).value)"></textarea>
       <div class="a-acciones-form">

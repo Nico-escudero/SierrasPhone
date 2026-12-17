@@ -56,6 +56,8 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
             title="Armar la lista de precios de los nuevos para copiar y mandar"><app-icono nombre="copiar" /> Lista Nuevos</button>
           <button class="a-btn" type="button" (click)="lista.set('Usado')"
             title="Armar la lista de precios de los usados para copiar y mandar"><app-icono nombre="copiar" /> Lista Usados</button>
+          <button class="a-btn" type="button" (click)="lista.set('Gremio')"
+            title="Armar la lista de usados con precio gremio (mayorista) para copiar y mandar"><app-icono nombre="copiar" /> Lista Gremio</button>
         </div>
       </div>
 
@@ -133,10 +135,10 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
               @if (vendidos(p)) { <span class="a-sub">{{ vendidos(p) }} vendido{{ vendidos(p) === 1 ? '' : 's' }}</span> }
             </div>
             <div class="c-vis c-switch">
-              <label>
+              <label [attr.title]="p.en_tecnico && p.visible ? 'Oculto mientras esté en el técnico' : null">
                 <input class="a-switch" type="checkbox" role="switch" [checked]="p.visible"
                   (change)="cambiar(p, 'visible', $any($event.target).checked)" />
-                {{ p.en_tecnico && p.visible ? 'Oculto (técnico)' : p.visible ? 'Visible' : 'Oculto' }}
+                {{ p.en_tecnico && p.visible ? 'Técnico' : p.visible ? 'Visible' : 'Oculto' }}
               </label>
             </div>
             <div class="c-dest">

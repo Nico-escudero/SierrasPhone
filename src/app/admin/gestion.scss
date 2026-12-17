@@ -202,12 +202,29 @@
     align-items: start;
 }
 .a-campo--cantidad { max-width: 160px; }
+// Stock (un número) al lado de las notas internas
+.a-fila.a-fila--stock {
+    grid-template-columns: 100px minmax(0, 1fr);
+    align-items: start;
+    .a-campo--cantidad { max-width: none; }
+    @media (max-width: 400px) { grid-template-columns: 1fr; }
+}
 .a-fila.a-fila--usado {
     grid-template-columns: minmax(100px, 130px) 1fr;
     align-items: start;
     @media (max-width: 560px) { grid-template-columns: 1fr; }
 }
 .a-campo small.a-ayuda { font-weight: 400; }
+// Estado estético del usado: 4 botones parejos en una fila; si el lugar no alcanza, 2 × 2 (nunca uno suelto abajo)
+:has(> .a-opciones--estado) { container-type: inline-size; }
+.a-opciones--estado {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    button { padding: 0 8px; white-space: nowrap; }
+}
+@container (max-width: 439px) {
+    .a-opciones--estado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 // ---------- WhatsApp: globo abajo a la derecha ----------
 // La franja invisible del borde derecho es la zona de "pasar el mouse": el globo asoma un poco

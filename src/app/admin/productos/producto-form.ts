@@ -4,6 +4,7 @@ import { AdminDatos } from '../admin-datos';
 import { Condicion, ESTADOS_ESTETICOS, EstadoEstetico, ModeloConColores } from '../../core/tipos';
 import { urlImagen } from '../../core/imagenes';
 import { normalizar } from '../../core/texto';
+import { Icono } from '../icono';
 import { AYUDA_SERIE, limpiarSerie, requiereSerie } from '../serie';
 
 export interface ProductoGuardado {
@@ -15,7 +16,7 @@ export interface ProductoGuardado {
 
 @Component({
   selector: 'app-admin-producto-form',
-  imports: [RouterLink],
+  imports: [RouterLink, Icono],
   template: `
     @if (!enDialogo()) {
       <div class="a-cabecera">
@@ -150,7 +151,7 @@ export interface ProductoGuardado {
                 </label>
                 <div class="a-campo">
                   Estado estético
-                  <div class="a-opciones" role="group" aria-label="Estado estético">
+                  <div class="a-opciones a-opciones--estado" role="group" aria-label="Estado estético">
                     @for (e of estados; track e) {
                       <button type="button" [attr.aria-pressed]="estado() === e" (click)="estado.set(e)">{{ e }}</button>
                     }
@@ -186,16 +187,18 @@ export interface ProductoGuardado {
                   </div>
                 </div>
               </div>
-              <label class="a-campo a-campo--cantidad">
-                Stock (cantidad)
-                <input class="a-input" type="number" inputmode="numeric" min="0"
-                  [value]="cantidad()" (input)="cantidad.set(numero($any($event.target).value) ?? 0)" />
-              </label>
-              <label class="a-campo">
-                <span>Notas internas <small class="a-ayuda">(no se muestran en la tienda)</small></span>
-                <textarea class="a-input" rows="2" [value]="notas()" (input)="notas.set($any($event.target).value)"
-                  [attr.placeholder]="enTecnico() ? 'Qué tiene y qué hay que hacerle (se ve en Servicio técnico)' : null"></textarea>
-              </label>
+              <div class="a-fila a-fila--stock">
+                <label class="a-campo a-campo--cantidad">
+                  Stock
+                  <input class="a-input" type="number" inputmode="numeric" min="0"
+                    [value]="cantidad()" (input)="cantidad.set(numero($any($event.target).value) ?? 0)" />
+                </label>
+                <label class="a-campo">
+                  <span>Notas internas <small class="a-ayuda">(no se muestran en la tienda)</small></span>
+                  <textarea class="a-input" rows="2" [value]="notas()" (input)="notas.set($any($event.target).value)"
+                    [attr.placeholder]="enTecnico() ? 'Qué tiene y qué hay que hacerle (se ve en Servicio técnico)' : null"></textarea>
+                </label>
+              </div>
               @if (enDescuento()) {
                 <div class="a-campo a-campo--descuento a-revelar">
                   <label for="precio-descuento">Precio con descuento <small class="a-ayuda">(precio final, en {{ precioMoneda() === 'USD' ? 'US$' : '$ ARS' }})</small></label>
@@ -204,16 +207,27 @@ export interface ProductoGuardado {
                     [value]="precioDescuento() ?? ''" (input)="precioDescuento.set(decimal($any($event.target).value))" />
                 </div>
               }
-              <div class="a-interruptores">
-                <label><input class="a-switch" type="checkbox" role="switch" [checked]="visible()"
-                  (change)="visible.set($any($event.target).checked)" /> Visible en la tienda</label>
-                <label><input class="a-switch" type="checkbox" role="switch" [checked]="destacado()"
-                  (change)="destacado.set($any($event.target).checked)" /> Destacado</label>
-                <label><input class="a-switch" type="checkbox" role="switch" [checked]="enDescuento()"
-                  (change)="enDescuento.set($any($event.target).checked)" /> En descuento</label>
-                <label><input class="a-switch" type="checkbox" role="switch" [checked]="enTecnico()"
-                  (change)="enTecnico.set($any($event.target).checked)" /> Va al técnico</label>
+              <div class="a-interruptores a-interruptores--fila">
+                <label title="Visible en la tienda"><input class="a-switch" type="checkbox" role="switch" [checked]="visible()"
+                  (change)="visible.set($any($event.target).checked)" /><span><app-icono nombre="ojo" [tam]="14" />Visible</span></label>
+                <label title="Destacado en la tienda"><input class="a-switch" type="checkbox" role="switch" [checked]="destacado()"
+                  (change)="destacado.set($any($event.target).checked)" /><span><app-icono nombre="estrella" [tam]="14" />Destacado</span></label>
+                <label title="En descuento"><input class="a-switch" type="checkbox" role="switch" [checked]="enDescuento()"
+                  (change)="enDescuento.set($any($event.target).checked)" /><span><app-icono nombre="etiqueta" [tam]="14" />Descuento</span></label>
+                <label title="Va al técnico"><input class="a-switch" type="checkbox" role="switch" [checked]="enTecnico()"
+                  (change)="enTecnico.set($any($event.target).checked)" /><span><app-icono nombre="tecnico" [tam]="14" />Técnico</span></label>
+                @if (condicion() === 'Usado') {
+                  <label title="Ofrecer al gremio (precio mayorista, va en la Lista Gremio)"><input class="a-switch" type="checkbox" role="switch" [checked]="enGremio()"
+                    (change)="enGremio.set($any($event.target).checked)" /><span><app-icono nombre="maletin" [tam]="14" />Gremio</span></label>
+                }
               </div>
+              @if (condicion() === 'Usado' && enGremio()) {
+                <div class="a-campo a-campo--descuento a-revelar">
+                  <label for="precio-gremio">Precio gremio <small class="a-ayuda">(mayorista, en {{ precioMoneda() === 'USD' ? 'US$' : '$ ARS' }} · interno, solo va en la Lista Gremio)</small></label>
+                  <input id="precio-gremio" class="a-input" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0,00"
+                    [value]="precioGremio() ?? ''" (input)="precioGremio.set(decimal($any($event.target).value))" />
+                </div>
+              }
               @if (enTecnico()) {
                 <p class="a-ayuda">Va a aparecer en “Servicio técnico” con lo que escribas en las notas internas. Mientras esté en el técnico no se muestra en la tienda.</p>
               }
@@ -291,6 +305,8 @@ export class ProductoForm {
   protected readonly enDescuento = signal(false);
   protected readonly precioDescuento = signal<number | null>(null);
   protected readonly enTecnico = signal(false);
+  protected readonly enGremio = signal(false);
+  protected readonly precioGremio = signal<number | null>(null);
 
   protected readonly modelo = computed(() => this.modelos().find((m) => m.id === this.modeloId()) ?? null);
 
@@ -356,6 +372,8 @@ export class ProductoForm {
         this.precioDescuento.set(p.precio_descuento);
         this.enDescuento.set(p.precio_descuento !== null);
         this.enTecnico.set(p.en_tecnico);
+        this.precioGremio.set(p.precio_gremio);
+        this.enGremio.set(p.precio_gremio !== null);
       }
     } catch (e) {
       this.error.set((e as Error).message);
@@ -454,6 +472,11 @@ export class ProductoForm {
       if (d === null) return 'Cargá el precio con descuento.';
       if (d < 0 || d >= precio) return 'El precio con descuento tiene que ser menor que el precio.';
     }
+    if (this.condicion() === 'Usado' && this.enGremio()) {
+      const g = this.precioGremio();
+      if (g === null) return 'Cargá el precio para el gremio.';
+      if (g < 0) return 'El precio gremio no puede ser negativo.';
+    }
     if (this.enTecnico() && !this.notas().trim()) return 'Contá en las notas internas qué hay que hacerle en el técnico.';
     return null;
   }
@@ -487,6 +510,7 @@ export class ProductoForm {
         destacado: this.destacado(),
         precio_descuento: this.enDescuento() ? this.precioDescuento() : null,
         en_tecnico: this.enTecnico(),
+        precio_gremio: usado && this.enGremio() ? this.precioGremio() : null,
       });
       if (this.enDialogo()) {
         const color = m.modelo_colores.find((c) => c.id === this.colorId());

@@ -15,12 +15,14 @@ export interface DatosPrivados {
   costo_moneda: 'USD' | 'ARS';
   /** Precio final con descuento, en la moneda del precio (null = sin descuento) */
   precio_descuento: number | null;
+  /** Precio para el gremio (mayorista), en la moneda del precio. Null = no va en la lista del gremio */
+  precio_gremio: number | null;
 }
 
 /** Producto con su código de serie y precio */
 export interface ProductoAdmin extends Producto, DatosPrivados {}
 
-const SIN_PRIVADOS: DatosPrivados = { codigo_serie: null, precio: null, precio_moneda: 'USD', costo: null, costo_moneda: 'USD', precio_descuento: null };
+const SIN_PRIVADOS: DatosPrivados = { codigo_serie: null, precio: null, precio_moneda: 'USD', costo: null, costo_moneda: 'USD', precio_descuento: null, precio_gremio: null };
 
 export interface ProductoConModelo extends ProductoAdmin {
   modelos: Pick<Modelo, 'marca' | 'nombre' | 'categoria' | 'activo' | 'specs'>;
@@ -220,6 +222,7 @@ export class AdminDatos {
           costo: f.costo === null ? null : Number(f.costo),
           costo_moneda: f.costo_moneda,
           precio_descuento: f.precio_descuento === null ? null : Number(f.precio_descuento),
+          precio_gremio: f.precio_gremio == null ? null : Number(f.precio_gremio),
         },
       ]),
     );
