@@ -1,3 +1,38 @@
 // Inventario: lista de precios para WhatsApp
 .a-lista-wa { width: min(560px, calc(100% - 32px)); }
 .a-lista-wa__texto { width: 100%; margin-top: 10px; font: 14px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace; resize: vertical; }
+
+// Contador de caracteres y partes para Instagram (corta en 1.000 por mensaje)
+.a-lista-wa__largo {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--a-suave);
+    font-variant-numeric: tabular-nums;
+}
+
+.a-lista-wa__partes { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+
+.a-lista-wa__pasa { color: var(--sp-error); font-weight: 600; }
+.a-lista-wa__texto--parte { margin-top: 8px; font-size: 13px; background: var(--a-campo); }
+
+.a-lista-wa__parte {
+    padding: 10px 12px 12px;
+    border: 1px solid var(--a-borde-suave);
+    border-radius: 14px;
+    background: var(--a-campo);
+    transition: border-color 160ms ease, background-color 160ms ease;
+    &--hecha { border-color: var(--a-ok-texto); background: var(--a-ok-fondo); }
+}
+
+.a-lista-wa__parte-cabeza {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--a-suave);
+    font-variant-numeric: tabular-nums;
+    strong { color: var(--sp-tinta); }
+}
+
+.a-lista-wa__parte-btn { padding-block: 6px; font-size: 13px; }

@@ -11,7 +11,7 @@ function techo(n: number): number {
 }
 
 /**
- * Facturación en el tiempo: una barra por día o por mes, con tooltip al pasar el mouse o enfocar
+ * Ganancia en el tiempo: una barra por día o por mes, con tooltip al pasar el mouse o enfocar
  * (teclado) y una tabla con los mismos datos para lectores de pantalla.
  */
 @Component({
@@ -28,10 +28,10 @@ function techo(n: number): number {
         <div class="an-barras__cols" (mouseleave)="activo.set(null)">
           @for (p of puntos(); track p.inicio.getTime(); let i = $index) {
             <div class="an-barras__col" tabindex="0" [class.an-barras__col--activa]="activo() === i"
-              [attr.aria-label]="p.titulo + ': ' + usd(p.facturadoUsd) + ', ' + p.ventas + (p.ventas === 1 ? ' venta' : ' ventas')"
+              [attr.aria-label]="p.titulo + ': ' + usd(p.gananciaUsd) + ' de ganancia, ' + p.ventas + (p.ventas === 1 ? ' venta' : ' ventas')"
               (mouseenter)="activo.set(i)" (focus)="activo.set(i)" (blur)="activo.set(null)">
-              <span class="an-barras__barra" [class.an-barras__barra--cero]="!p.facturadoUsd"
-                [style.height.%]="(p.facturadoUsd / maximo()) * 100"></span>
+              <span class="an-barras__barra" [class.an-barras__barra--cero]="p.gananciaUsd <= 0"
+                [style.height.%]="(max0(p.gananciaUsd) / maximo()) * 100"></span>
             </div>
           }
         </div>
@@ -39,8 +39,8 @@ function techo(n: number): number {
           @let p = puntos()[activo()!];
           <div class="an-barras__tip" role="status" [style.left.%]="posTip()">
             <span>{{ p.titulo }}</span>
-            <strong>{{ usd(p.facturadoUsd) }}</strong>
-            <small>{{ p.ventas }} {{ p.ventas === 1 ? 'venta' : 'ventas' }}</small>
+            <strong [class.an-neg]="p.gananciaUsd < 0">{{ usd(p.gananciaUsd) }}</strong>
+            <small>{{ p.ventas }} {{ p.ventas === 1 ? 'venta' : 'ventas' }} · facturado {{ usd(p.facturadoUsd) }}</small>
           </div>
         }
       </div>
@@ -54,11 +54,11 @@ function techo(n: number): number {
     <details class="an-tabla-datos">
       <summary>Ver como tabla</summary>
       <table>
-        <thead><tr><th scope="col">{{ porMes() ? 'Mes' : 'Día' }}</th><th scope="col">Ventas</th><th scope="col">Facturado</th></tr></thead>
+        <thead><tr><th scope="col">{{ porMes() ? 'Mes' : 'Día' }}</th><th scope="col">Ventas</th><th scope="col">Ganancia</th><th scope="col">Facturado</th></tr></thead>
         <tbody>
           @for (p of puntos(); track p.inicio.getTime()) {
             @if (p.ventas) {
-              <tr><td>{{ p.titulo }}</td><td>{{ p.ventas }}</td><td>{{ usd(p.facturadoUsd) }}</td></tr>
+              <tr><td>{{ p.titulo }}</td><td>{{ p.ventas }}</td><td>{{ usd(p.gananciaUsd) }}</td><td>{{ usd(p.facturadoUsd) }}</td></tr>
             }
           }
         </tbody>
@@ -73,8 +73,10 @@ export class GraficoBarras {
   protected readonly usd = usd;
   protected readonly usdCorto = usdCorto;
   protected readonly activo = signal<number | null>(null);
+  /** Un día a pérdida no dibuja barra hacia abajo: queda en cero */
+  protected readonly max0 = (n: number) => Math.max(0, n);
 
-  protected readonly maximo = computed(() => techo(Math.max(0, ...this.puntos().map((p) => p.facturadoUsd))));
+  protected readonly maximo = computed(() => techo(Math.max(0, ...this.puntos().map((p) => p.gananciaUsd))));
   protected readonly ticks = computed(() => [0, this.maximo() / 2, this.maximo()]);
   /** Cada cuántas barras se escribe la etiqueta del eje X (máximo ~12) */
   protected readonly paso = computed(() => Math.max(1, Math.ceil(this.puntos().length / 12)));

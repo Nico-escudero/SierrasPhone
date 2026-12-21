@@ -61,7 +61,7 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
     <div class="a-encabezado">
       <div>
         <h1>Analíticas</h1>
-        <p>Ventas, ganancias, productos, vendedores e inventario. Todo en dólares, solo ventas registradas.</p>
+        <p>Ganancias, productos, vendedores e inventario. Todo en dólares, solo ventas registradas.</p>
       </div>
       <div class="a-encabezado__acciones">
         <button class="a-btn a-btn--sec a-btn--chico" type="button" (click)="recargar()" [disabled]="cargando()">
@@ -135,8 +135,8 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
         <!-- 2. Facturación en el tiempo -->
         <section class="an-bloque" [class.an-cargando]="cargando()" aria-labelledby="an-evol">
           <div class="an-bloque__cabeza">
-            <h2 id="an-evol">Facturación {{ serie().porMes ? 'por mes' : 'por día' }}</h2>
-            @if (mejorPunto(); as m) { <span class="a-ayuda">Mejor {{ serie().porMes ? 'mes' : 'día' }}: {{ m.titulo }} · {{ usd(m.facturadoUsd) }}</span> }
+            <h2 id="an-evol">Ganancia {{ serie().porMes ? 'por mes' : 'por día' }}</h2>
+            @if (mejorPunto(); as m) { <span class="a-ayuda">Mejor {{ serie().porMes ? 'mes' : 'día' }}: {{ m.titulo }} · {{ usd(m.gananciaUsd) }}</span> }
           </div>
           <app-an-barras [puntos]="serie().puntos" [porMes]="serie().porMes" />
         </section>
@@ -144,17 +144,17 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
         <div class="an-grilla" [class.an-cargando]="cargando()">
           <!-- 3. Productos: el primero destacado, el resto en lista -->
           <section class="an-bloque" aria-labelledby="an-prod">
-            <div class="an-bloque__cabeza"><h2 id="an-prod">Productos más vendidos</h2><span class="a-ayuda">Por facturación</span></div>
+            <div class="an-bloque__cabeza"><h2 id="an-prod">Productos más vendidos</h2><span class="a-ayuda">Con la ganancia que dejó cada uno</span></div>
             @if (productos()[0]; as top) {
               <div class="an-top">
                 <span class="an-top__numero" aria-hidden="true">1</span>
                 <span class="an-top__etiqueta"><app-icono nombre="estrella" [tam]="13" /> El más vendido</span>
                 <strong class="an-top__nombre">{{ top.nombre }}</strong>
                 <dl class="an-top__datos">
-                  <div><dt>Facturó</dt><dd>{{ usd(top.montoUsd) }}</dd></div>
+                  <div><dt>Ganancia</dt><dd [class.an-neg]="(top.gananciaUsd ?? 0) < 0">{{ usd(top.gananciaUsd ?? 0) }}</dd></div>
                   <div><dt>{{ top.cantidad === 1 ? 'Unidad' : 'Unidades' }}</dt><dd>{{ entero(top.cantidad) }}</dd></div>
-                  <div><dt>Del total</dt><dd>{{ pct(top.montoUsd / totalProductos()) }}</dd></div>
-                  @if (top.gananciaUsd) { <div><dt>Ganancia</dt><dd>{{ usd(top.gananciaUsd) }}</dd></div> }
+                  <div><dt>De la ganancia</dt><dd>{{ pct((top.gananciaUsd ?? 0) / totalGananciaProductos()) }}</dd></div>
+                  @if (top.sinCosto) { <div><dt>Sin costo</dt><dd class="an-aviso">{{ top.sinCosto }} u.</dd></div> }
                 </dl>
               </div>
             }
@@ -165,9 +165,9 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
                     <span class="an-top__pos" aria-hidden="true">{{ i + 2 }}</span>
                     <span class="an-top__info">
                       <strong><span class="a-oculto">Puesto {{ i + 2 }}: </span>{{ f.nombre }}</strong>
-                      <small>{{ f.cantidad }} {{ f.cantidad === 1 ? 'unidad' : 'unidades' }} · {{ pct(f.montoUsd / totalProductos()) }} del total</small>
+                      <small>{{ f.cantidad }} {{ f.cantidad === 1 ? 'unidad' : 'unidades' }} · {{ pct((f.gananciaUsd ?? 0) / totalGananciaProductos()) }} de la ganancia@if (f.sinCosto) { · {{ f.sinCosto }} sin costo }</small>
                     </span>
-                    <strong class="an-top__monto">{{ usd(f.montoUsd) }}</strong>
+                    <strong class="an-top__monto" [class.an-neg]="(f.gananciaUsd ?? 0) < 0">{{ usd(f.gananciaUsd ?? 0) }}</strong>
                   </li>
                 }
               </ol>
@@ -176,7 +176,7 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
 
           <!-- 4. Vendedores: podio de los empleados (los dueños no compiten) -->
           <section class="an-bloque an-bloque--podio" aria-labelledby="an-vend">
-            <div class="an-bloque__cabeza"><h2 id="an-vend">Rendimiento por vendedor</h2><span class="a-ayuda">Solo empleados</span></div>
+            <div class="an-bloque__cabeza"><h2 id="an-vend">Rendimiento por vendedor</h2><span class="a-ayuda">Ganancia que dejaron · solo empleados</span></div>
             @if (podio().length) {
               <ol class="an-podio">
                 @for (p of podio(); track p.clave) {
@@ -189,11 +189,11 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
                         <b class="an-podio__medalla" aria-hidden="true">{{ p.puesto }}°</b>
                       </span>
                       <strong class="an-podio__nombre"><span class="a-oculto">Puesto {{ p.puesto }}: </span>{{ p.nombre }}</strong>
-                      <span class="an-podio__monto">{{ usd(p.montoUsd) }}</span>
+                      <span class="an-podio__monto" [class.an-neg]="(p.gananciaUsd ?? 0) < 0">{{ usd(p.gananciaUsd ?? 0) }}</span>
                       <small>
                         @if (p.cantidad) {
-                          {{ p.cantidad }} {{ p.cantidad === 1 ? 'venta' : 'ventas' }} · ticket {{ usd(p.montoUsd / p.cantidad) }}
-                          <br />{{ pct(p.montoUsd / totalFacturado()) }} del total@if (p.extraUsd) { · comisión {{ usd(p.extraUsd) }} }
+                          {{ p.cantidad }} {{ p.cantidad === 1 ? 'venta' : 'ventas' }} · {{ usd((p.gananciaUsd ?? 0) / p.cantidad) }} por venta
+                          <br />{{ pct((p.gananciaUsd ?? 0) / totalGanancia()) }} de la ganancia@if (p.extraUsd) { · comisión {{ usd(p.extraUsd) }} }
                         } @else { Sin ventas en el período }
                       </small>
                     </div>
@@ -202,7 +202,7 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
                 }
               </ol>
               @if (resto(); as r) {
-                <p class="an-podio__pie">Ventas de los dueños: {{ usd(r.montoUsd) }} · {{ r.cantidad }} {{ r.cantidad === 1 ? 'venta' : 'ventas' }}</p>
+                <p class="an-podio__pie">Ganancia de las ventas de los dueños: {{ usd(r.gananciaUsd) }} · {{ r.cantidad }} {{ r.cantidad === 1 ? 'venta' : 'ventas' }}</p>
               }
             } @else {
               <p class="a-ayuda">No hay empleados activos cargados en Staff.</p>
@@ -227,13 +227,13 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
 
           <!-- 6. Categorías -->
           <section class="an-bloque" aria-labelledby="an-cat">
-            <div class="an-bloque__cabeza"><h2 id="an-cat">Por categoría</h2></div>
+            <div class="an-bloque__cabeza"><h2 id="an-cat">Ganancia por categoría</h2></div>
             <ol class="an-partes">
               @for (f of categorias(); track f.clave) {
                 <li>
-                  <strong class="an-partes__pct">{{ pct(f.montoUsd / totalCategorias()) }}</strong>
-                  <span class="an-partes__nombre">{{ f.nombre }}<small>{{ f.cantidad }} {{ f.cantidad === 1 ? 'unidad' : 'unidades' }}</small></span>
-                  <span class="an-partes__monto">{{ usd(f.montoUsd) }}</span>
+                  <strong class="an-partes__pct">{{ pct((f.gananciaUsd ?? 0) / totalCategorias()) }}</strong>
+                  <span class="an-partes__nombre">{{ f.nombre }}<small>{{ f.cantidad }} {{ f.cantidad === 1 ? 'unidad' : 'unidades' }}@if (f.sinCosto) { · {{ f.sinCosto }} sin costo }</small></span>
+                  <span class="an-partes__monto" [class.an-neg]="(f.gananciaUsd ?? 0) < 0">{{ usd(f.gananciaUsd ?? 0) }}</span>
                 </li>
               }
             </ol>
@@ -243,16 +243,16 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
           <section class="an-bloque an-bloque--semana" aria-labelledby="an-dias">
             <div class="an-bloque__cabeza">
               <h2 id="an-dias">Días de la semana</h2>
-              @if (mejorDia(); as d) { <span class="a-ayuda">Se vende más los {{ d.nombre.toLowerCase() }}</span> }
+              @if (mejorDia(); as d) { <span class="a-ayuda">Se gana más los {{ d.nombre.toLowerCase() }}</span> }
             </div>
             <ol class="an-semana">
               @for (f of dias(); track f.clave) {
                 <li class="an-semana__dia" tabindex="0" [class.an-semana__dia--mejor]="f.clave === mejorDia()?.clave"
-                  [title]="f.nombre + ': ' + usd(f.montoUsd) + ' · ' + f.cantidad + (f.cantidad === 1 ? ' venta' : ' ventas')">
-                  <span class="an-semana__valor">{{ usdCorto(f.montoUsd) }}</span>
-                  <span class="an-semana__pista"><span class="an-semana__col" [class.an-semana__col--cero]="!f.montoUsd" [style.height.%]="ancho(f, dias())"></span></span>
+                  [title]="f.nombre + ': ' + usd(f.gananciaUsd ?? 0) + ' de ganancia · ' + f.cantidad + (f.cantidad === 1 ? ' venta' : ' ventas')">
+                  <span class="an-semana__valor">{{ usdCorto(f.gananciaUsd ?? 0) }}</span>
+                  <span class="an-semana__pista"><span class="an-semana__col" [class.an-semana__col--cero]="(f.gananciaUsd ?? 0) <= 0" [style.height.%]="ancho(f, dias())"></span></span>
                   <span class="an-semana__nombre" aria-hidden="true">{{ f.nombre.slice(0, 3) }}</span>
-                  <span class="a-oculto">{{ f.nombre }}: {{ usd(f.montoUsd) }}, {{ f.cantidad }} {{ f.cantidad === 1 ? 'venta' : 'ventas' }}</span>
+                  <span class="a-oculto">{{ f.nombre }}: {{ usd(f.gananciaUsd ?? 0) }} de ganancia, {{ f.cantidad }} {{ f.cantidad === 1 ? 'venta' : 'ventas' }}</span>
                 </li>
               }
             </ol>
@@ -268,17 +268,17 @@ const igualRango = (a: Rango | null, b: Rango | null) => a?.[0].getTime() === b?
               <div><dt>Ventas sin cliente</dt><dd>{{ c.sinCliente }}</dd></div>
             </dl>
             @if (c.mejores.length) {
-              <h3 class="an-sub">Mejores clientes</h3>
+              <h3 class="an-sub">Clientes que más ganancia dejaron</h3>
               <ol class="an-ranking an-ranking--compacto">
                 @for (f of c.mejores; track f.clave) {
                   <li>
-                    <div class="an-ranking__fila"><span class="an-ranking__nombre">{{ f.nombre }}</span><strong>{{ usd(f.montoUsd) }}</strong></div>
+                    <div class="an-ranking__fila"><span class="an-ranking__nombre">{{ f.nombre }}</span><strong [class.an-neg]="(f.gananciaUsd ?? 0) < 0">{{ usd(f.gananciaUsd ?? 0) }}</strong></div>
                     <small>{{ f.cantidad }} {{ f.cantidad === 1 ? 'compra' : 'compras' }}</small>
                   </li>
                 }
               </ol>
             } @else {
-              <p class="a-ayuda">Cargá el cliente en cada venta para ver quiénes compran más.</p>
+              <p class="a-ayuda">Cargá el cliente en cada venta para ver quiénes dejan más ganancia.</p>
             }
           </section>
         </div>
@@ -431,49 +431,59 @@ export class Analiticas {
     const e = this.stats();
     const p = this.statsAnteriores();
     const cmp = (a: number, b: number | undefined) => (p ? variacion(a, b ?? 0) : null);
-    const ticket = e.ventas ? e.totalUsd / e.ventas : 0;
-    const ticketAnt = p?.ventas ? p.totalUsd / p.ventas : 0;
+    const porVenta = e.ventas ? e.brutaUsd / e.ventas : 0;
+    const porVentaAnt = p?.ventas ? p.brutaUsd / p.ventas : 0;
+    // Primero lo que queda en el bolsillo; la facturación va al final, como referencia
     return [
-      { rotulo: 'Facturación', icono: 'ventas', valor: usd(e.totalUsd), cambio: cmp(e.totalUsd, p?.totalUsd), detalle: p ? `antes ${usd(p.totalUsd)}` : undefined },
-      { rotulo: 'Ventas', icono: 'recibo', valor: entero(e.ventas), cambio: cmp(e.ventas, p?.ventas), detalle: `${e.equipos} equipos · ${e.accesorios} accesorios` },
-      { rotulo: 'Ticket promedio', icono: 'tarjeta', valor: usd(ticket), cambio: p ? variacion(ticket, ticketAnt) : null, ayuda: 'Facturación dividida por la cantidad de ventas.' },
-      {
-        rotulo: 'Ganancia bruta', icono: 'grafico', valor: usd(e.brutaUsd), negativo: e.brutaUsd < 0, cambio: cmp(e.brutaUsd, p?.brutaUsd),
-        detalle: `margen ${pct(e.margen)}${e.sinCosto ? ` · ${e.sinCosto} sin costo` : ''}`,
-        ayuda: 'Facturación menos lo que costaron los productos vendidos.',
-      },
       {
         rotulo: 'Ganancia neta', icono: 'moneda', valor: usd(e.netaUsd), negativo: e.netaUsd < 0, cambio: cmp(e.netaUsd, p?.netaUsd),
-        detalle: `margen ${pct(e.margenNeto)}`, ayuda: 'Ganancia bruta menos egresos del local y comisiones de los vendedores.',
+        detalle: p ? `antes ${usd(p.netaUsd)}` : undefined, ayuda: 'Lo que queda: ganancia bruta menos egresos del local y comisiones de los vendedores.',
       },
+      {
+        rotulo: 'Ganancia bruta', icono: 'grafico', valor: usd(e.brutaUsd), negativo: e.brutaUsd < 0, cambio: cmp(e.brutaUsd, p?.brutaUsd),
+        detalle: e.sinCosto ? `${e.sinCosto} ${e.sinCosto === 1 ? 'producto' : 'productos'} sin costo cargado` : undefined,
+        ayuda: 'Lo cobrado menos lo que costaron los productos vendidos. Los productos sin costo cargado cuentan enteros como ganancia.',
+      },
+      {
+        rotulo: 'Ganancia por venta', icono: 'tarjeta', valor: usd(porVenta), negativo: porVenta < 0, cambio: p ? variacion(porVenta, porVentaAnt) : null,
+        ayuda: 'Ganancia bruta dividida por la cantidad de ventas.',
+      },
+      { rotulo: 'Ventas', icono: 'recibo', valor: entero(e.ventas), cambio: cmp(e.ventas, p?.ventas), detalle: `${e.equipos} equipos · ${e.accesorios} accesorios` },
       {
         rotulo: 'Egresos + comisiones', icono: 'egreso', valor: usd(e.egresosUsd + e.comisionesUsd),
         cambio: null, detalle: `egresos ${usd(e.egresosUsd)} · comisiones ${usd(e.comisionesUsd)}`,
       },
+      {
+        rotulo: 'Facturación', icono: 'ventas', valor: usd(e.totalUsd), cambio: cmp(e.totalUsd, p?.totalUsd),
+        detalle: `margen neto ${pct(e.margenNeto)}`, ayuda: 'Todo lo cobrado, antes de restar costos y gastos.',
+      },
     ];
   });
 
-  protected readonly serie = computed(() => serieTemporal(this.ventas(), this.rango()));
+  protected readonly serie = computed(() => serieTemporal(this.ventas(), this.rango(), this.dolar.tc()));
   protected readonly mejorPunto = computed(() => {
     const pts = this.serie().puntos.filter((p) => p.ventas);
-    return pts.length > 1 ? pts.reduce((a, b) => (b.facturadoUsd > a.facturadoUsd ? b : a)) : null;
+    return pts.length > 1 ? pts.reduce((a, b) => (b.gananciaUsd > a.gananciaUsd ? b : a)) : null;
   });
 
   private readonly todosProductos = computed(() => rankingProductos(this.ventas(), this.dolar.tc()));
   protected readonly productos = computed(() => this.todosProductos().slice(0, 8));
-  protected readonly totalProductos = computed(() => this.todosProductos().reduce((s, f) => s + f.montoUsd, 0) || 1);
+  protected readonly totalGananciaProductos = computed(() => this.todosProductos().reduce((s, f) => s + (f.gananciaUsd ?? 0), 0) || 1);
   private readonly vendedores = computed(() => rankingVendedores(this.ventas(), this.dolar.tc()));
 
-  /** Podio: los empleados activos (también los que no vendieron), del que más facturó al que menos */
+  /** Podio: los empleados activos (también los que no vendieron), del que más ganancia dejó al que menos */
   protected readonly podio = computed<LugarPodio[]>(() => {
     const porId = new Map(this.vendedores().map((f) => [f.clave, f]));
     return this.staff()
       .filter((p) => p.rol === 'Empleado' && p.activo)
       .map((p) => {
         const f = porId.get(p.id);
-        return { clave: p.id, nombre: p.nombre, cantidad: f?.cantidad ?? 0, montoUsd: f?.montoUsd ?? 0, extraUsd: f?.extraUsd ?? 0 };
+        return {
+          clave: p.id, nombre: p.nombre, cantidad: f?.cantidad ?? 0, montoUsd: f?.montoUsd ?? 0,
+          gananciaUsd: f?.gananciaUsd ?? 0, extraUsd: f?.extraUsd ?? 0,
+        };
       })
-      .sort((a, b) => b.montoUsd - a.montoUsd || b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre))
+      .sort((a, b) => b.gananciaUsd - a.gananciaUsd || b.cantidad - a.cantidad || a.nombre.localeCompare(b.nombre))
       .slice(0, 3)
       .map((f, i) => {
         const p = this.staff().find((x) => x.id === f.clave)!;
@@ -486,28 +496,29 @@ export class Analiticas {
     const enPodio = new Set(this.podio().map((p) => p.clave));
     const fuera = this.vendedores().filter((f) => !enPodio.has(f.clave));
     const cantidad = fuera.reduce((s, f) => s + f.cantidad, 0);
-    return cantidad ? { cantidad, montoUsd: fuera.reduce((s, f) => s + f.montoUsd, 0) } : null;
+    return cantidad ? { cantidad, gananciaUsd: fuera.reduce((s, f) => s + (f.gananciaUsd ?? 0), 0) } : null;
   });
 
   protected readonly pagos = computed(() => rankingPagos(this.ventas(), this.dolar.tc()));
   private readonly todasCategorias = computed(() => rankingCategorias(this.ventas(), this.dolar.tc()));
   protected readonly categorias = computed(() => this.todasCategorias().slice(0, 8));
-  protected readonly dias = computed(() => porDiaSemana(this.ventas()));
+  protected readonly dias = computed(() => porDiaSemana(this.ventas(), this.dolar.tc()));
   protected readonly mejorDia = computed(() => {
     const d = this.dias().filter((x) => x.cantidad);
-    return d.length > 1 ? d.reduce((a, b) => (b.montoUsd > a.montoUsd ? b : a)) : null;
+    return d.length > 1 ? d.reduce((a, b) => ((b.gananciaUsd ?? 0) > (a.gananciaUsd ?? 0) ? b : a)) : null;
   });
-  protected readonly clientes = computed(() => resumenClientes(this.ventas()));
+  protected readonly clientes = computed(() => resumenClientes(this.ventas(), this.dolar.tc()));
   protected readonly inventario = computed(() => resumenInventario(this.productosInv(), this.dolar.tc()));
 
-  protected readonly totalFacturado = computed(() => this.stats().totalUsd || 1);
-  protected readonly totalCategorias = computed(() => this.todasCategorias().reduce((s, f) => s + f.montoUsd, 0) || 1);
+  /** Ganancia bruta del período (base de los porcentajes de vendedores) */
+  protected readonly totalGanancia = computed(() => this.stats().brutaUsd || 1);
+  protected readonly totalCategorias = computed(() => this.todasCategorias().reduce((s, f) => s + (f.gananciaUsd ?? 0), 0) || 1);
   protected readonly totalPagos = computed(() => this.pagos().reduce((s, f) => s + f.montoUsd, 0) || 1);
 
-  /** Largo de la barra: relativo al primero del ranking (el más alto) */
+  /** Alto de la barra por ganancia: relativo al más alto (las pérdidas quedan en cero) */
   protected ancho(f: FilaRanking, lista: FilaRanking[]): number {
-    const max = Math.max(...lista.map((x) => x.montoUsd));
-    return max > 0 ? Math.max(0, (f.montoUsd / max) * 100) : 0;
+    const max = Math.max(...lista.map((x) => x.gananciaUsd ?? 0));
+    return max > 0 ? Math.max(0, ((f.gananciaUsd ?? 0) / max) * 100) : 0;
   }
 
   // ---------- Carga ----------

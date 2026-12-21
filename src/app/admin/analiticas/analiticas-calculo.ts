@@ -15,6 +15,19 @@ function tcDe(v: VentaAnalitica, tcActual: number | null): number | null {
   return v.tc_dolar ? Number(v.tc_dolar) : tcActual;
 }
 
+/**
+ * Ganancia bruta de una venta, en dólares: lo cobrado menos el costo de los productos.
+ * Igual que en las estadísticas: los productos sin costo cargado no restan.
+ */
+export function gananciaVenta(v: VentaAnalitica, tcActual: number | null): number {
+  const tc = tcDe(v, tcActual);
+  let costo = 0;
+  for (const it of v.venta_items) {
+    if (it.costo !== null) costo += aUsd(Number(it.costo) * it.cantidad, it.costo_moneda, tc);
+  }
+  return Number(v.total_usd) - costo;
+}
+
 /** Cambio porcentual contra el período anterior (null = no hay con qué comparar) */
 export function variacion(actual: number, anterior: number): number | null {
   if (!anterior) return null;
@@ -28,6 +41,8 @@ export interface PuntoSerie {
   etiqueta: string;
   /** Texto largo para el tooltip ("Lunes 14/12" / "Diciembre 2026") */
   titulo: string;
+  /** Ganancia bruta del día/mes (lo que muestra el gráfico) */
+  gananciaUsd: number;
   facturadoUsd: number;
   ventas: number;
 }
@@ -39,10 +54,10 @@ export const DIAS_SEMANA = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves'
 const dd = (n: number) => String(n).padStart(2, '0');
 
 /**
- * Facturación agrupada por día (períodos de hasta 62 días) o por mes (más largos).
+ * Ganancia (y facturación) agrupada por día (períodos de hasta 62 días) o por mes (más largos).
  * Sin rango ("Todo") arranca en la primera venta. Incluye los días/meses sin ventas, en 0.
  */
-export function serieTemporal(ventas: VentaAnalitica[], rango: [Date, Date] | null): { puntos: PuntoSerie[]; porMes: boolean } {
+export function serieTemporal(ventas: VentaAnalitica[], rango: [Date, Date] | null, tcActual: number | null): { puntos: PuntoSerie[]; porMes: boolean } {
   const fechas = ventas.map(fechaDe);
   const hoy = new Date();
   hoy.setHours(0, 0, 0, 0);
@@ -64,6 +79,7 @@ export function serieTemporal(ventas: VentaAnalitica[], rango: [Date, Date] | nu
           inicio: new Date(cursor),
           etiqueta: `${MESES[cursor.getMonth()]}${cursor.getMonth() === 0 ? ` ${String(cursor.getFullYear()).slice(2)}` : ''}`,
           titulo: `${MESES_LARGO[cursor.getMonth()]} ${cursor.getFullYear()}`,
+          gananciaUsd: 0,
           facturadoUsd: 0,
           ventas: 0,
         }
@@ -71,6 +87,7 @@ export function serieTemporal(ventas: VentaAnalitica[], rango: [Date, Date] | nu
           inicio: new Date(cursor),
           etiqueta: `${cursor.getDate()}/${cursor.getMonth() + 1}`,
           titulo: `${DIAS_SEMANA[cursor.getDay()]} ${dd(cursor.getDate())}/${dd(cursor.getMonth() + 1)}`,
+          gananciaUsd: 0,
           facturadoUsd: 0,
           ventas: 0,
         };
@@ -83,6 +100,7 @@ export function serieTemporal(ventas: VentaAnalitica[], rango: [Date, Date] | nu
   ventas.forEach((v, i) => {
     const p = indice.get(clave(fechas[i]));
     if (!p) return;
+    p.gananciaUsd += gananciaVenta(v, tcActual);
     p.facturadoUsd += Number(v.total_usd);
     p.ventas++;
   });
@@ -97,18 +115,35 @@ export interface FilaRanking {
   /** Dato secundario ya formateable (unidades, ventas…) */
   cantidad: number;
   montoUsd: number;
-  /** Ganancia (solo productos con costo cargado) */
+  /** Ganancia bruta en dólares (en productos y categorías, solo de lo que tiene costo cargado) */
   gananciaUsd?: number;
+  /** Unidades vendidas sin costo cargado: su ganancia no se puede calcular */
+  sinCosto?: number;
   extraUsd?: number;
 }
 
+/** Por facturación (se usa en productos y métodos de pago) */
 function ordenar(filas: Iterable<FilaRanking>): FilaRanking[] {
   return [...filas].sort((a, b) => b.montoUsd - a.montoUsd || b.cantidad - a.cantidad);
+}
+
+/** Por ganancia: vendedores, categorías y clientes */
+function ordenarPorGanancia(filas: Iterable<FilaRanking>): FilaRanking[] {
+  return [...filas].sort((a, b) => (b.gananciaUsd ?? 0) - (a.gananciaUsd ?? 0) || b.cantidad - a.cantidad);
 }
 
 /** "iPhone 15 Pro 256 GB · Titanio azul (Usado)" → "iPhone 15 Pro 256 GB": agrupa todos los colores */
 function nombreProducto(descripcion: string): string {
   return descripcion.split(' · ')[0].trim() || descripcion;
+}
+
+/** Suma un producto vendido a la fila: unidades, facturación y ganancia (si tiene costo) */
+function sumarItem(f: FilaRanking, it: VentaAnalitica['venta_items'][number], tc: number | null): void {
+  const monto = aUsd(Number(it.precio) * it.cantidad, it.moneda, tc);
+  f.cantidad += it.cantidad;
+  f.montoUsd += monto;
+  if (it.costo === null) f.sinCosto! += it.cantidad;
+  else f.gananciaUsd! += monto - aUsd(Number(it.costo) * it.cantidad, it.costo_moneda, tc);
 }
 
 /** Productos más vendidos (por facturación), agrupando colores del mismo modelo y capacidad */
@@ -119,29 +154,27 @@ export function rankingProductos(ventas: VentaAnalitica[], tcActual: number | nu
     for (const it of v.venta_items) {
       const nombre = nombreProducto(it.descripcion);
       const clave = nombre.toLowerCase();
-      const f = filas.get(clave) ?? { clave, nombre, cantidad: 0, montoUsd: 0, gananciaUsd: 0 };
-      const monto = aUsd(Number(it.precio) * it.cantidad, it.moneda, tc);
-      f.cantidad += it.cantidad;
-      f.montoUsd += monto;
-      if (it.costo !== null) f.gananciaUsd! += monto - aUsd(Number(it.costo) * it.cantidad, it.costo_moneda, tc);
+      const f = filas.get(clave) ?? { clave, nombre, cantidad: 0, montoUsd: 0, gananciaUsd: 0, sinCosto: 0 };
+      sumarItem(f, it, tc);
       filas.set(clave, f);
     }
   }
   return ordenar(filas.values());
 }
 
-/** Rendimiento por vendedor: ventas, facturación y comisiones */
+/** Rendimiento por vendedor: ventas, ganancia que dejaron y comisiones */
 export function rankingVendedores(ventas: VentaAnalitica[], tcActual: number | null): FilaRanking[] {
   const filas = new Map<string, FilaRanking>();
   for (const v of ventas) {
     const clave = v.vendedor_id ?? '-';
-    const f = filas.get(clave) ?? { clave, nombre: v.staff?.nombre ?? 'Sin vendedor', cantidad: 0, montoUsd: 0, extraUsd: 0 };
+    const f = filas.get(clave) ?? { clave, nombre: v.staff?.nombre ?? 'Sin vendedor', cantidad: 0, montoUsd: 0, gananciaUsd: 0, extraUsd: 0 };
     f.cantidad++;
     f.montoUsd += Number(v.total_usd);
+    f.gananciaUsd! += gananciaVenta(v, tcActual);
     f.extraUsd! += aUsd(Number(v.comision), v.comision_moneda, tcDe(v, tcActual));
     filas.set(clave, f);
   }
-  return ordenar(filas.values());
+  return ordenarPorGanancia(filas.values());
 }
 
 /** Cuánto entró por cada método de pago (en dólares) */
@@ -159,7 +192,7 @@ export function rankingPagos(ventas: VentaAnalitica[], tcActual: number | null):
   return ordenar(filas.values());
 }
 
-/** Unidades y facturación por categoría (si el producto no la tiene: equipo / accesorio) */
+/** Unidades y ganancia por categoría (si el producto no la tiene: equipo / accesorio) */
 export function rankingCategorias(ventas: VentaAnalitica[], tcActual: number | null): FilaRanking[] {
   const filas = new Map<string, FilaRanking>();
   for (const v of ventas) {
@@ -167,13 +200,12 @@ export function rankingCategorias(ventas: VentaAnalitica[], tcActual: number | n
     for (const it of v.venta_items) {
       const nombre = it.categoria?.trim() || (esEquipo(null, it.descripcion) ? 'Otros equipos' : 'Otros accesorios');
       const clave = nombre.toLowerCase();
-      const f = filas.get(clave) ?? { clave, nombre, cantidad: 0, montoUsd: 0 };
-      f.cantidad += it.cantidad;
-      f.montoUsd += aUsd(Number(it.precio) * it.cantidad, it.moneda, tc);
+      const f = filas.get(clave) ?? { clave, nombre, cantidad: 0, montoUsd: 0, gananciaUsd: 0, sinCosto: 0 };
+      sumarItem(f, it, tc);
       filas.set(clave, f);
     }
   }
-  return ordenar(filas.values());
+  return ordenarPorGanancia(filas.values());
 }
 
 export interface ResumenClientes {
@@ -186,7 +218,7 @@ export interface ResumenClientes {
   mejores: FilaRanking[];
 }
 
-export function resumenClientes(ventas: VentaAnalitica[]): ResumenClientes {
+export function resumenClientes(ventas: VentaAnalitica[], tcActual: number | null): ResumenClientes {
   const filas = new Map<string, FilaRanking>();
   let sinCliente = 0;
   for (const v of ventas) {
@@ -194,12 +226,13 @@ export function resumenClientes(ventas: VentaAnalitica[]): ResumenClientes {
       sinCliente++;
       continue;
     }
-    const f = filas.get(v.cliente_id) ?? { clave: v.cliente_id, nombre: v.clientes?.nombre ?? 'Cliente', cantidad: 0, montoUsd: 0 };
+    const f = filas.get(v.cliente_id) ?? { clave: v.cliente_id, nombre: v.clientes?.nombre ?? 'Cliente', cantidad: 0, montoUsd: 0, gananciaUsd: 0 };
     f.cantidad++;
     f.montoUsd += Number(v.total_usd);
+    f.gananciaUsd! += gananciaVenta(v, tcActual);
     filas.set(v.cliente_id, f);
   }
-  const lista = ordenar(filas.values());
+  const lista = ordenarPorGanancia(filas.values());
   return {
     conCliente: ventas.length - sinCliente,
     sinCliente,
@@ -209,13 +242,14 @@ export function resumenClientes(ventas: VentaAnalitica[]): ResumenClientes {
   };
 }
 
-/** Ventas y facturación por día de la semana, de lunes a domingo */
-export function porDiaSemana(ventas: VentaAnalitica[]): FilaRanking[] {
-  const filas = DIAS_SEMANA.map((nombre, i) => ({ clave: String(i), nombre, cantidad: 0, montoUsd: 0 }));
+/** Ventas y ganancia por día de la semana, de lunes a domingo */
+export function porDiaSemana(ventas: VentaAnalitica[], tcActual: number | null): FilaRanking[] {
+  const filas = DIAS_SEMANA.map((nombre, i) => ({ clave: String(i), nombre, cantidad: 0, montoUsd: 0, gananciaUsd: 0 }));
   for (const v of ventas) {
     const f = filas[fechaDe(v).getDay()];
     f.cantidad++;
     f.montoUsd += Number(v.total_usd);
+    f.gananciaUsd += gananciaVenta(v, tcActual);
   }
   return [...filas.slice(1), filas[0]];
 }
