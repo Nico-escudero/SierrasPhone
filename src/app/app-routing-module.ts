@@ -94,7 +94,8 @@ const routes: Routes = [
   imports: [RouterModule.forRoot(routes, {
     anchorScrolling: 'enabled',
     scrollPositionRestoration: 'enabled',
-    scrollOffset: [0, 80],   // altura de tu navbar
+    // altura de la navbar: 64px en celular, 80px desde $desktop (992px), igual que --sp-nav
+    scrollOffset: () => [0, typeof window !== 'undefined' && window.innerWidth >= 992 ? 80 : 64],
     bindToComponentInputs: true,
   })],
   exports: [RouterModule],

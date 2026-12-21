@@ -16,7 +16,6 @@ import { Tarjeta, agrupar } from '../../catalogo/catalogo-logica';
 
 const USADOS = 'Usados';
 const NUEVOS = 'Nuevos';
-const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 150px';
 
 @Component({
   selector: 'app-admin-productos',
@@ -91,10 +90,10 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
         @else { No hay productos con ese filtro. }
       </p>
     } @else {
-      <ul class="a-tabla" [style.--cols]="columnas">
+      <ul class="a-tabla a-tabla--prod">
         <li class="a-fila-t a-tabla__cabeza">
-          <app-orden-col [orden]="orden" clave="fecha" etiqueta="Cargado" /><app-orden-col [orden]="orden" clave="producto" etiqueta="Producto" /><span>Categoría</span><app-orden-col [orden]="orden" clave="condicion" etiqueta="Condición" /><span>Variante</span>
-          <app-orden-col [orden]="orden" clave="precio" etiqueta="Precio" /><span>Stock</span><span>En la tienda</span><span>Destacado</span><span></span>
+          <app-orden-col [orden]="orden" clave="fecha" etiqueta="Cargado" /><app-orden-col [orden]="orden" clave="producto" etiqueta="Producto" /><app-orden-col [orden]="orden" clave="condicion" etiqueta="Condición" /><span>Variante</span>
+          <app-orden-col [orden]="orden" clave="precio" etiqueta="Precio" /><span>Stock</span><span class="c-vis">En la tienda</span><span class="c-dest" title="Destacado"><span class="a-cab-larga">Destacado</span><app-icono class="a-cab-corta" nombre="estrella" [tam]="13" /></span><span></span>
         </li>
         @for (p of pag.visibles(); track p.id) {
           <li class="a-fila-t a-fila-prod" [style.--i]="$index < 14 ? $index : 14" [class.apagado]="p.cantidad === 0 || !p.modelos.activo">
@@ -112,7 +111,6 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
                 @if (p.en_tecnico) { <a class="a-pastilla a-pastilla--tecnico" routerLink="/admin/tecnico">En el técnico</a> }
               </div>
             </div>
-            <div class="c-cat c-texto">{{ p.modelos.categoria }}</div>
             <div class="c-cond">
               <span class="a-pastilla" [class.a-pastilla--usado]="p.condicion === 'Usado'">{{ p.condicion }}</span>
             </div>
@@ -138,7 +136,7 @@ const COLUMNAS = '84px minmax(220px, 2.4fr) 0.9fr 0.8fr 1.3fr 0.9fr 0.7fr 1fr 0.
               <label [attr.title]="p.en_tecnico && p.visible ? 'Oculto mientras esté en el técnico' : null">
                 <input class="a-switch" type="checkbox" role="switch" [checked]="p.visible"
                   (change)="cambiar(p, 'visible', $any($event.target).checked)" />
-                {{ p.en_tecnico && p.visible ? 'Técnico' : p.visible ? 'Visible' : 'Oculto' }}
+                <span class="a-switch-txt">{{ p.en_tecnico && p.visible ? 'Técnico' : p.visible ? 'Visible' : 'Oculto' }}</span>
               </label>
             </div>
             <div class="c-dest">
@@ -195,7 +193,6 @@ export class ProductosLista {
   private readonly datos = inject(AdminDatos);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
-  protected readonly columnas = COLUMNAS;
   protected readonly dinero = dinero;
   protected readonly productos = signal<ProductoConModelo[]>([]);
   /** Unidades vendidas por producto (ventas registradas) */

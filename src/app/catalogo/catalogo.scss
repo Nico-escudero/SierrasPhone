@@ -32,7 +32,7 @@ h2 {
 // ---------- Barra pegajosa ----------
 .barra {
     position: sticky;
-    top: 80px; // debajo de la navbar fija
+    top: var(--sp-nav); // debajo de la navbar fija
     z-index: 20;
     display: grid;
     gap: 10px;
@@ -300,14 +300,15 @@ h2 {
     place-items: center;
     aspect-ratio: 1;
     background: var(--sp-arena);
-    // Reborde alrededor de la foto (arriba y a los costados, abajo no: ahí sigue la parte de las
-    // características), del mismo color que esa parte. Separa la foto del fondo del sitio, que es de un
-    // tono parecido. Arriba sigue la curva de la tarjeta.
+    // Reborde alrededor de la foto, del mismo color que la parte de las características. Separa la foto
+    // del fondo del sitio, que es de un tono parecido. Arriba sigue la curva de la tarjeta y abajo
+    // también va redondeada, así la foto queda como un panel dentro de la tarjeta.
     border: 3px solid var(--sp-papel);
-    border-bottom: 0;
-    border-radius: 19px 19px 0 0;
+    border-radius: 19px;
 
-    img { width: 100%; height: 100%; padding: 10%; object-fit: contain; }
+    // Arriba y abajo, margen fijo: deja lugar a las etiquetas (Usado, Destacado) sin que pisen la foto,
+    // y la foto sigue centrada.
+    img { width: 100%; height: 100%; padding: 40px 10%; object-fit: contain; }
 }
 
 .tarjeta__sin {
@@ -353,9 +354,7 @@ h2 {
     letter-spacing: -0.02em;
 }
 
-.tarjeta__spec,
-.tarjeta__resumen { font-size: 13px; line-height: 1.35; color: #6b645a; }
-.tarjeta__resumen { color: var(--sp-tinta); font-weight: 600; }
+.tarjeta__resumen { font-size: 13px; line-height: 1.35; color: var(--sp-tinta); font-weight: 600; }
 
 .tarjeta__cta {
     margin-top: auto;
@@ -368,12 +367,12 @@ h2 {
 @media (max-width: 559.98px) {
     .grilla { gap: 10px; }
     .tarjeta { border-radius: 16px; }
-    .tarjeta__foto img { padding: 8%; }
+    .tarjeta__foto { border-radius: 15px; }
+    .tarjeta__foto img { padding: 32px 8%; }
     .tarjeta__etiquetas { top: 8px; left: 8px; gap: 3px; }
     .etiqueta { padding: 2px 6px; font-size: 10px; }
     .tarjeta__cuerpo { gap: 3px; padding: 10px 12px 12px; }
     .tarjeta__nombre { font-size: 1.02rem; }
-    .tarjeta__spec { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; }
     .tarjeta__resumen { font-size: 12px; }
     .tarjeta__cta { padding-top: 8px; font-size: 13px; }
 }

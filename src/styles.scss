@@ -51,6 +51,9 @@ h2,
 }
 
 :root {
+    /* Alto de la barra de navegación fija: más baja en celulares, para dejarle lugar al contenido */
+    --sp-nav: 64px;
+    @media (min-width: $desktop) { --sp-nav: 80px; }
     /* Safari iOS 26 dibuja la página unos px por debajo de 100lvh (detrás de la barra flotante)
        y no lo informa en ninguna unidad. lvh - svh > 0 solo cuando hay barras del navegador:
        ahí vale 80px (alcanza para tapar esa franja); en desktop vale 0. */

@@ -186,9 +186,6 @@
                                 </span>
                                 <span class="tarjeta__cuerpo">
                                     <span class="tarjeta__nombre">{{ t.nombre }}</span>
-                                    @if (t.specs[0]) {
-                                        <span class="tarjeta__spec">{{ t.specs[0] }}</span>
-                                    }
                                     @if (resumen(t)) {
                                         <span class="tarjeta__resumen">{{ resumen(t) }}</span>
                                     }

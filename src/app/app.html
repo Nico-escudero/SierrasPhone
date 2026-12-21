@@ -12,7 +12,7 @@
       <div class="offcanvas offcanvas-end menu" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel">
         <div class="offcanvas-header menu__cabecera">
           <h5 class="offcanvas-title" id="offcanvasNavbarLabel"><img src="/sierrasphone-logo-nav.svg" alt="SierrasPhone"
-              height="36"></h5>
+              height="40"></h5>
           <button type="button" class="menu__cerrar" data-bs-dismiss="offcanvas" aria-label="Cerrar menú">
             <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M4.646 4.646a.5.5 0 0 1 .708 0L8 7.293l2.646-2.647a.5.5 0 0 1 .708.708L8.707 8l2.647 2.646a.5.5 0 0 1-.708.708L8 8.707l-2.646 2.647a.5.5 0 0 1-.708-.708L7.293 8 4.646 5.354a.5.5 0 0 1 0-.708" />
@@ -20,13 +20,12 @@
           </button>
         </div>
         <div class="offcanvas-body menu__cuerpo">
-          <!-- Desktop: cápsula centrada con la sección actual resaltada. Mobile: lista grande numerada. -->
+          <!-- Desktop: cápsula centrada con la sección actual resaltada. Mobile: lista simple a pantalla completa. -->
           <ul class="navbar-nav menu__links">
-            @for (s of secciones; track s.id; let i = $index) {
+            @for (s of secciones; track s.id) {
             <li class="nav-item">
               <a class="nav-link" routerLink="/" [fragment]="s.id" (click)="elegirSeccion(s.id)" data-bs-dismiss="offcanvas" data-bs-target="#offcanvasNavbar"
                 [class.activo]="seccion() === s.id" [attr.aria-current]="seccion() === s.id ? 'location' : null">
-                <span class="menu__numero" aria-hidden="true">0{{ i + 1 }}</span>
                 <span class="menu__texto">{{ s.texto }}</span>
               </a>
             </li>

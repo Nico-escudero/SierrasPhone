@@ -62,12 +62,12 @@
     width: 100%;
     max-width: 1560px;
     margin: 0 auto;
-    padding: 24px 16px 24px;
+    padding: 16px 16px 20px;
     // El hero llega hasta detrás de la barra de Safari: el texto queda abajo de todo
     // (los botones pueden quedar detrás de la barra) para darle más lugar al celular arriba.
     display: grid;
     grid-template-rows: auto 1fr auto;
-    gap: 24px;
+    gap: 16px;
 
     @media (min-width: $tablet) {
         padding: 40px 48px 32px;
@@ -116,8 +116,13 @@
 }
 
 .bajada {
-    margin: 0 0 8px;
-    font-size: clamp(1.25rem, 1.7vw, 2rem);
+    margin: 0 0 6px;
+    font-size: 1.05rem;
+
+    @media (min-width: $desktop) {
+        margin-bottom: 8px;
+        font-size: clamp(1.25rem, 1.7vw, 2rem);
+    }
 }
 
 h1 {
@@ -149,7 +154,7 @@ h1 {
 .pie {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
 
     @media (min-width: $desktop) {
         flex-direction: row;
@@ -160,10 +165,10 @@ h1 {
 }
 
 .texto {
-    margin: 0 0 20px;
+    margin: 0 0 14px;
     max-width: 34rem;
-    font-size: 16px;
-    line-height: 1.6;
+    font-size: 15px;
+    line-height: 1.5;
     color: rgba(237, 232, 223, 0.85);
 
     @media (min-width: $desktop) {
@@ -172,7 +177,7 @@ h1 {
     }
 }
 
-// Mobile: WhatsApp a lo ancho, abajo dos botones mitad y mitad
+// Mobile: sin WhatsApp (queda en el menú), "Ver catálogo" y "Cotizar usado" mitad y mitad
 .botones {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -189,9 +194,9 @@ h1 {
     align-items: center;
     justify-content: center;
     gap: 10px;
-    padding: 14px 20px;
+    padding: 12px 18px;
     border-radius: 999px;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
@@ -207,6 +212,7 @@ h1 {
 
     @media (min-width: $desktop) {
         padding: 16px 28px;
+        font-size: 16px;
     }
 
     &--ancho {
@@ -320,13 +326,11 @@ h1 {
 
 // Mobile: etiqueta a la izquierda, puntitos a la derecha, arriba del texto
 .foto-fila {
-    order: -1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    // Mobile: oculto ("En la foto" y los puntitos). Las fotos siguen pasando solas (el timer no depende de esto).
+    display: none;
 
     @media (min-width: $desktop) {
+        display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: 16px;
@@ -456,7 +460,7 @@ $aire: 0.2em;
     .titulo-mascara {
         overflow: hidden;
         margin-block: -$aire;
-        font-size: clamp(2.75rem, 12.5vw, 4rem);
+        font-size: clamp(2.25rem, 10vw, 3.25rem);
     }
 
     h1 {

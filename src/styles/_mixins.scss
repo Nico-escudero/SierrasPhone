@@ -16,7 +16,7 @@
 // Título grande de sección (el margin lo define cada hoja)
 @mixin titulo-seccion {
     font-size: clamp(2.5rem, 5vw, 4.25rem);
-    line-height: 0.92;
+    line-height: 1.04;
     color: var(--sp-tinta);
 }
 

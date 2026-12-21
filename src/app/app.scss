@@ -1,6 +1,13 @@
 @use '../styles/breakpoints' as *;
 .navbar {
-    height: 80px;
+    height: var(--sp-nav);
+
+    // Celular: logo más chico, acompaña a la barra más baja
+    @media (max-width: ($desktop - 0.02px)) {
+        .navbar-brand img { height: 32px; width: auto; }
+        .menu-boton { width: 40px; height: 40px; }
+    }
+
     // Blur en un pseudo-elemento: si va en .navbar, el offcanvas (position: fixed)
     // queda atrapado dentro del nav en mobile
     &::before {
@@ -50,85 +57,92 @@
     .menu__numero { display: none; }
 }
 
-// ---------- Links: mobile (menú lateral) ----------
+// ---------- Links: mobile (menú a pantalla completa) ----------
+// Cubre toda la pantalla y aparece con un fundido (no se desliza de costado). Arriba repite la barra
+// (logo y cerrar en el mismo lugar que el logo y el botón de menú), así parece que la barra se abre.
 @media (max-width: ($desktop - 0.02px)) {
     .menu {
-        --bs-offcanvas-width: min(88vw, 400px);
+        --bs-offcanvas-width: 100vw;
         border-left: 0 !important;
         background-color: var(--sp-papel);
+        transform: none !important;
+        opacity: 0;
+        transition: opacity 220ms ease, visibility 220ms ease !important;
+
+        &.showing,
+        &.show:not(.hiding) { opacity: 1; }
     }
 
-    .menu__cabecera { padding: 18px 20px 8px 24px; }
+    .menu__cabecera {
+        height: var(--sp-nav);
+        padding: 0 12px 0 12px;
+
+        img { height: 32px; width: auto; } // mismo lugar que el logo y el botón de la barra
+    }
 
     .menu__cerrar {
         margin-left: auto;
         display: grid;
         place-items: center;
-        width: 44px;
-        height: 44px;
-        border: 1px solid var(--sp-linea-2);
+        width: 40px;
+        height: 40px;
+        border: 0;
         border-radius: 50%;
-        background: transparent;
-        color: var(--sp-tinta);
+        background: var(--sp-tinta);
+        color: var(--sp-hueso);
+        transition: transform 150ms ease;
 
-        &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 2px; }
+        &:active { transform: scale(0.94); }
+        &:focus-visible { outline: 2px solid var(--sp-tinta); outline-offset: 3px; }
     }
 
     .menu__cuerpo {
         display: flex;
         flex-direction: column;
-        padding: 8px 24px calc(24px + env(safe-area-inset-bottom));
+        padding: 16px 24px calc(24px + env(safe-area-inset-bottom));
     }
 
     .menu__links {
-        .nav-item { border-bottom: 1px solid var(--sp-linea); }
+        gap: 2px;
 
         .nav-link {
             display: flex;
-            align-items: baseline;
-            gap: 14px;
-            padding: 16px 0;
-            color: var(--sp-tinta);
+            align-items: center;
+            gap: 10px;
+            padding: 12px 0;
+            color: rgba(17, 17, 17, 0.55);
+            transition: color 150ms ease;
 
-            // flecha a la derecha
-            &::after {
-                content: "→";
-                margin-left: auto;
-                font-size: 18px;
-                opacity: 0.35;
-                transition: transform 200ms ease, opacity 200ms ease;
+            &:active { color: var(--sp-tinta); }
+
+            // La sección actual: en negro y con un punto
+            &.activo { color: var(--sp-tinta); }
+            &.activo::after {
+                content: "";
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: var(--sp-tinta);
             }
-
-            &:active::after,
-            &.activo::after { transform: translateX(4px); opacity: 1; }
         }
     }
 
-    .menu__numero {
-        min-width: 20px;
-        font-size: 12px;
-        font-weight: 600;
-        color: #8b8378;
-    }
+    .menu__numero { display: none; }
 
     .menu__texto {
-        font-family: 'Roboto Serif', Georgia, serif;
-        font-size: 1.9rem;
-        font-weight: 800;
-        font-stretch: 80%;
-        letter-spacing: -0.03em;
-        line-height: 1;
+        font-size: 1.6rem;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
     }
-
-    .activo .menu__numero { color: var(--sp-tinta); }
 
     // Los links entran escalonados al abrir el menú
     .menu.showing .nav-item,
     .menu.show .nav-item {
-        animation: menu-entrar 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        animation: menu-entrar 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
     }
     @for $i from 1 through 6 {
-        .menu .nav-item:nth-child(#{$i}) { animation-delay: #{60 + $i * 40}ms; }
+        .menu .nav-item:nth-child(#{$i}) { animation-delay: #{40 + $i * 35}ms; }
     }
 
     .menu__pie {
@@ -154,7 +168,7 @@
 }
 
 @keyframes menu-entrar {
-    from { opacity: 0; transform: translateX(16px); }
+    from { opacity: 0; transform: translateY(8px); }
 }
 
 .btn-contacto {

@@ -282,3 +282,28 @@
         .c-fecha { grid-area: fecha; display: flex; gap: 6px; align-items: baseline; }
     }
 }
+
+// Columnas del inventario. Con todas las columnas hace falta ~1150px de contenido; en notebooks
+// chicas (MacBook Air viejas, 1280px) se escondía la categoría a la fuerza y los nombres se partían.
+// La categoría no tiene columna: ya está en los chips de filtro. Entre $mobile y 1439px: switch sin texto,
+// "Destacado" como ícono y anchos fijos para que el nombre se quede con el resto.
+.a-tabla.a-tabla--prod {
+    --cols: 84px minmax(220px, 2.4fr) 1fr 1.3fr 0.9fr 0.7fr 1fr 0.8fr 150px;
+    .a-cab-corta { display: none; }
+    .c-precio strong { white-space: nowrap; }
+    @media (min-width: $mobile) and (max-width: 1439px) {
+        --cols: 84px minmax(200px, 1fr) 92px minmax(84px, 0.5fr) 112px 48px 76px 40px 120px;
+        .a-fila-t { column-gap: 10px; padding-inline: 12px; }
+        .a-switch-txt { display: none; }
+        .a-cab-larga { display: none; }
+        .a-cab-corta { display: inline-flex; }
+        .c-dest { display: flex; justify-content: center; } // estrella del encabezado alineada con la de las filas
+        .a-tabla__cabeza .c-vis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .c-acc { gap: 4px; }
+    }
+    // Más angosto todavía (ventana chica): la tabla scrollea de costado en vez de aplastar el nombre
+    @media (min-width: $mobile) and (max-width: 1199px) {
+        overflow-x: auto;
+        .a-fila-t { min-width: 900px; }
+    }
+}

@@ -1,17 +1,22 @@
 @use '../../styles/breakpoints' as *;
 section {
-    min-height: calc(100vh - 80px);
-    scroll-margin-top: 80px;
+    min-height: calc(100vh - var(--sp-nav));
+    scroll-margin-top: var(--sp-nav);
 }
 
 section.hero {
-    margin-top: 80px;
-    // Pantalla completa menos el nav (80px).
-    // lvh = alto con las barras del navegador escondidas: en Safari el hero sigue por detrás
-    // de la barra de abajo (el contenido se protege con padding en hero.scss).
-    min-height: calc(100vh - 80px);
-    min-height: calc(100lvh - 80px + var(--sp-extra-barra));
+    margin-top: var(--sp-nav);
+    // Pantalla completa menos el nav.
+    // Celular: svh = alto con las barras del navegador visibles, así los botones del hero
+    // quedan a la vista en el primer pantallazo (no detrás de la barra de Safari).
+    // Desktop: lvh = alto con las barras escondidas (en desktop es lo mismo que 100vh).
+    min-height: calc(100vh - var(--sp-nav));
+    min-height: calc(100svh - var(--sp-nav));
     display: flex;
+
+    @media (min-width: $desktop) {
+        min-height: calc(100lvh - var(--sp-nav) + var(--sp-extra-barra));
+    }
 }
 
 // El marquee y la ubicación ocupan solo su contenido, no una pantalla
