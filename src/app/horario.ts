@@ -1,10 +1,24 @@
 // Horario del local, compartido por la ubicación y el footer.
-// Lunes a sábado de 10:00 a 20:30 (hora de Argentina). No contempla feriados.
+// Lunes a viernes de 9 a 13 y de 17 a 21; sábados de 10 a 13 y de 17 a 21 (hora de Argentina).
+// No contempla feriados. Si cambia, actualizar también los textos de app.html, footer.html y ubicacion.html.
 
 const ZONA_HORARIA = 'America/Argentina/Buenos_Aires';
-const ABRE_MIN = 10 * 60;
-const CIERRA_MIN = 20 * 60 + 30;
+/** Turnos [abre, cierra] en minutos desde las 0:00 */
+type Turno = readonly [abre: number, cierra: number];
+const LUNES_A_VIERNES: readonly Turno[] = [[9 * 60, 13 * 60], [17 * 60, 21 * 60]];
+const SABADO: readonly Turno[] = [[10 * 60, 13 * 60], [17 * 60, 21 * 60]];
 const DIAS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Turnos del día (0 = domingo, que no abre) */
+function turnos(dia: number): readonly Turno[] {
+  if (dia === 6) return SABADO;
+  return dia >= 1 && dia <= 5 ? LUNES_A_VIERNES : [];
+}
+
+/** 540 → "9:00" */
+function hora(min: number): string {
+  return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`;
+}
 
 export interface EstadoLocal {
   abierto: boolean;
@@ -23,16 +37,17 @@ export function calcularEstado(ahora = new Date()): EstadoLocal {
 
   const dia = DIAS.indexOf(valor('weekday')); // 0 = domingo
   const minutos = Number(valor('hour')) * 60 + Number(valor('minute'));
-  const diaHabil = dia >= 1 && dia <= 6;
 
-  if (diaHabil && minutos >= ABRE_MIN && minutos < CIERRA_MIN) {
-    return { abierto: true, texto: 'Abierto ahora · cierra a las 20:30' };
+  for (const [abre, cierra] of turnos(dia)) {
+    if (minutos < abre) return { abierto: false, texto: `Cerrado · abre hoy a las ${hora(abre)}` };
+    if (minutos < cierra) return { abierto: true, texto: `Abierto ahora · cierra a las ${hora(cierra)}` };
   }
-  if (diaHabil && minutos < ABRE_MIN) {
-    return { abierto: false, texto: 'Cerrado · abre hoy a las 10:00' };
-  }
-  // Sábado después del cierre: el próximo día hábil es el lunes
-  return { abierto: false, texto: dia === 6 ? 'Cerrado · abre el lunes a las 10:00' : 'Cerrado · abre mañana a las 10:00' };
+  // Ya cerró por hoy (o es domingo): se busca el próximo día que abre. Después del sábado es el lunes
+  const manana = turnos((dia + 1) % 7);
+  return {
+    abierto: false,
+    texto: manana.length ? `Cerrado · abre mañana a las ${hora(manana[0][0])}` : `Cerrado · abre el lunes a las ${hora(turnos(1)[0][0])}`,
+  };
 }
 
 // Datos de contacto compartidos
