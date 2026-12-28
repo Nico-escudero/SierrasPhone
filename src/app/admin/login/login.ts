@@ -80,6 +80,9 @@ const CLAVE_EMAIL = 'sp-admin-email';
 
           @if (error()) {
             <p class="a-error lg-error" role="alert">{{ error() }}</p>
+          } @else if (aviso()) {
+            <!-- La sesión se cerró sola (inactividad o duración máxima): core/auth.ts -->
+            <p class="a-error lg-error" role="status">{{ aviso() }}</p>
           }
 
           <button class="a-btn lg-btn" type="submit" [disabled]="cargando()" [attr.aria-busy]="cargando()">
@@ -117,6 +120,8 @@ export class Login {
   protected readonly verClave = signal(false);
   protected readonly cargando = signal(false);
   protected readonly error = signal('');
+  /** Por qué se cerró la sesión sola, si fue así */
+  protected readonly aviso = this.auth.motivoCierre;
   protected readonly mayus = signal(false);
   protected readonly sacudir = signal(false);
 

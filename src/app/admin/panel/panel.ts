@@ -156,6 +156,8 @@ export class Panel {
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
       .subscribe(() => this.datos.contarOcultos());
+    // Cierre automático por inactividad o por duración máxima (core/auth.ts)
+    inject(DestroyRef).onDestroy(this.auth.vigilar());
     // Si la sesión se cierra (en otra pestaña o porque venció), afuera
     effect(() => {
       if (this.auth.session() === null) {
