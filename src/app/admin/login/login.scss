@@ -1,3 +1,4 @@
+@use "sass:math";
 // Login del panel: pantalla partida (marca oscura a la izquierda, formulario a la derecha).
 // En mobile la marca pasa a ser una franja compacta arriba y el formulario ocupa el resto.
 // Reutiliza .a-input, .a-btn, .a-error y .a-clave del panel (vienen globales desde admin-shell).
@@ -27,6 +28,13 @@ $mobile: 900px;
 }
 
 // ---------- Panel de marca ----------
+// La foto mide 1088 × 1445 y va con background-size: cover y position 72% 55% (.lg-marca).
+$foto-ancho: 1088;
+$foto-alto: 1445;
+// Punto de la foto justo arriba de la cabeza de la gata (en píxeles de la foto original)
+$gata-x: 800;
+$gata-y: 670;
+
 .lg-marca {
     position: relative;
     isolation: isolate;
@@ -36,24 +44,38 @@ $mobile: 900px;
     justify-content: space-between;
     gap: 32px;
     padding: clamp(28px, 4vw, 56px);
-    background: #111 url(/sierrasphone-fondo-hero-desktop.webp) center / cover;
+    // Foto del local (el gato a la derecha queda a la vista); el velo de abajo la oscurece
+    background: #111 url(/sierrasphone-fondo-login.webp) 72% 55% / cover;
     color: #f2eee6;
 
-    // Velo oscuro para que el texto se lea sobre cualquier foto
+    // Velo oscuro: fuerte a la izquierda (donde va el texto) y más liviano sobre el gato, a la derecha
     &::before {
         content: '';
         position: absolute;
         inset: 0;
         z-index: -1;
         background:
-            radial-gradient(120% 80% at 0% 100%, rgba(17, 17, 17, 0.55), transparent 60%),
-            linear-gradient(160deg, rgba(17, 17, 17, 0.78) 0%, rgba(17, 17, 17, 0.9) 100%);
+            radial-gradient(120% 80% at 0% 100%, rgba(17, 17, 17, 0.6), transparent 60%),
+            linear-gradient(to right, rgba(17, 17, 17, 0.88) 0%, rgba(17, 17, 17, 0.8) 40%, rgba(17, 17, 17, 0.5) 65%, rgba(17, 17, 17, 0.45) 100%);
+    }
+
+    // Difuminado: la mitad izquierda de la foto desenfocada, para que lo único nítido sea el gato
+    &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        mask-image: linear-gradient(to right, #000 0%, #000 42%, transparent 62%);
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 42%, transparent 62%);
+        pointer-events: none;
     }
 
     @media (max-width: $mobile) {
         gap: 0;
         padding: 18px 20px;
-        background-image: url(/sierrasphone-fondo-hero-mobile.webp);
+        background-position: 72% 50%;
         flex-direction: row;
         align-items: center;
     }
@@ -267,4 +289,63 @@ $mobile: 900px;
     .lg-form--sacudir { animation: none !important; }
     .lg-marca__punto::after { animation: none; }
     .lg-spinner { animation-duration: 1.4s; }
+}
+
+// ---------- Globito "Yo soy la jefa" sobre la gata ----------
+// Capa del tamaño del panel: es el contenedor que permite calcular, con unidades cq*, dónde quedó
+// la cabeza de la gata después del recorte de "cover" (mismo cálculo que hace el navegador con la foto).
+.lg-gata {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    container-type: size;
+    pointer-events: none;
+    @media (max-width: $mobile) { display: none; }
+}
+
+.lg-gata__globo {
+    // Tamaño de la foto ya escalada por "cover"
+    --foto-w: max(100cqw, 100cqh * #{$foto-ancho} / #{$foto-alto});
+    --foto-h: max(100cqh, 100cqw * #{$foto-alto} / #{$foto-ancho});
+    position: absolute;
+    left: calc((100cqw - var(--foto-w)) * 0.72 + var(--foto-w) * #{math.div($gata-x, $foto-ancho)});
+    top: calc((100cqh - var(--foto-h)) * 0.55 + var(--foto-h) * #{math.div($gata-y, $foto-alto)});
+    margin: 0;
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: #f2eee6;
+    color: #111;
+    font: italic 600 clamp(1rem, 1.5vw, 1.3rem) / 1.1 'Roboto Serif', Georgia, serif;
+    white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    // el globo queda arriba y un poco a la derecha de la cabeza; las burbujitas bajan hasta ella
+    translate: -22% calc(-100% - 46px);
+    transform-origin: 22% 100%;
+    animation:
+        lg-globo-entrar 600ms cubic-bezier(0.34, 1.56, 0.64, 1) 900ms backwards,
+        lg-globo-flotar 4s ease-in-out 1.5s infinite;
+
+    // Burbujitas de pensamiento, de la más grande (pegada al globo) a la más chica (sobre la cabeza)
+    &::before,
+    &::after {
+        content: '';
+        position: absolute;
+        border-radius: 50%;
+        background: #f2eee6;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    }
+    &::before { width: 16px; height: 16px; left: calc(22% - 14px); bottom: -22px; }
+    &::after { width: 9px; height: 9px; left: calc(22% - 6px); bottom: -40px; }
+}
+
+@keyframes lg-globo-entrar {
+    from { opacity: 0; transform: scale(0.4); }
+}
+@keyframes lg-globo-flotar {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .lg-gata__globo { animation: none; }
 }

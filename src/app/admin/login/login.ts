@@ -16,6 +16,11 @@ const CLAVE_EMAIL = 'sp-admin-email';
     <main class="lg">
       <!-- Panel de marca (en mobile queda como cabecera compacta) -->
       <section class="lg-marca">
+        <!-- Globito de pensamiento sobre la cabeza de la gata de la foto (se ubica en login.scss) -->
+        <div class="lg-gata" aria-hidden="true">
+          <p class="lg-gata__globo">Yo soy la jefa</p>
+        </div>
+
         <img class="lg-marca__logo" src="/sierrasphone-logo-nav.svg" alt="SierrasPhone" />
 
         <div class="lg-marca__centro" aria-hidden="true">
