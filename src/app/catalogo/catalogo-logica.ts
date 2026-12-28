@@ -16,7 +16,10 @@ export interface ColorStock {
 }
 
 export interface Tarjeta {
-  /** n:{modelo_id} para nuevos (una por modelo), u:{producto_id} para usados (una por unidad) */
+  /**
+   * Nuevos: una por modelo, separando los destacados (n:{modelo_id} y n:{modelo_id}:d).
+   * Usados: u:{producto_id}, una por unidad.
+   */
   clave: string;
   condicion: Condicion;
   modeloId: string;
@@ -61,15 +64,17 @@ export function agrupar(filas: ProductoTienda[]): Tarjeta[] {
 
   for (const f of filas) {
     if (f.condicion === 'Nuevo') {
-      const lista = nuevos.get(f.modelo_id) ?? [];
+      // Los destacados van en su propia tarjeta: no se mezclan con las unidades comunes del mismo modelo
+      const clave = f.destacado ? `n:${f.modelo_id}:d` : `n:${f.modelo_id}`;
+      const lista = nuevos.get(clave) ?? [];
       lista.push(f);
-      nuevos.set(f.modelo_id, lista);
+      nuevos.set(clave, lista);
     } else {
       tarjetas.push(crear(`u:${f.producto_id}`, 'Usado', [f]));
     }
   }
-  for (const [modeloId, unidades] of nuevos) {
-    tarjetas.push(crear(`n:${modeloId}`, 'Nuevo', unidades));
+  for (const [clave, unidades] of nuevos) {
+    tarjetas.push(crear(clave, 'Nuevo', unidades));
   }
   return tarjetas;
 }

@@ -13,10 +13,11 @@ import { VentaDetalle, fechaVenta } from './venta-detalle';
 import { VentaForm } from './venta-form';
 import { VentasEstadisticas } from './ventas-estadisticas';
 import { calcularEstadisticas } from './ventas-stats';
-import { aLocalDia, dinero, etiquetaPagoLista, iconoPago } from './ventas-util';
+import { aLocalDia, cicloComercial, dinero, etiquetaPagoLista, iconoPago } from './ventas-util';
 
-type Periodo = 'hoy' | '7d' | 'mes' | 'todo' | 'rango';
+type Periodo = 'ciclo' | 'hoy' | '7d' | 'mes' | 'todo' | 'rango';
 const PERIODOS: { valor: Periodo; texto: string }[] = [
+  { valor: 'ciclo', texto: 'Período actual' },
   { valor: 'hoy', texto: 'Hoy' },
   { valor: '7d', texto: 'Últimos 7 días' },
   { valor: 'mes', texto: 'Este mes' },
@@ -227,9 +228,10 @@ export class VentasLista {
   protected readonly busqueda = signal('');
   private readonly busquedaAplicada = signal('');
   private timerBusqueda: ReturnType<typeof setTimeout> | null = null;
-  protected readonly periodo = signal<Periodo>('mes');
-  protected readonly desde = signal(aLocalDia(new Date(Date.now() - 30 * 86400000)));
-  protected readonly hasta = signal(aLocalDia(new Date()));
+  // Por defecto, el período comercial (del 10 al 11 del mes siguiente); "Elegir fechas" arranca con esas mismas fechas
+  protected readonly periodo = signal<Periodo>('ciclo');
+  protected readonly desde = signal(aLocalDia(cicloComercial()[0]));
+  protected readonly hasta = signal(aLocalDia(new Date(cicloComercial()[1].getTime() - 86400000)));
   protected readonly estado = signal<'todas' | 'publicada' | 'borrador'>('todas');
   protected readonly vendedor = signal('');
   protected readonly metodo = signal('');
@@ -253,6 +255,8 @@ export class VentasLista {
     hoy.setHours(0, 0, 0, 0);
     const finHoy = new Date(hoy.getTime() + 86400000);
     switch (this.periodo()) {
+      case 'ciclo':
+        return cicloComercial(hoy);
       case 'hoy':
         return [hoy, finHoy];
       case '7d':
@@ -275,6 +279,11 @@ export class VentasLista {
   }
 
   protected readonly textoPeriodo = computed(() => {
+    if (this.periodo() === 'ciclo') {
+      const [d, h] = this.rango()!;
+      const f = (x: Date) => x.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+      return `Período del ${f(d)} al ${f(new Date(h.getTime() - 86400000))}`;
+    }
     if (this.periodo() !== 'rango') return PERIODOS.find((p) => p.valor === this.periodo())!.texto;
     const f = (d: string) => (d ? d.split('-').reverse().join('/') : '…');
     return `Del ${f(this.desde())} al ${f(this.hasta())}`;

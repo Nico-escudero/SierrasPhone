@@ -249,6 +249,20 @@ export class AdminDatos {
   }
 }
 
+/** Nombre en pantalla de las columnas obligatorias (para el error "falta completar") */
+const CAMPOS: Record<string, string> = {
+  condicion: 'la condición (Nuevo o Usado)',
+  modelo_id: 'el modelo',
+  color_id: 'el color',
+  capacidad: 'la capacidad',
+  cantidad: 'el stock',
+  nombre: 'el nombre',
+  marca: 'la marca',
+  categoria: 'la categoría',
+  fecha: 'la fecha',
+  monto: 'el monto',
+};
+
 /** Errores de Postgres a mensajes en español */
 export function traducir(error: PostgrestError): Error {
   switch (error.code) {
@@ -260,6 +274,12 @@ export function traducir(error: PostgrestError): Error {
     case '23503':
       if (error.message.includes('venta_items')) return new Error('No se puede borrar: tiene ventas registradas.');
       return new Error('No se puede borrar: hay productos que lo usan. Desactivalo en su lugar.');
+    case '23502': {
+      // not-null: 'null value in column "condicion" of relation "productos" violates not-null constraint'
+      const columna = /column "([^"]+)"/.exec(error.message)?.[1];
+      const campo = columna ? CAMPOS[columna] ?? columna.replace(/_/g, ' ') : null;
+      return new Error(campo ? `Falta completar: ${campo}.` : 'Falta completar un dato obligatorio.');
+    }
     case '23514':
       return new Error(error.message.includes('check constraint') ? 'Algún dato no es válido.' : error.message);
     case '42501':

@@ -48,7 +48,7 @@
         }
 
         .mapa__pin {
-            transform: translate(626px, 228px);
+            transform: translate(560px, 264px);
         }
     }
 
@@ -75,6 +75,41 @@
     letter-spacing: 0.25em;
 }
 
+.mapa__calle--principal { fill: rgba(237, 232, 223, 0.9); }
+.mapa__calle--sec { fill: rgba(237, 232, 223, 0.45); font-size: 11px; }
+
+.mapa__plaza { fill: #1d2620; }
+.mapa__plaza-texto {
+    fill: rgba(237, 232, 223, 0.35);
+    font-family: 'Archivo', system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+}
+
+.mapa__recorrido {
+    stroke: rgba(237, 232, 223, 0.75);
+    stroke-width: 2.5;
+    stroke-dasharray: 2 7;
+    stroke-linecap: round;
+}
+
+// Ondas en el punto del local: se agrandan y se desvanecen, una detrás de la otra
+.mapa__onda {
+    fill: none;
+    stroke: #EDE8DF;
+    stroke-width: 2;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: onda 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.mapa__onda--2 { animation-delay: 1.2s; }
+
+@keyframes onda {
+    from { transform: scale(0.25); opacity: 0.9; }
+    to { transform: scale(2.2); opacity: 0; }
+}
+
 .mapa__sp {
     fill: var(--sp-tinta);
     font-family: 'Roboto Serif', Georgia, serif;
@@ -86,7 +121,7 @@
 // El pin sube un poco al pasar el mouse
 .mapa__pin {
     // Mismo lugar que el transform del SVG (en el SVG, px = unidades del viewBox)
-    transform: translate(626px, 234px);
+    transform: translate(560px, 270px);
     transition: transform 300ms cubic-bezier(0.23, 1, 0.32, 1);
 
     @media (prefers-reduced-motion: reduce) {
@@ -177,8 +212,8 @@ h2 {
 }
 
 @keyframes pin-caer {
-    from { transform: translate(626px, 120px); opacity: 0; }
-    to { transform: translate(626px, 234px); opacity: 1; }
+    from { transform: translate(560px, 156px); opacity: 0; }
+    to { transform: translate(560px, 270px); opacity: 1; }
 }
 
 .estado:not(.estado--cerrado) .estado__punto {
@@ -192,5 +227,6 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
     .tarjeta.revelado .mapa__pin { animation: none; }
+    .mapa__onda { animation: none; opacity: 0.5; transform: scale(1); }
     .estado:not(.estado--cerrado) .estado__punto { animation: none; }
 }

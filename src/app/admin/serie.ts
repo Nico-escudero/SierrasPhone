@@ -10,7 +10,7 @@ const CATEGORIAS_CON_SERIE = ['iphone', 'celulares', 'ipad', 'tablet', 'tablets'
  * ¿Este producto necesita código de serie?
  * Espejo de public.producto_requiere_serie() (migración 20261209120000): mantener las dos iguales.
  */
-export function requiereSerie(modelo: Pick<Modelo, 'marca' | 'nombre' | 'categoria'> | null, condicion: string): boolean {
+export function requiereSerie(modelo: Pick<Modelo, 'marca' | 'nombre' | 'categoria'> | null, condicion: string | null): boolean {
   if (condicion === 'Usado') return true;
   if (!modelo) return false;
   const categoria = normalizar(modelo.categoria);

@@ -5,7 +5,7 @@ import { DolarService } from '../dolar';
 import { GestionDatos, VentaAnalitica, urlStaff } from '../gestion-datos';
 import { Icono } from '../icono';
 import { calcularEstadisticas } from '../ventas/ventas-stats';
-import { aLocalDia } from '../ventas/ventas-util';
+import { aLocalDia, cicloComercial } from '../ventas/ventas-util';
 import {
   FilaRanking, egresosEnRango, porDiaSemana, rankingCategorias, rankingPagos, rankingProductos, rankingVendedores,
   resumenClientes, resumenInventario, serieTemporal, variacion,
@@ -13,12 +13,13 @@ import {
 import { entero, pct, usd, usdCorto } from './formato';
 import { GraficoBarras } from './grafico-barras';
 
-type Periodo = 'hoy' | '7d' | 'mes' | 'mes-pasado' | '90d' | 'anio' | 'todo' | 'rango';
+type Periodo = 'ciclo' | 'hoy' | '7d' | 'mes' | 'ciclo-anterior' | '90d' | 'anio' | 'todo' | 'rango';
 const PERIODOS: { valor: Periodo; texto: string }[] = [
+  { valor: 'ciclo', texto: 'Período actual' },
   { valor: 'hoy', texto: 'Hoy' },
   { valor: '7d', texto: 'Últimos 7 días' },
   { valor: 'mes', texto: 'Este mes' },
-  { valor: 'mes-pasado', texto: 'Mes pasado' },
+  { valor: 'ciclo-anterior', texto: 'Período anterior' },
   { valor: '90d', texto: 'Últimos 90 días' },
   { valor: 'anio', texto: 'Este año' },
   { valor: 'todo', texto: 'Todo' },
@@ -350,9 +351,10 @@ export class Analiticas {
   protected readonly usdCorto = usdCorto;
   protected readonly abs = Math.abs;
 
-  protected readonly periodo = signal<Periodo>('mes');
-  protected readonly desde = signal(aLocalDia(new Date(Date.now() - 30 * DIA)));
-  protected readonly hasta = signal(aLocalDia(new Date()));
+  // Por defecto, el período comercial (del 10 al 11 del mes siguiente); "Elegir fechas" arranca con esas mismas fechas
+  protected readonly periodo = signal<Periodo>('ciclo');
+  protected readonly desde = signal(aLocalDia(cicloComercial()[0]));
+  protected readonly hasta = signal(aLocalDia(new Date(cicloComercial()[1].getTime() - DIA)));
 
   protected readonly ventas = signal<VentaAnalitica[]>([]);
   private readonly ventasAnteriores = signal<VentaAnalitica[]>([]);
@@ -372,10 +374,11 @@ export class Analiticas {
     hoy.setHours(0, 0, 0, 0);
     const finHoy = new Date(hoy.getTime() + DIA);
     switch (this.periodo()) {
+      case 'ciclo': return cicloComercial(hoy);
       case 'hoy': return [hoy, finHoy];
       case '7d': return [new Date(hoy.getTime() - 6 * DIA), finHoy];
       case 'mes': return [new Date(hoy.getFullYear(), hoy.getMonth(), 1), finHoy];
-      case 'mes-pasado': return [new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1), new Date(hoy.getFullYear(), hoy.getMonth(), 1)];
+      case 'ciclo-anterior': return cicloComercial(hoy, -1);
       case '90d': return [new Date(hoy.getTime() - 89 * DIA), finHoy];
       case 'anio': return [new Date(hoy.getFullYear(), 0, 1), finHoy];
       case 'rango': {
@@ -393,19 +396,27 @@ export class Analiticas {
     if (!r || r[0].getTime() === 0) return null;
     const [d, h] = r;
     switch (this.periodo()) {
+      case 'ciclo': {
+        // el ciclo anterior, recortado a los mismos días que van del actual
+        const ini = cicloComercial(d, -1)[0];
+        const finHoy = new Date(new Date().setHours(0, 0, 0, 0) + DIA);
+        const transcurrido = Math.min(h.getTime(), finHoy.getTime()) - d.getTime();
+        return [ini, new Date(Math.min(ini.getTime() + transcurrido, d.getTime()))];
+      }
       case 'mes': {
         // del 1 al mismo día del mes anterior
         const ini = new Date(d.getFullYear(), d.getMonth() - 1, 1);
         const fin = new Date(Math.min(ini.getTime() + (h.getTime() - d.getTime()), d.getTime()));
         return [ini, fin];
       }
-      case 'mes-pasado': return [new Date(d.getFullYear(), d.getMonth() - 1, 1), d];
+      case 'ciclo-anterior': return cicloComercial(d, -1);
       case 'anio': return [new Date(d.getFullYear() - 1, 0, 1), new Date(h.getFullYear() - 1, h.getMonth(), h.getDate())];
       default: return [new Date(d.getTime() - (h.getTime() - d.getTime())), d];
     }
   }, { equal: igualRango });
 
   protected readonly textoPeriodo = computed(() => {
+    if (this.periodo() === 'ciclo' || this.periodo() === 'ciclo-anterior') return `Período ${this.textoRango(this.rango()!)}`;
     if (this.periodo() !== 'rango') return PERIODOS.find((p) => p.valor === this.periodo())!.texto;
     return this.textoRango(this.rango()!);
   });

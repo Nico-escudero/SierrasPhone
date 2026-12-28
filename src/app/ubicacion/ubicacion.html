@@ -1,41 +1,72 @@
 <!-- Toda la tarjeta lleva a Google Maps -->
 <a class="tarjeta" [href]="mapsUrl" target="_blank" rel="noopener" appRevelar>
-    <!-- Mapa ilustrado (decorativo): manzanas, la avenida 9 de Julio, el recorrido y el pin -->
+    <!--
+        Mapa ilustrado (decorativo), calcado del centro de Tandil: grilla girada como en Google Maps,
+        9 de Julio (hacia abajo a la derecha) cruzada por Belgrano, la plaza a una cuadra y el local
+        sobre 9 de Julio, poco antes de Belgrano. Todo el mapa está en un grupo con origen en la esquina
+        9 de Julio y Belgrano, girado -21°; una cuadra = 200 unidades. El pin queda en (560, 270) del viewBox.
+    -->
     <svg class="mapa" viewBox="0 0 1240 460" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
         focusable="false">
         <defs>
-            <pattern id="ubicacion-manzanas" width="124" height="124" patternUnits="userSpaceOnUse"
-                patternTransform="rotate(-10)">
-                <rect x="10" y="10" width="104" height="104" rx="12" fill="#232220" />
+            <!-- Una manzana por cuadra; el hueco entre manzanas son las calles -->
+            <pattern id="ubicacion-manzanas" width="200" height="200" patternUnits="userSpaceOnUse">
+                <rect x="11" y="11" width="178" height="178" rx="14" fill="#232220" />
             </pattern>
-            <path id="ubicacion-9-de-julio" d="M -20 380 L 1260 90" />
         </defs>
 
         <rect width="1240" height="460" fill="#161514" />
-        <rect width="1240" height="460" fill="url(#ubicacion-manzanas)" />
 
-        <!-- Avenida ancha de fondo -->
-        <path d="M -20 440 C 300 420, 600 330, 800 260 S 1150 120, 1260 95" fill="none"
-            stroke="rgba(237, 232, 223, 0.1)" stroke-width="44" />
+        <g transform="translate(560 270) rotate(-21) translate(0 52)">
+            <rect x="-1600" y="-1600" width="3200" height="3200" fill="url(#ubicacion-manzanas)" />
 
-        <!-- Calle transversal -->
-        <line x1="590" y1="-10" x2="660" y2="470" stroke="#5f5b55" stroke-width="10" />
+            <!-- Plaza Independencia: entre Pinto, Belgrano y Gral. Rodríguez -->
+            <rect class="mapa__plaza" x="-389" y="-189" width="178" height="178" rx="14" />
+            <path d="M -389 -189 L -211 -11 M -211 -189 L -389 -11" stroke="rgba(237, 232, 223, 0.08)"
+                stroke-width="3" />
+            <text class="mapa__plaza-texto" x="-300" y="-100" dy="5" text-anchor="middle">PLAZA</text>
 
-        <!-- 9 de Julio -->
-        <use href="#ubicacion-9-de-julio" fill="none" stroke="#a9a49b" stroke-width="6" />
-        <text class="mapa__calle" dy="-12">
-            <textPath href="#ubicacion-9-de-julio" startOffset="14%">9 DE JULIO</textPath>
-        </text>
-        <text class="mapa__calle" dy="-12">
-            <textPath href="#ubicacion-9-de-julio" startOffset="76%">9 DE JULIO</textPath>
-        </text>
+            <!-- Calles secundarias -->
+            <g stroke="#4a4743" stroke-width="5">
+                <line x1="-1600" y1="-200" x2="1600" y2="-200" /><!-- Pinto -->
+                <line x1="-1600" y1="200" x2="1600" y2="200" /><!-- Maipú -->
+                <line x1="-200" y1="-1600" x2="-200" y2="1600" /><!-- Gral. Rodríguez -->
+                <line x1="200" y1="-1600" x2="200" y2="1600" /><!-- Leandro Alem -->
+                <line x1="400" y1="-1600" x2="400" y2="1600" /><!-- Gral. Paz -->
+            </g>
 
-        <!-- Recorrido hasta el local -->
-        <path d="M 150 470 C 300 400, 520 330, 626 234" fill="none" stroke="rgba(237, 232, 223, 0.75)"
-            stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round" />
+            <!-- Belgrano y 9 de Julio, las que cruzan en la esquina del local -->
+            <line x1="-1600" y1="0" x2="1600" y2="0" stroke="#8a857d" stroke-width="7" />
+            <line x1="0" y1="-1600" x2="0" y2="1600" stroke="#a9a49b" stroke-width="9" />
 
-        <!-- Pin: la punta marca el local (626, 234) -->
-        <g class="mapa__pin" transform="translate(626 234)">
+            <!-- Recorrido hasta el local: por Maipú y después 9 de Julio -->
+            <path class="mapa__recorrido" d="M -700 216 L -16 216 L -16 -40" fill="none" />
+
+            <!-- Nombres (las verticales se leen de arriba hacia abajo, como en el mapa) -->
+            <text class="mapa__calle mapa__calle--principal" transform="translate(0 -285) rotate(90)" dy="-12"
+                text-anchor="middle">9 DE JULIO</text>
+            <text class="mapa__calle mapa__calle--principal" transform="translate(0 100) rotate(90)" dy="-12"
+                text-anchor="middle">9 DE JULIO</text>
+            <text class="mapa__calle" x="100" y="0" dy="-12" text-anchor="middle">BELGRANO</text>
+            <text class="mapa__calle" x="-300" y="0" dy="-12" text-anchor="middle">BELGRANO</text>
+            <text class="mapa__calle mapa__calle--sec" x="300" y="-200" dy="-10" text-anchor="middle">PINTO</text>
+            <text class="mapa__calle mapa__calle--sec" x="-300" y="-200" dy="-10" text-anchor="middle">PINTO</text>
+            <text class="mapa__calle mapa__calle--sec" transform="translate(-200 -100) rotate(90)" dy="-10"
+                text-anchor="middle">GRAL. RODRÍGUEZ</text>
+            <text class="mapa__calle mapa__calle--sec" transform="translate(200 -100) rotate(90)" dy="-10"
+                text-anchor="middle">LEANDRO ALEM</text>
+            <text class="mapa__calle mapa__calle--sec" transform="translate(400 100) rotate(90)" dy="-10"
+                text-anchor="middle">GRAL. PAZ</text>
+        </g>
+
+        <!-- Ondas que laten en el punto del local -->
+        <g transform="translate(560 270)">
+            <ellipse class="mapa__onda" rx="34" ry="12" />
+            <ellipse class="mapa__onda mapa__onda--2" rx="34" ry="12" />
+        </g>
+
+        <!-- Pin: la punta marca el local (560, 270) -->
+        <g class="mapa__pin" transform="translate(560 270)">
             <ellipse cx="0" cy="2" rx="16" ry="5" fill="rgba(0, 0, 0, 0.5)" />
             <path d="M0 0 C -18 -30, -56 -58, -56 -100 A 56 56 0 1 1 56 -100 C 56 -58, 18 -30, 0 0 Z" fill="#111111"
                 stroke="#EDE8DF" stroke-width="4" />

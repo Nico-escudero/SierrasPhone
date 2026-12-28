@@ -262,8 +262,8 @@ export class ProductoForm {
   readonly id = input<string>();
   /** Dentro de un pop up (ej: equipo recibido en canje): sin cabecera ni navegación; avisa con "guardado" */
   readonly enDialogo = input(false);
-  /** Condición con la que arranca un producto nuevo */
-  readonly condicionInicial = input<Condicion>('Nuevo');
+  /** Condición con la que arranca un producto nuevo (sin ella no viene ninguna marcada: hay que elegir) */
+  readonly condicionInicial = input<Condicion | null>(null);
   /** En pop up: producto cargado (descripción lista para mostrar, y su costo) */
   readonly guardado = output<ProductoGuardado>();
   readonly cancelar = output<void>();
@@ -291,7 +291,7 @@ export class ProductoForm {
   protected readonly modeloId = signal<string | null>(null);
   protected readonly colorId = signal<string | null>(null);
   protected readonly capacidad = signal<string | null>(null);
-  protected readonly condicion = signal<Condicion>('Nuevo');
+  protected readonly condicion = signal<Condicion | null>(null);
   protected readonly bateria = signal<number | null>(null);
   protected readonly estado = signal<EstadoEstetico | null>(null);
   protected readonly cantidad = signal(1);
@@ -350,7 +350,8 @@ export class ProductoForm {
     try {
       this.modelos.set(await this.datos.modelos());
       const id = this.id();
-      if (!id) this.condicion.set(this.condicionInicial());
+      // El router (bindToComponentInputs) pasa undefined a los inputs que no vienen en la URL
+      if (!id) this.condicion.set(this.condicionInicial() ?? null);
       if (id) {
         const p = await this.datos.producto(id);
         this.serie.set(p.codigo_serie ?? '');
@@ -436,15 +437,24 @@ export class ProductoForm {
       e.preventDefault();
       this.abierto.set(true);
       this.resaltado.update((i) => (i + 1) % total);
+      this.verResaltado();
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       this.resaltado.update((i) => (i - 1 + total) % total);
+      this.verResaltado();
     } else if (e.key === 'Enter' && this.abierto()) {
       e.preventDefault();
       this.elegirModelo(this.sugerencias()[this.resaltado()]);
     } else if (e.key === 'Escape') {
       this.abierto.set(false);
     }
+  }
+
+  /** Con las flechas, la lista se desplaza para que la sugerencia resaltada quede a la vista */
+  private verResaltado(): void {
+    afterNextRender(() => document.getElementById(`sug-${this.resaltado()}`)?.scrollIntoView({ block: 'nearest' }), {
+      injector: this.injector,
+    });
   }
 
   private validar(): string | null {
@@ -456,6 +466,7 @@ export class ProductoForm {
     if (this.porVariante() && !this.capacidad()) return 'Elegí el modelo compatible.';
     if (!this.colorId()) return 'Elegí un color.';
     if (m.capacidades.length && !this.capacidad()) return 'Elegí una capacidad.';
+    if (!this.condicion()) return 'Elegí la condición (Nuevo o Usado).';
     if (this.condicion() === 'Usado') {
       const b = this.bateria();
       if (b === null || b < 0 || b > 100) return 'Cargá la batería (de 0 a 100 %).';
@@ -497,7 +508,7 @@ export class ProductoForm {
         modelo_id: m.id,
         color_id: this.colorId()!,
         capacidad: m.capacidades.length ? this.capacidad() : null,
-        condicion: this.condicion(),
+        condicion: this.condicion()!,
         bateria: usado ? this.bateria() : null,
         estado_estetico: usado ? this.estado() : null,
         cantidad: this.cantidad(),

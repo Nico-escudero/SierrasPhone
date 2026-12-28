@@ -2,22 +2,52 @@
 
 @use '../admin-tokens' as *;
 
-.a-fila-tecnico .c-notas { min-width: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 14px; }
-.a-fila-tecnico .c-acc { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
-@media (max-width: ($mobile - 1px)) {
-    .a-fila-t.a-fila-tecnico {
-        grid-template-columns: minmax(0, 1fr) auto;
-        grid-template-areas:
-            'prod  fecha'
-            'notas notas'
-            'dias  acc';
-        .c-prod { grid-area: prod; }
-        .c-fecha { grid-area: fecha; }
-        .c-notas { grid-area: notas; }
-        .c-dias { grid-area: dias; }
-        .c-acc { grid-area: acc; }
-    }
+// ---------- Equipos en el técnico: grilla de cards ----------
+.a-tec-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
+.a-tec-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--sp-linea);
+    border-radius: 18px;
+    background: var(--sp-papel);
+    min-width: 0;
+}
+.a-tec-card--demorado { border-color: color-mix(in srgb, #{$rojo} 35%, var(--sp-linea)); }
+.a-tec-card__cabeza {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    > div { display: grid; gap: 2px; min-width: 0; }
+}
+.a-tec-card__dias { flex: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.a-tec-card__notas {
+    flex: 1;
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--sp-hueso);
+    font-size: 14px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.a-tec-card__notas--vacia { color: var(--a-suave); font-style: italic; }
+.a-tec-card__pie {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.a-tec-card__acc { display: flex; gap: 6px; }
 
 // Demorado (más de diasDemora): en rojo
 .a-tec-alerta { color: $rojo; font-weight: 700; }

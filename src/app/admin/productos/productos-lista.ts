@@ -239,18 +239,16 @@ export class ProductosLista {
       ...[...presentes].filter((c) => !(CATEGORIAS as readonly string[]).includes(c)).sort(),
     ];
     const chips = [{ valor: 'Todas', cantidad: l.length }];
-    orden.forEach((c, i) => {
+    // "Nuevos" y "Usados" van justo después de "Todas", antes de las categorías
+    if (this.productos().some((p) => p.condicion !== 'Usado')) {
+      chips.push({ valor: NUEVOS, cantidad: l.filter((p) => p.condicion !== 'Usado').length });
+    }
+    if (this.productos().some((p) => p.condicion === 'Usado')) {
+      chips.push({ valor: USADOS, cantidad: l.filter((p) => p.condicion === 'Usado').length });
+    }
+    for (const c of orden) {
       chips.push({ valor: c, cantidad: l.filter((p) => p.modelos.categoria === c).length });
-      // "Nuevos" y "Usados" van después de la primera categoría (iPhone), como en la tienda
-      if (i === 0) {
-        if (this.productos().some((p) => p.condicion !== 'Usado')) {
-          chips.push({ valor: NUEVOS, cantidad: l.filter((p) => p.condicion !== 'Usado').length });
-        }
-        if (this.productos().some((p) => p.condicion === 'Usado')) {
-          chips.push({ valor: USADOS, cantidad: l.filter((p) => p.condicion === 'Usado').length });
-        }
-      }
-    });
+    }
     return chips;
   });
 

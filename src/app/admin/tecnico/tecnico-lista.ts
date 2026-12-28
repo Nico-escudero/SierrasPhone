@@ -6,8 +6,6 @@ import { normalizar } from '../../core/texto';
 import { Icono } from '../icono';
 import { Paginacion, Paginador } from '../paginacion';
 
-const COLUMNAS = '96px minmax(220px, 1.4fr) minmax(240px, 2fr) 90px 210px';
-
 /**
  * Servicio técnico: las unidades del inventario marcadas "Va al técnico" (formulario de producto),
  * con lo que dicen sus notas internas. Al volver, se marcan como "Volvió" y salen de la lista.
@@ -83,30 +81,28 @@ const COLUMNAS = '96px minmax(220px, 1.4fr) minmax(240px, 2fr) 90px 210px';
     } @else if (filtrados().length === 0) {
       <p class="a-vacio">Ningún equipo coincide con “{{ busqueda() }}”.</p>
     } @else {
-      <ul class="a-tabla" [style.--cols]="columnas">
-        <li class="a-fila-t a-tabla__cabeza">
-          <span>Desde</span><span>Equipo</span><span>Notas internas</span><span>Se mandó</span><span></span>
-        </li>
+      <ul class="a-tec-cards">
         @for (p of pag.visibles(); track p.id) {
-          <li class="a-fila-t a-fila-tecnico">
-            <div class="c-fecha">
-              <strong>{{ p.tecnico_desde | date: 'dd/MM/yy' }}</strong>
-            </div>
-            <div class="c-prod">
+          <li class="a-tec-card" [class.a-tec-card--demorado]="dias(p) > diasDemora">
+            <div class="a-tec-card__cabeza">
               <div>
                 <a class="a-nombre" [routerLink]="['/admin/productos', p.id]">{{ p.modelos.nombre }}{{ p.capacidad ? ' ' + p.capacidad : '' }}</a>
                 <span class="a-sub">{{ p.modelo_colores.nombre }} · {{ p.condicion }}</span>
                 @if (p.codigo_serie) { <span class="a-serie">S/N {{ p.codigo_serie }}</span> }
               </div>
+              <span class="a-tec-card__dias" [class.a-tec-alerta]="dias(p) > diasDemora"
+                [title]="'Se mandó el ' + (p.tecnico_desde | date: 'dd/MM/yy')">{{ textoDias(dias(p)) }}</span>
             </div>
-            <div class="c-notas">{{ p.notas || 'Sin notas' }}</div>
-            <div class="c-dias c-texto" [class.a-tec-alerta]="dias(p) > diasDemora"><span class="a-etiqueta-m">Se mandó</span> {{ textoDias(dias(p)) }}</div>
-            <div class="c-acc">
-              <a class="a-btn a-btn--sec a-btn--chico" [routerLink]="['/admin/productos', p.id]" title="Editar notas o datos"
-                [attr.aria-label]="'Editar ' + p.modelos.nombre"><app-icono nombre="editar" [tam]="14" /></a>
-              <button class="a-btn a-btn--chico" type="button" [disabled]="volviendo() === p.id" (click)="volvio(p)">
-                <app-icono nombre="check" [tam]="14" /> Volvió del técnico
-              </button>
+            <p class="a-tec-card__notas" [class.a-tec-card__notas--vacia]="!p.notas">{{ p.notas || 'Sin notas' }}</p>
+            <div class="a-tec-card__pie">
+              <span class="a-sub">Desde {{ p.tecnico_desde | date: 'dd/MM/yy' }}</span>
+              <div class="a-tec-card__acc">
+                <a class="a-btn a-btn--sec a-btn--chico" [routerLink]="['/admin/productos', p.id]" title="Editar notas o datos"
+                  [attr.aria-label]="'Editar ' + p.modelos.nombre"><app-icono nombre="editar" [tam]="14" /></a>
+                <button class="a-btn a-btn--chico" type="button" [disabled]="volviendo() === p.id" (click)="volvio(p)">
+                  <app-icono nombre="check" [tam]="14" /> Volvió
+                </button>
+              </div>
             </div>
           </li>
         }
@@ -119,7 +115,6 @@ const COLUMNAS = '96px minmax(220px, 1.4fr) minmax(240px, 2fr) 90px 210px';
 export class TecnicoLista {
   private readonly datos = inject(AdminDatos);
 
-  protected readonly columnas = COLUMNAS;
   protected readonly productos = signal<ProductoConModelo[]>([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
