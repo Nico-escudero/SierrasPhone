@@ -143,11 +143,30 @@ function sinRepetidas(lineas: string[]): string[] {
   return [...new Set(lineas)];
 }
 
+/** Lo que va en la lista de nuevos o en la de usados */
+function enLista(p: ProductoConModelo, usados: boolean): boolean {
+  return ofrecible(p) && (usados ? p.condicion === 'Usado' : p.condicion !== 'Usado');
+}
+
+/** Se le puede restar el monto (en USD): precio en dólares y que quede algo para cobrar */
+function admiteRebaja(p: ProductoConModelo, monto: number): boolean {
+  return p.precio_moneda === 'USD' && precioFinal(p) > monto;
+}
+
+/** Copias con el monto restado, solo para armar el mensaje: los productos originales no se tocan */
+function rebajar(productos: ProductoConModelo[], monto: number): ProductoConModelo[] {
+  return productos.map((p) =>
+    p.precio !== null && admiteRebaja(p, monto)
+      ? { ...p, precio: p.precio - monto, precio_descuento: p.precio_descuento === null ? null : p.precio_descuento - monto }
+      : p,
+  );
+}
+
 /** Arma el mensaje de WhatsApp con la lista de precios de nuevos o usados */
 export function generarLista(productos: ProductoConModelo[], tipo: TipoLista, hoy = new Date()): string {
   if (tipo === 'Gremio') return generarGremio(productos);
   const usados = tipo === 'Usado';
-  const lista = productos.filter((p) => ofrecible(p) && (usados ? p.condicion === 'Usado' : p.condicion !== 'Usado')).sort(comparar);
+  const lista = productos.filter((p) => enLista(p, usados)).sort(comparar);
   const normales = lista.filter((p) => p.precio_descuento === null);
   const ofertas = lista.filter((p) => p.precio_descuento !== null);
 
@@ -275,7 +294,30 @@ export function dividirMensaje(texto: string, limite = LIMITE_INSTAGRAM): string
         </p>
       }
 
-      <div class="a-acciones-form">
+      @if (rebaja() > 0) {
+        <p class="a-lista-wa__largo" role="status">
+          Lista con US$ {{ entero(rebaja()) }} menos por equipo. Los precios guardados no cambian.
+          @if (sinRebaja(); as n) {
+            <strong class="a-lista-wa__pasa">{{ n === 1 ? '1 producto queda' : n + ' productos quedan' }} a precio normal (en pesos o de menor valor que el descuento).</strong>
+          }
+        </p>
+      }
+
+      <div class="a-acciones-form a-lista-wa__acciones">
+        @if (tipo() !== 'Gremio') {
+          @if (cotizando()) {
+            <div class="a-lista-wa__cotizar">
+              <label for="lista-wa-rebaja">Descontar US$</label>
+              <input #campoRebaja id="lista-wa-rebaja" class="a-input" type="number" inputmode="decimal" min="0" step="1" placeholder="0"
+                (input)="cambiarRebaja($any($event.target).value)" />
+              <button class="a-icono-btn" type="button" aria-label="Quitar descuento" (click)="quitarRebaja()"><app-icono nombre="cerrar" /></button>
+            </div>
+          } @else {
+            <button class="a-btn a-btn--sec a-lista-wa__cotizar" type="button" (click)="cotizando.set(true)">
+              <app-icono nombre="etiqueta" [tam]="16" /> Cotizar
+            </button>
+          }
+        }
         <button class="a-btn a-btn--sec" type="button" (click)="dialogo.close()">Cerrar</button>
         <button class="a-btn" type="button" (click)="copiar()">
           <app-icono [nombre]="copiado() ? 'check' : 'copiar'" [tam]="16" />
@@ -308,15 +350,38 @@ export class ListaWhatsapp {
   /** Partes ya copiadas (para que se note por cuál va); al retocar una, pierde la marca */
   protected readonly copiados = signal<ReadonlySet<number>>(new Set());
 
+  /** Cotizar: dólares que se le restan a cada equipo, solo en este mensaje (se pierde al cerrar) */
+  protected readonly cotizando = signal(false);
+  protected readonly rebaja = signal(0);
+  private readonly campoRebaja = viewChild<ElementRef<HTMLInputElement>>('campoRebaja');
+  /** Productos de la lista a los que no se les pudo restar */
+  protected readonly sinRebaja = computed(
+    () => this.productos().filter((p) => enLista(p, this.tipo() === 'Usado') && !admiteRebaja(p, this.rebaja())).length,
+  );
+
   constructor() {
+    effect(() => this.campoRebaja()?.nativeElement.focus());
     effect(() => {
-      this.partes.set(dividirMensaje(generarLista(this.productos(), this.tipo())));
+      const monto = this.rebaja();
+      const productos = monto > 0 ? rebajar(this.productos(), monto) : this.productos();
+      this.partes.set(dividirMensaje(generarLista(productos, this.tipo())));
       this.copiados.set(new Set());
+      this.copiado.set(false);
       queueMicrotask(() => {
         const d = this.dialogo().nativeElement;
         if (!d.open) d.showModal();
       });
     });
+  }
+
+  protected cambiarRebaja(valor: string): void {
+    const n = Number(valor);
+    this.rebaja.set(Number.isFinite(n) && n > 0 ? n : 0);
+  }
+
+  protected quitarRebaja(): void {
+    this.rebaja.set(0);
+    this.cotizando.set(false);
   }
 
   protected editarParte(i: number, valor: string): void {

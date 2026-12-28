@@ -36,3 +36,14 @@
 }
 
 .a-lista-wa__parte-btn { padding-block: 6px; font-size: 13px; }
+
+// Cotizar: descuento en dólares solo para el mensaje (abajo a la izquierda)
+.a-lista-wa__acciones { flex-wrap: wrap; }
+.a-lista-wa__cotizar { margin-right: auto; }
+div.a-lista-wa__cotizar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    label { font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .a-input { width: 84px; }
+}

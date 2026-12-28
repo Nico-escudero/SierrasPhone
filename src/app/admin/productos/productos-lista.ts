@@ -17,6 +17,11 @@ import { Tarjeta, agrupar } from '../../catalogo/catalogo-logica';
 const USADOS = 'Usados';
 const NUEVOS = 'Nuevos';
 
+/** Filtro "Nuevos": sin accesorios (fundas, cables…), que son muchos y tienen su propio chip */
+function esNuevoSinAccesorios(p: ProductoConModelo): boolean {
+  return p.condicion !== 'Usado' && p.modelos.categoria !== 'Accesorios';
+}
+
 @Component({
   selector: 'app-admin-productos',
   imports: [RouterLink, Icono, OrdenCol, DatePipe, CatalogoDetalle, Paginador, ListaWhatsapp],
@@ -240,8 +245,8 @@ export class ProductosLista {
     ];
     const chips = [{ valor: 'Todas', cantidad: l.length }];
     // "Nuevos" y "Usados" van justo después de "Todas", antes de las categorías
-    if (this.productos().some((p) => p.condicion !== 'Usado')) {
-      chips.push({ valor: NUEVOS, cantidad: l.filter((p) => p.condicion !== 'Usado').length });
+    if (this.productos().some(esNuevoSinAccesorios)) {
+      chips.push({ valor: NUEVOS, cantidad: l.filter(esNuevoSinAccesorios).length });
     }
     if (this.productos().some((p) => p.condicion === 'Usado')) {
       chips.push({ valor: USADOS, cantidad: l.filter((p) => p.condicion === 'Usado').length });
@@ -255,7 +260,7 @@ export class ProductosLista {
   protected readonly filtrados = computed(() => {
     const cat = this.categoria();
     return this.buscados().filter((p) =>
-      cat === 'Todas' ? true : cat === USADOS ? p.condicion === 'Usado' : cat === NUEVOS ? p.condicion !== 'Usado' : p.modelos.categoria === cat,
+      cat === 'Todas' ? true : cat === USADOS ? p.condicion === 'Usado' : cat === NUEVOS ? esNuevoSinAccesorios(p) : p.modelos.categoria === cat,
     );
   });
 
