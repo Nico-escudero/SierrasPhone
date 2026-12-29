@@ -349,9 +349,8 @@ h2 {
 }
 
 .tarjeta__nombre {
-    font: 800 clamp(1.05rem, 2vw, 1.3rem) / 1.05 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
-    letter-spacing: -0.02em;
+    font: 400 clamp(1.05rem, 2vw, 1.3rem) / 1.05 'Calistoga', Georgia, serif;
+    letter-spacing: -0.01em;
 }
 
 .tarjeta__resumen { font-size: 13px; line-height: 1.35; color: var(--sp-tinta); font-weight: 600; }

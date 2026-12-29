@@ -62,8 +62,7 @@ app-admin-analiticas { display: block; padding-bottom: 40px; }
 }
 
 .an-kpi__valor {
-    font: 800 1.9rem/1.05 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 1.9rem/1.05 'Calistoga', Georgia, serif;
     letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
@@ -203,7 +202,7 @@ app-admin-analiticas > .an-bloque + .an-bloque,
 
     div { display: grid; align-content: start; gap: 2px; padding: 12px; border-radius: 14px; background: var(--sp-hueso); min-width: 0; }
     dt { font-size: 0.78rem; font-weight: 400; color: var(--a-suave); }
-    dd { margin: 0; font: 800 1.45rem/1.1 'Roboto Serif', Georgia, serif; font-stretch: 80%; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    dd { margin: 0; font: 400 1.45rem/1.1 'Calistoga', Georgia, serif; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     small { font-size: 0.75rem; color: var(--a-suave); }
     .an-aviso { color: $rojo; font-weight: 600; }
 }

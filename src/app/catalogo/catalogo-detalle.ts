@@ -13,6 +13,8 @@ import { urlImagen } from '../core/imagenes';
 import { ColorStock, Tarjeta, linkWhatsapp, mensajeConsulta } from './catalogo-logica';
 
 const SALIDA_MS = 240;
+/** Inclinación máxima de la foto con el mouse, en grados */
+const GIRO_MAX = 14;
 
 /** Popup de detalle: modal centrado en desktop, panel que sube desde abajo en mobile */
 @Component({
@@ -28,6 +30,8 @@ export class CatalogoDetalle {
   readonly cerrado = output<void>();
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
+  private readonly foto = viewChild.required<ElementRef<HTMLElement>>('foto');
+  private readonly giro = viewChild.required<ElementRef<HTMLElement>>('giro');
 
   protected readonly saliendo = signal(false);
   protected readonly colorId = signal<string | null>(null);
@@ -70,7 +74,24 @@ export class CatalogoDetalle {
 
       // La página de fondo deja de scrollear sola mientras está abierto (html:has(dialog[open]) en styles.scss)
       this.dialogo().nativeElement.showModal();
+      this.inclinarConMouse();
     });
+  }
+
+  /** La foto se inclina hacia donde está el mouse y vuelve a su lugar al salir. Con el dedo no hace nada. */
+  private inclinarConMouse(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const foto = this.foto().nativeElement;
+    const giro = this.giro().nativeElement;
+    foto.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const r = foto.getBoundingClientRect();
+      // -0.5 a 0.5 desde el centro de la foto
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      giro.style.transform = `perspective(1800px) rotateX(${-y * GIRO_MAX}deg) rotateY(${x * 2 * GIRO_MAX}deg)`;
+    });
+    foto.addEventListener('pointerleave', () => (giro.style.transform = ''));
   }
 
   protected img(path: string | null, version: string | null = null): string | null {

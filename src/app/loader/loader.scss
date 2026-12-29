@@ -5,7 +5,7 @@ $curva-barra: cubic-bezier(0.65, 0, 0.35, 1);
 $curva-aparecer: cubic-bezier(0.23, 1, 0.32, 1);
 
 // Dónde se separan el wordmark y "ELECTRONIC SUPPLIES" dentro del SVG (en % del alto)
-$corte-bajada: 77%;
+$corte-bajada: 74%;
 
 // Oculto salvo que index.html haya marcado <html class="con-loader"> (primera visita).
 // Así, si ya se vio o no hay JS, nunca tapa la página.
@@ -39,11 +39,11 @@ $corte-bajada: 77%;
 
 .logo {
     position: relative;
-    height: 52px;
-    aspect-ratio: 605.9 / 140.3; // viewBox del SVG
+    height: 60px;
+    aspect-ratio: 778 / 228; // viewBox del SVG
 
     @media (min-width: $tablet) {
-        height: 76px;
+        height: 88px;
     }
 
     img {

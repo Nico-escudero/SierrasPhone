@@ -29,7 +29,7 @@
     }
 }
 
-.a-logo { display: flex; justify-content: center; padding: 0 10px; img { display: block; height: 34px; width: auto; } }
+.a-logo { display: flex; justify-content: center; padding: 0 10px; img { display: block; height: 40px; width: auto; } }
 
 .a-menu {
     display: grid;
@@ -185,7 +185,7 @@
     > div + div { padding-left: 12px; border-left: 1px solid rgba(248, 246, 241, 0.16); }
     dt { font-size: 11px; opacity: 0.6; }
     // Compra y venta con la misma tipografía (la de los números del panel)
-    dd { font: 800 1.2rem/1.15 'Roboto Serif', Georgia, serif; font-stretch: 80%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    dd { font: 400 1.2rem/1.15 'Calistoga', Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
 }
 .a-dolar__pie {
     display: flex;
@@ -211,4 +211,4 @@
     border-radius: 10px;
     .a-dolar__titulo { font-size: 10px; opacity: 0.7; }
 }
-.a-dolar__compacto { font: 800 1rem/1 'Roboto Serif', Georgia, serif; font-stretch: 80%; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.a-dolar__compacto { font: 400 1rem/1 'Calistoga', Georgia, serif; font-variant-numeric: tabular-nums; white-space: nowrap; }

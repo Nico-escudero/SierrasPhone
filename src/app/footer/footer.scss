@@ -1,7 +1,7 @@
 @use '../../styles/breakpoints' as *;
-// Proporciones del logo (viewBox del SVG) y dónde termina el wordmark (sin "ELECTRONIC SUPPLIES")
-$logo-ratio: calc(605.9 / 140.3);
-$wordmark-alto: 77%;
+// Proporciones del logo (viewBox del SVG) y qué parte del alto ocupa el wordmark (sin "ELECTRONIC SUPPLIES")
+$logo-ratio: calc(778 / 228);
+$wordmark-alto: 0.74;
 
 :host {
     display: block;
@@ -227,7 +227,7 @@ ul {
 // Solo la parte "sierrasphone" del logo, a todo el ancho
 .wordmark {
     width: 100%;
-    aspect-ratio: calc(605.9 / (140.3 * 0.77));
+    aspect-ratio: calc(#{$logo-ratio} / #{$wordmark-alto});
     background-color: var(--sp-papel);
     -webkit-mask: url(/sierrasphone-logo-nav.svg) no-repeat top / 100% auto;
     mask: url(/sierrasphone-logo-nav.svg) no-repeat top / 100% auto;

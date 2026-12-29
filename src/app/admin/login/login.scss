@@ -82,12 +82,12 @@ $gata-y: 670;
 }
 
 .lg-marca__logo {
-    height: 30px;
+    height: 36px;
     width: auto;
     align-self: flex-start;
     filter: invert(1) brightness(1.1); // el SVG es negro: lo pasamos a claro sobre el fondo oscuro
     animation: lg-aparecer 500ms ease backwards;
-    @media (max-width: $mobile) { height: 24px; align-self: center; }
+    @media (max-width: $mobile) { height: 29px; align-self: center; }
 }
 
 .lg-marca__centro {
@@ -108,11 +108,11 @@ $gata-y: 670;
 
 .lg-marca__titulo {
     margin: 0;
-    font: 400 clamp(2.25rem, 4.2vw, 3.5rem) / 1.05 'Roboto Serif', Georgia, serif;
-    letter-spacing: -0.03em;
+    font: 400 clamp(2.25rem, 4.2vw, 3.5rem) / 1.05 'Calistoga', Georgia, serif;
+    letter-spacing: -0.01em;
     text-wrap: balance;
     animation: lg-subir 700ms $sale 140ms backwards;
-    em { font-style: italic; color: rgba(242, 238, 230, 0.72); }
+    em { font-style: normal; color: rgba(242, 238, 230, 0.72); }
 }
 
 .lg-marca__lista {
@@ -192,8 +192,8 @@ $gata-y: 670;
     margin-bottom: 6px;
     h1 {
         margin: 0;
-        font: 400 clamp(2rem, 3vw, 2.5rem) / 1.1 'Roboto Serif', Georgia, serif;
-        letter-spacing: -0.03em;
+        font: 400 clamp(2rem, 3vw, 2.5rem) / 1.1 'Calistoga', Georgia, serif;
+        letter-spacing: -0.01em;
     }
     p { margin: 0; color: var(--a-suave); }
 }
@@ -315,7 +315,7 @@ $gata-y: 670;
     border-radius: 999px;
     background: #f2eee6;
     color: #111;
-    font: italic 600 clamp(1rem, 1.5vw, 1.3rem) / 1.1 'Roboto Serif', Georgia, serif;
+    font: 400 clamp(1rem, 1.5vw, 1.3rem) / 1.1 'Calistoga', Georgia, serif;
     white-space: nowrap;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     // el globo queda arriba y un poco a la derecha de la cabeza; las burbujitas bajan hasta ella

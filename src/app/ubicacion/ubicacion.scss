@@ -78,6 +78,9 @@
 .mapa__calle--principal { fill: rgba(237, 232, 223, 0.9); }
 .mapa__calle--sec { fill: rgba(237, 232, 223, 0.45); font-size: 11px; }
 
+.mapa__calle--mobile { @media (min-width: $tablet) { display: none; } }
+.mapa__calle--desktop { display: none; @media (min-width: $tablet) { display: inline; } }
+
 .mapa__plaza { fill: #1d2620; }
 .mapa__plaza-texto {
     fill: rgba(237, 232, 223, 0.35);
@@ -112,10 +115,9 @@
 
 .mapa__sp {
     fill: var(--sp-tinta);
-    font-family: 'Roboto Serif', Georgia, serif;
+    font-family: 'Calistoga', Georgia, serif;
     font-size: 34px;
-    font-weight: 800;
-    font-stretch: 80%;
+    font-weight: 400;
 }
 
 // El pin sube un poco al pasar el mouse

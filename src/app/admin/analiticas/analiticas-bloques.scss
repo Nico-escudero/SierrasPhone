@@ -24,8 +24,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     right: 10px;
     bottom: -0.22em;
     z-index: -1;
-    font: 800 10rem/1 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 10rem/1 'Calistoga', Georgia, serif;
     color: rgba(248, 246, 241, 0.09);
     pointer-events: none;
 }
@@ -43,8 +42,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     text-transform: uppercase;
 }
 .an-top__nombre {
-    font: 800 1.7rem/1.1 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 1.7rem/1.1 'Calistoga', Georgia, serif;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
     @media (max-width: 620px) { font-size: 1.4rem; }
@@ -76,8 +74,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     }
 }
 .an-top__pos {
-    font: 800 1.15rem/1 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 1.15rem/1 'Calistoga', Georgia, serif;
     color: var(--a-suave);
     text-align: center;
     font-variant-numeric: tabular-nums;
@@ -177,8 +174,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     white-space: nowrap;
 }
 .an-podio__monto {
-    font: 800 1.3rem/1.1 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 1.3rem/1.1 'Calistoga', Georgia, serif;
     font-variant-numeric: tabular-nums;
 }
 
@@ -191,8 +187,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     border-radius: 14px 14px 4px 4px;
     background: var(--sp-arena);
     color: var(--a-medio);
-    font: 800 1.8rem/1 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 1.8rem/1 'Calistoga', Georgia, serif;
     transform-origin: bottom center;
     animation: an-alzar 620ms $sale 200ms backwards;
 }
@@ -243,8 +238,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
 }
 .an-fichas__nombre { font-size: 0.8rem; font-weight: 600; color: var(--a-medio); }
 .an-fichas__pct {
-    font: 800 1.6rem/1.1 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 1.6rem/1.1 'Calistoga', Georgia, serif;
     font-variant-numeric: tabular-nums;
 }
 .an-fichas__item--lider {
@@ -273,8 +267,7 @@ $sale: cubic-bezier(0.22, 1, 0.36, 1);
     &--compacto li { padding: 7px 0; }
 }
 .an-partes__pct {
-    font: 800 1.25rem/1 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
+    font: 400 1.25rem/1 'Calistoga', Georgia, serif;
     font-variant-numeric: tabular-nums;
 }
 .an-partes__nombre {

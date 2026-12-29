@@ -12,6 +12,8 @@
 
 body {
     font-family: 'Archivo', system-ui, sans-serif;
+    // Calistoga solo existe en peso 400: que el navegador no le invente una negrita
+    font-synthesis-weight: none;
     // Color de respaldo mientras carga la textura (el body lo pasa al lienzo, debajo de todo)
     background-color: var(--sp-hueso);
 
@@ -38,15 +40,13 @@ body {
 h1,
 h2,
 .display {
-    font-family: 'Roboto Serif', Georgia, serif;
-    font-weight: 800;
-    font-stretch: 80%;
-    letter-spacing: -0.035em;
+    font-family: 'Calistoga', Georgia, serif;
+    font-weight: 400;
+    letter-spacing: -0.01em;
 }
 
 .acento {
-    font-family: 'Roboto Serif', Georgia, serif;
-    font-style: italic;
+    font-family: 'Calistoga', Georgia, serif;
     font-weight: 400;
 }
 

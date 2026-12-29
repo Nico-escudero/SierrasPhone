@@ -100,7 +100,7 @@
     border-radius: 50%;
     background: var(--sp-arena);
     box-shadow: 0 0 0 3px var(--sp-papel), 0 0 0 4px var(--sp-linea-2);
-    font: 800 1.15rem 'Roboto Serif', Georgia, serif;
+    font: 400 1.15rem 'Calistoga', Georgia, serif;
     color: var(--a-medio);
     img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 }
@@ -150,7 +150,7 @@
     background: var(--sp-arena);
     overflow: hidden;
     img { width: 100%; height: 100%; object-fit: cover; }
-    &--vacia { font: 800 2rem 'Roboto Serif', Georgia, serif; color: var(--a-suave); }
+    &--vacia { font: 400 2rem 'Calistoga', Georgia, serif; color: var(--a-suave); }
 }
 .a-staff__subir { display: flex; align-items: center; gap: 14px; }
 
@@ -290,7 +290,7 @@
 .adm .a-arriba {
     gap: 8px;
     > a { flex: 1 1 0; min-width: 0; }
-    img { height: auto; max-height: 30px; max-width: 100%; }
+    img { height: auto; max-height: 34px; max-width: 100%; }
     .a-dolar--compacto { flex-shrink: 0; }
     div { flex-shrink: 0; }
 }

@@ -54,9 +54,8 @@ h2 {
 }
 
 .nota__numero {
-    font: 800 3rem/0.9 'Roboto Serif', Georgia, serif;
-    font-stretch: 80%;
-    letter-spacing: -0.03em;
+    font: 400 3rem/0.9 'Calistoga', Georgia, serif;
+    letter-spacing: -0.01em;
 }
 
 .nota__detalle { display: grid; gap: 4px; }
@@ -155,7 +154,7 @@ blockquote {
         display: block;
         height: 0.5em;
         margin-bottom: 4px;
-        font: 800 3rem/1 'Roboto Serif', Georgia, serif;
+        font: 400 3rem/1 'Calistoga', Georgia, serif;
         color: var(--sp-linea-2);
     }
 }
@@ -198,7 +197,7 @@ figcaption {
     border-radius: 50%;
     background: var(--sp-tinta);
     color: var(--sp-papel);
-    font: 800 17px 'Roboto Serif', Georgia, serif;
+    font: 400 17px 'Calistoga', Georgia, serif;
 }
 
 .autor {

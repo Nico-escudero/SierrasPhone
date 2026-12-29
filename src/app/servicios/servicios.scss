@@ -102,11 +102,10 @@
     .servicio__titulo {
         grid-area: titulo;
         align-self: center;
-        font-family: 'Roboto Serif', Georgia, serif;
+        font-family: 'Calistoga', Georgia, serif;
         font-size: clamp(2rem, 2.8vw, 2.5rem);
-        font-weight: 800;
-        font-stretch: 80%;
-        letter-spacing: -0.035em;
+        font-weight: 400;
+        letter-spacing: -0.01em;
     }
 
     .servicio__texto {

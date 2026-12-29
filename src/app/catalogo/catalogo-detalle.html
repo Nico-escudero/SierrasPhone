@@ -9,17 +9,20 @@
         </button>
 
         <!-- Foto: todas apiladas, la del color elegido aparece con un fundido -->
-        <div class="foto">
-            @for (c of t.colores; track c.id) {
-                @if (img(c.imagen_path, c.imagen_actualizada); as src) {
-                    <img [src]="src" [alt]="t.nombre + ' color ' + c.nombre" width="640" height="640"
-                        [class.visible]="c.id === color()?.id" loading="lazy" decoding="async" />
-                } @else {
-                    <span class="foto__sin" [class.visible]="c.id === color()?.id" aria-hidden="true">
-                        <span [style.background]="c.hex ?? 'var(--sp-linea-2)'"></span>
-                    </span>
+        <div class="foto" #foto>
+            <!-- Lo que se inclina con el mouse; las etiquetas quedan quietas -->
+            <div #giro class="foto__giro">
+                @for (c of t.colores; track c.id) {
+                    @if (img(c.imagen_path, c.imagen_actualizada); as src) {
+                        <img [src]="src" [alt]="t.nombre + ' color ' + c.nombre" width="640" height="640"
+                            [class.visible]="c.id === color()?.id" loading="lazy" decoding="async" />
+                    } @else {
+                        <span class="foto__sin" [class.visible]="c.id === color()?.id" aria-hidden="true">
+                            <span [style.background]="c.hex ?? 'var(--sp-linea-2)'"></span>
+                        </span>
+                    }
                 }
-            }
+            </div>
             <div class="etiquetas">
                 <span class="etiqueta" [class.etiqueta--usado]="esUsado()">{{ t.condicion }}</span>
                 @if (t.destacado) {

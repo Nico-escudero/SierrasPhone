@@ -4,7 +4,7 @@
 
     // Celular: logo más chico, acompaña a la barra más baja
     @media (max-width: ($desktop - 0.02px)) {
-        .navbar-brand img { height: 32px; width: auto; }
+        .navbar-brand img { height: 38px; width: auto; }
         .menu-boton { width: 40px; height: 40px; }
     }
 
@@ -77,7 +77,7 @@
         height: var(--sp-nav);
         padding: 0 12px 0 12px;
 
-        img { height: 32px; width: auto; } // mismo lugar que el logo y el botón de la barra
+        img { height: 38px; width: auto; } // mismo lugar que el logo y el botón de la barra
     }
 
     .menu__cerrar {

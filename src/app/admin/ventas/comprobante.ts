@@ -79,7 +79,7 @@ export function htmlComprobante(v: VentaCompleta, origen: string): string {
 <title>Comprobante N° ${numero} · SierrasPhone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Roboto+Serif:opsz,wght@8..144,500;8..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Calistoga&display=swap" rel="stylesheet">
 <style>
   @page { size: A4; margin: 14mm; }
   * { box-sizing: border-box; }
@@ -95,11 +95,11 @@ export function htmlComprobante(v: VentaCompleta, origen: string): string {
 
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 18px;
            border-bottom: 2px solid #111; }
-  header img { height: 30px; display: block; }
+  header img { height: 36px; display: block; }
   header .local { margin-top: 10px; color: #6b645a; font-size: 11.5px; line-height: 1.55; }
   .doc { text-align: right; }
   .doc .tipo { font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #6b645a; }
-  .doc .num { font: 600 26px/1.1 'Roboto Serif', Georgia, serif; letter-spacing: -.01em; margin: 4px 0 6px; }
+  .doc .num { font: 400 26px/1.1 'Calistoga', Georgia, serif; letter-spacing: -0.01em; margin: 4px 0 6px; }
   .doc .fecha { color: #4a453e; }
 
   .partes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0 26px; }
@@ -139,14 +139,14 @@ export function htmlComprobante(v: VentaCompleta, origen: string): string {
   .totales div { display: flex; justify-content: space-between; padding: 8px 14px; font-variant-numeric: tabular-nums; color: #4a453e; }
   .totales .total { background: #111; color: #fff; padding: 14px; align-items: baseline; }
   .totales .total span { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
-  .totales .total b { font: 600 22px 'Roboto Serif', Georgia, serif; }
+  .totales .total b { font: 400 22px 'Calistoga', Georgia, serif; }
   .totales .ars { background: #f8f6f1; font-size: 11.5px; color: #6b645a; }
 
   .notas { display: grid; gap: 12px; margin-top: 24px; }
   .notas p { margin: 0; white-space: pre-line; }
 
   footer { margin-top: auto; padding-top: 28px; }
-  .gracias { font: 500 18px 'Roboto Serif', Georgia, serif; margin: 0 0 6px; }
+  .gracias { font: 400 18px 'Calistoga', Georgia, serif; margin: 0 0 6px; }
   .legal { display: flex; justify-content: space-between; gap: 16px; padding-top: 12px; margin-top: 12px; border-top: 1px solid #e6e0d5;
            color: #8b8378; font-size: 10.5px; }
 

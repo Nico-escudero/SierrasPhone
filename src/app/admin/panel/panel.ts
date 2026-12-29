@@ -28,7 +28,7 @@ const MODULOS = [
       <!-- Desktop: menú lateral -->
       <aside class="a-lateral">
         <a class="a-logo mb-4" routerLink="/admin/productos" aria-label="Panel SierrasPhone">
-          <img src="/sierrasphone-logo-nav.svg" alt="SierrasPhone" width="132" height="34" />
+          <img src="/sierrasphone-logo-nav.svg" alt="SierrasPhone" width="137" height="40" />
         </a>
 
         <app-dolar />
@@ -65,7 +65,7 @@ const MODULOS = [
       <!-- Mobile: barra superior -->
       <header class="a-arriba">
         <a routerLink="/admin/productos" aria-label="Panel SierrasPhone">
-          <img src="/sierrasphone-logo-nav.svg" alt="SierrasPhone" width="116" height="30" />
+          <img src="/sierrasphone-logo-nav.svg" alt="SierrasPhone" width="116" height="34" />
         </a>
         <app-dolar [compacto]="true" />
         <div>
