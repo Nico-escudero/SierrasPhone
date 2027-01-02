@@ -84,7 +84,8 @@ export class PlanCanje {
     if (this.faltaEquipo() || this.faltaAlmacenamiento() || this.bateriaInvalida()) {
       // foco en el primer campo con problema
       const caja = this.dialogo().nativeElement;
-      caja.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      // setTimeout: aria-invalid recién está en el DOM después de que Angular actualiza la vista
+      setTimeout(() => caja.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
     window.open(`${WHATSAPP_URL}?text=${encodeURIComponent(this.mensaje())}`, '_blank', 'noopener');

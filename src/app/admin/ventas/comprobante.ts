@@ -40,7 +40,7 @@ export function htmlComprobante(v: VentaCompleta, origen: string): string {
     .map((it) => {
       const l = lista(it);
       const conDesc = l - Number(it.precio) > 0.009;
-      const tags = [it.categoria, it.codigo_serie ? `S/N <span class="mono">${esc(it.codigo_serie)}</span>` : '']
+      const tags = [it.categoria ? esc(it.categoria) : '', it.codigo_serie ? `S/N <span class="mono">${esc(it.codigo_serie)}</span>` : '']
         .filter(Boolean)
         .join('<span class="punto">·</span>');
       return `<tr>
